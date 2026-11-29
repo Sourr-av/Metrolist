@@ -61,6 +61,15 @@ class LanguageClassifierTest {
     }
 
     @Test
+    fun manualCaptionTranslationIsNotAudioEvidence() {
+        val player =
+            Json.parseToJsonElement(
+                """{"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"ta"}]}}}""",
+            ).jsonObject
+        assertEquals(null, playerTargetLanguage(player))
+    }
+
+    @Test
     fun firstVideoIdFindsNestedAlbumTrack() {
         val browse =
             Json.parseToJsonElement(

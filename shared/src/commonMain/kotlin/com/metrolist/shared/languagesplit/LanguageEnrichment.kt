@@ -151,8 +151,13 @@ internal fun playerTargetLanguage(player: JsonObject): String? {
             ?.jsonArray
             .orEmpty()
     for (track in tracks) {
+        val obj = track as? JsonObject ?: continue
+        // Only auto-generated captions derive from the actual speech; manually
+        // uploaded tracks are frequently community translations into other
+        // languages and must never move a song whose audio is English.
+        if ((obj["kind"] as? JsonPrimitive)?.contentOrNull != "asr") continue
         val code =
-            (track.jsonObject["languageCode"] as? JsonPrimitive)
+            (obj["languageCode"] as? JsonPrimitive)
                 ?.contentOrNull
                 ?.substringBefore('-')
         if (code != null && code in TARGET_LANGUAGES) return code

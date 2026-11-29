@@ -351,6 +351,16 @@ class HomeViewModel(
             val restoredState =
                 withContext(Dispatchers.Default) {
                     runCatching {
+                        // One-shot: rows learned from loose caption evidence could mark
+                        // English artists as other-language; clear them so the stricter
+                        // pass re-learns only from audio-language / auto-generated speech.
+                        if (!Settings.shared.languageMetadataCleanupDone) {
+                            database
+                                .languageSplitDao()
+                                .deleteArtistLanguagesBySource(LanguageEnrichment.SOURCE_METADATA)
+                            Settings.shared.languageMetadataCleanupDone = true
+                            Logger.d(LanguageSplitter.LOG_TAG, "cleared pre-strict METADATA artist rows")
+                        }
                         ArtistLanguageCache.shared.load(database.languageSplitDao().getAllArtistLanguages())
                     }
                     loadLastHomePage()

@@ -23,6 +23,9 @@ interface LanguageSplitDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertArtistLanguages(rows: List<ArtistLanguage>)
 
+    @Query("DELETE FROM artist_language WHERE source = :source")
+    suspend fun deleteArtistLanguagesBySource(source: String)
+
     @Query("SELECT * FROM other_language_item ORDER BY addedAt DESC, videoId DESC")
     suspend fun getAllOtherLanguageItems(): List<OtherLanguageItem>
 
