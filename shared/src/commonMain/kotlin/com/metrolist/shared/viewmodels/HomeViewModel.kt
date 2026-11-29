@@ -979,9 +979,10 @@ class HomeViewModel(
                                     excludedPlaylistIds = userPlaylistIds,
                                 )
                             }
+                        val visiblePins = if (isFiltered) emptyList() else visibleSpeedDialPins(localSpeedDial)
                         val speedDialItems =
                             buildSpeedDialItems(
-                                pinned = if (isFiltered) emptyList() else localSpeedDial,
+                                pinned = visiblePins,
                                 recommendations = speedDialRecommendations,
                             )
                         if (generation != contentLoadGeneration ||
@@ -1023,7 +1024,7 @@ class HomeViewModel(
                                 keepListening = keepListening,
                                 forgottenFavorites = forgottenFavorites,
                                 speedDialItems = speedDialItems.distinctBy(::canonicalHomeItemId),
-                                speedDialPinnedIds = if (isFiltered) emptyList() else localSpeedDial.map { it.id },
+                                speedDialPinnedIds = visiblePins.map { it.id },
                                 communityPlaylist = youtubeMusicEditorialPlaylists.distinctBy(::canonicalHomeItemId),
                                 moodsAndGenres = findMoodsAndGenresByBrowseId(sections),
                                 podcasts =
@@ -2014,6 +2015,33 @@ class HomeViewModel(
             ).sections
     }
 
+    /**
+     * Pinned speed dial items render on Home, so they go through the same
+     * split as every other feed: non-English pins stay in the database (the
+     * pin itself is never deleted) and are hidden until the feature is off or
+     * the artist is overridden back to English.
+     */
+    private suspend fun visibleSpeedDialPins(pinned: List<SpeedDialItem>): List<SpeedDialItem> {
+        if (pinned.isEmpty()) return pinned
+        val hydrated = enrichSpeedDialPins(pinned.map { it.toYTItem() }, latestSpeedDialItemMetadata)
+        val section = HomeSection(title = "Speed dial pins", items = hydrated)
+        val keptIds =
+            languageSplitter
+                .split(listOf(section))
+                .firstOrNull()
+                ?.items
+                .orEmpty()
+                .mapTo(mutableSetOf()) { it.id }
+        val visible = pinned.filter { it.id in keptIds }
+        if (visible.size != pinned.size) {
+            Logger.d(
+                LanguageSplitter.LOG_TAG,
+                "speed dial pins hidden=${pinned.size - visible.size} kept=${visible.size}",
+            )
+        }
+        return visible
+    }
+
     private fun buildSpeedDialItems(
         pinned: List<SpeedDialItem>,
         recommendations: List<YTItem>,
@@ -2029,14 +2057,16 @@ class HomeViewModel(
 
     private fun HomeUiState.speedDialUnpinnedItems(): List<YTItem> = speedDialItems.filterNot { it.id in speedDialPinnedIds }
 
-    private fun HomeUiState.withSpeedDialPins(
+    private suspend fun HomeUiState.withSpeedDialPins(
         pinned: List<SpeedDialItem>,
         recommendations: List<YTItem>,
-    ): HomeUiState =
-        copy(
-            speedDialItems = buildSpeedDialItems(pinned, recommendations),
-            speedDialPinnedIds = pinned.map { it.id },
+    ): HomeUiState {
+        val visible = visibleSpeedDialPins(pinned)
+        return copy(
+            speedDialItems = buildSpeedDialItems(visible, recommendations),
+            speedDialPinnedIds = visible.map { it.id },
         )
+    }
 
     private fun findSectionSongs(
         sections: List<HomeSection>,

@@ -60,6 +60,20 @@ class LanguageClassifierTest {
         assertEquals(null, playerTargetLanguage(Json.parseToJsonElement("{}").jsonObject))
     }
 
+    @Test
+    fun firstVideoIdFindsNestedAlbumTrack() {
+        val browse =
+            Json.parseToJsonElement(
+                """{"contents":{"section":{"rows":[{"other":1},{"videoId":"abc123"}]}}}""",
+            )
+        assertEquals("abc123", firstVideoId(browse))
+    }
+
+    @Test
+    fun firstVideoIdMissingReturnsNull() {
+        assertEquals(null, firstVideoId(Json.parseToJsonElement("""{"contents":[]}""")))
+    }
+
     private fun classifier(
         cache: ArtistLanguageCache = ArtistLanguageCache(),
         signal: LanguageSignal = NoOpLanguageSignal,
