@@ -242,7 +242,35 @@ fun HomeScreen() {
                 }
 
                 is AlbumItem -> {
-                    AlbumContextMenu(item, expanded = contextMenu.expanded, offset = contextMenu.offset, onDismiss = ::dismissContextMenu)
+                    AlbumContextMenu(
+                        item,
+                        expanded = contextMenu.expanded,
+                        offset = contextMenu.offset,
+                        onDismiss = ::dismissContextMenu,
+                        additionalActions =
+                            buildList {
+                                if (item.artists.any { !it.id.isNullOrBlank() }) {
+                                    add(
+                                        PlayerMenuAction(
+                                            MetrolistIcons.Outlined.Language,
+                                            stringResource(Res.string.move_to_other_languages),
+                                        ) {
+                                            menuScope.launch { menuDatabase.applyLanguageOverride(item, LanguageClass.OTHER) }
+                                            dismissContextMenu()
+                                        },
+                                    )
+                                    add(
+                                        PlayerMenuAction(
+                                            MetrolistIcons.Outlined.Translate,
+                                            stringResource(Res.string.move_to_english),
+                                        ) {
+                                            menuScope.launch { menuDatabase.applyLanguageOverride(item, LanguageClass.ENGLISH) }
+                                            dismissContextMenu()
+                                        },
+                                    )
+                                }
+                            },
+                    )
                 }
 
                 is ArtistItem -> {

@@ -260,6 +260,27 @@ internal fun HomeItemMenu(
                     onAddToQueue = { queueCollection(item, playNext = false) },
                     onGoToArtist = onNavigateToArtist,
                     onExport = { exportItem = item },
+                    additionalActions =
+                        if (item.artists.any { !it.id.isNullOrBlank() }) {
+                            listOf(
+                                PlayerMenuAction(
+                                    MetrolistIcons.Outlined.Language,
+                                    stringResource(Res.string.move_to_other_languages),
+                                ) {
+                                    scope.launch { database.applyLanguageOverride(item, LanguageClass.OTHER) }
+                                    onDismiss()
+                                },
+                                PlayerMenuAction(
+                                    MetrolistIcons.Outlined.Translate,
+                                    stringResource(Res.string.move_to_english),
+                                ) {
+                                    scope.launch { database.applyLanguageOverride(item, LanguageClass.ENGLISH) }
+                                    onDismiss()
+                                },
+                            )
+                        } else {
+                            emptyList()
+                        },
                 )
             }
 
