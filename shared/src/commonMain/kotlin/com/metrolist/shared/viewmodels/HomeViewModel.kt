@@ -994,7 +994,23 @@ class HomeViewModel(
                             throw HomeLibraryRevisionChangedException()
                         }
                         if (!isFiltered) speedDialRecommendationItems = speedDialRecommendations
-                        scheduleLanguageEnrichment(sections + speedDialSections)
+                        val speedDialPinSection =
+                            visiblePins
+                                .takeIf { it.isNotEmpty() }
+                                ?.let { pins ->
+                                    listOf(
+                                        HomeSection(
+                                            title = "Speed dial pins",
+                                            items =
+                                                enrichSpeedDialPins(
+                                                    pins.map { it.toYTItem() },
+                                                    latestSpeedDialItemMetadata,
+                                                ),
+                                        ),
+                                    )
+                                }
+                                .orEmpty()
+                        scheduleLanguageEnrichment(speedDialPinSection + sections + speedDialSections)
 
                         val loadingMoods = sections.needsHomeMoodsFallback(signedIn, isFiltered, homePageData.continuation)
                         val loadedState =

@@ -121,8 +121,8 @@ class LanguageEnrichment(
 
     companion object {
         const val SOURCE_METADATA = "METADATA"
-        const val MAX_SONGS_PER_PASS = 16
-        const val MAX_ALBUMS_PER_PASS = 4
+        const val MAX_SONGS_PER_PASS = 24
+        const val MAX_ALBUMS_PER_PASS = 8
     }
 }
 
