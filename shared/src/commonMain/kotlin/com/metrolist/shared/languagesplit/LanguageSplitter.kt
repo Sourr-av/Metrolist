@@ -101,7 +101,7 @@ class LanguageSplitter(
         val classifications = decoded.map { it to classifier.classify(it) }
         persistLearned(classifications.mapNotNull { it.second.learned })
         val other = classifications.filter { it.second.language == LanguageClass.OTHER }.map { it.first }
-        val keepIds = other.map { it.id }.toSet()
+        val keepIds = other.map { it.id }
         if (keepIds.isEmpty()) {
             dao.deleteAllOtherLanguageItems()
         } else {

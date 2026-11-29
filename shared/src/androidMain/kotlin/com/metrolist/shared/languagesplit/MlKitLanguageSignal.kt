@@ -24,7 +24,7 @@ class MlKitLanguageSignal : LanguageSignal {
                 val languages = Tasks.await(client.identifyPossibleLanguages(text.take(MAX_TEXT_LENGTH)))
                 languages
                     .maxByOrNull { it.confidence }
-                    ?.let { LanguageGuess(it.languageCode, it.confidence) }
+                    ?.let { LanguageGuess(it.languageTag, it.confidence) }
             } catch (_: Exception) {
                 null
             }
