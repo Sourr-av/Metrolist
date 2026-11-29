@@ -3,6 +3,7 @@ package com.metrolist.shared.viewmodels
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.innertubex.InnerTube
+import com.metrolist.shared.api.lyrics.YouTubeLyricsApi
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Song
@@ -15,6 +16,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.other_languages
 import com.metrolist.shared.languagesplit.ArtistLanguageCache
 import com.metrolist.shared.languagesplit.LanguageClassifier
+import com.metrolist.shared.languagesplit.LanguageEnrichment
 import com.metrolist.shared.languagesplit.LanguageSignal
 import com.metrolist.shared.languagesplit.LanguageSplitter
 import com.metrolist.shared.languagesplit.NoOpLanguageSignal
@@ -76,6 +78,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
@@ -85,6 +88,7 @@ import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 import kotlin.time.TimeSource
 import org.jetbrains.compose.resources.getString
+import org.koin.core.context.GlobalContext
 
 private const val HOME_CHIP_FRESHNESS_MS = 120_000L
 private const val HOME_CHIP_CACHE_SIZE = 6
@@ -989,6 +993,7 @@ class HomeViewModel(
                             throw HomeLibraryRevisionChangedException()
                         }
                         if (!isFiltered) speedDialRecommendationItems = speedDialRecommendations
+                        scheduleLanguageEnrichment(sections + speedDialSections)
 
                         val loadingMoods = sections.needsHomeMoodsFallback(signedIn, isFiltered, homePageData.continuation)
                         val loadedState =
@@ -1187,6 +1192,30 @@ class HomeViewModel(
                     }
                 }
             }
+    }
+
+    private val languageEnrichmentMutex = Mutex()
+
+    /**
+     * One background audio-language pass per refresh: YouTube's own detected
+     * audio/caption languages feed the artist cache for artists we know nothing
+     * about yet, so romanized titles ("Jailer 2") move on the next refresh.
+     * Runs beside publishing — never on the per-song classification path.
+     */
+    private fun scheduleLanguageEnrichment(sections: List<HomeSection>) {
+        if (sections.isEmpty() || !languageEnrichmentMutex.tryLock()) return
+        scope.launch {
+            try {
+                val api = GlobalContext.get().get<YouTubeLyricsApi>()
+                LanguageEnrichment(api, database).enrich(sections)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Logger.d(LanguageSplitter.LOG_TAG, "enrichment failed: ${error.message}")
+            } finally {
+                languageEnrichmentMutex.unlock()
+            }
+        }
     }
 
     private suspend fun loadOtherLanguagesContent(

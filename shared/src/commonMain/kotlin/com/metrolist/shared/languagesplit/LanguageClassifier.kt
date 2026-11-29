@@ -14,6 +14,10 @@ import com.metrolist.shared.model.YTItem
 /** Classification result for a single Home item. UNKNOWN keeps the item on Home. */
 enum class LanguageClass { ENGLISH, OTHER, UNKNOWN }
 
+/** Languages whose positive evidence may move an item — shared with audio enrichment. */
+internal val TARGET_LANGUAGES =
+    setOf("hi", "pa", "ml", "ta", "te", "kn", "mr", "gu", "bn", "ur", "ne", "or", "si")
+
 /** One optional on-device ML Kit language identification guess. */
 data class LanguageGuess(
     val language: String,
@@ -126,7 +130,7 @@ class LanguageClassifier(
             // A single hit needs corroboration from the ML Kit signal; otherwise stay put.
             hits == 1 -> {
                 val guess = signal.identify(text)
-                if (guess != null && guess.language in ML_TARGET_LANGUAGES && guess.confidence >= ML_CORROBORATION_CONFIDENCE) {
+                if (guess != null && guess.language in TARGET_LANGUAGES && guess.confidence >= ML_CORROBORATION_CONFIDENCE) {
                     LanguageClass.OTHER
                 } else {
                     LanguageClass.UNKNOWN
@@ -189,9 +193,6 @@ class LanguageClassifier(
         const val ML_ENGLISH_CONFIDENCE = 0.7f
 
         val NON_LETTER_REGEX = Regex("[^a-z]+")
-
-        val ML_TARGET_LANGUAGES =
-            setOf("hi", "pa", "ml", "ta", "te", "kn", "mr", "gu", "bn", "ur", "ne", "or", "si")
 
         val DEVANAGARI = 0x0900..0x097F
         val BENGALI = 0x0980..0x09FF

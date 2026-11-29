@@ -14,6 +14,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,6 +31,34 @@ class LanguageClassifierTest {
             artists = artists.map { (artistId, name) -> ArtistTiny(artistId, name) },
             album = null,
         )
+
+    @Test
+    fun playerAudioLanguageInTargetIsEvidence() {
+        val player =
+            Json.parseToJsonElement(
+                """{"microformat":{"playerMicroformatRenderer":{"defaultAudioLanguage":"ta-IN"}}}""",
+            ).jsonObject
+        assertEquals("ta", playerTargetLanguage(player))
+    }
+
+    @Test
+    fun captionTrackLanguageIsEvidenceWhenAudioLanguageAbsent() {
+        val player =
+            Json.parseToJsonElement(
+                """{"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"ml","kind":"asr"}]}}}""",
+            ).jsonObject
+        assertEquals("ml", playerTargetLanguage(player))
+    }
+
+    @Test
+    fun englishOrMissingAudioEvidenceIsNoSignal() {
+        val english =
+            Json.parseToJsonElement(
+                """{"microformat":{"playerMicroformatRenderer":{"defaultAudioLanguage":"en"}}}""",
+            ).jsonObject
+        assertEquals(null, playerTargetLanguage(english))
+        assertEquals(null, playerTargetLanguage(Json.parseToJsonElement("{}").jsonObject))
+    }
 
     private fun classifier(
         cache: ArtistLanguageCache = ArtistLanguageCache(),
