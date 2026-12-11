@@ -65,6 +65,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.metrolist.shared.ui.apple.AppleAnnualReplay
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.ui.apple.AppleSecondaryTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -213,189 +217,191 @@ fun WrappedScreen(
     showBackButton: Boolean = false,
     onHomeCardRetired: (message: String) -> Unit = {},
 ) {
-    val formatter = rememberStatisticsFormatter()
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-    val range = remember(today) { StatisticsDateRange(LocalDate(today.year, 1, 1), today) }
-    val lastFmUser =
-        Settings.shared.lastFmUsername.takeIf {
-            it.isNotBlank() && Settings.shared.lastFmSession.isNotBlank() &&
-                !Settings.shared.lastFmSessionExpired
-        }
-    var snapshot by remember(database, range, lastFmUser) { mutableStateOf<HistoryStatisticsSnapshot?>(null) }
-    var loadFailed by remember(database, range, lastFmUser) { mutableStateOf(false) }
-    var syncFailed by remember(database, range) { mutableStateOf(false) }
-    var syncPending by remember(database, range) { mutableStateOf(true) }
-    var syncRevision by remember(database, range) { mutableIntStateOf(0) }
-    var appliedSyncRevision by remember(database, range, lastFmUser) { mutableIntStateOf(-1) }
-    var loading by remember(database, range, lastFmUser) { mutableStateOf(true) }
-    var lastFm by remember(range, lastFmUser) { mutableStateOf<List<LastFmListen>>(emptyList()) }
-    var appliedLastFm by remember(database, range, lastFmUser) { mutableStateOf<List<LastFmListen>?>(null) }
-    var lastFmLoading by remember(range, lastFmUser) { mutableStateOf(lastFmUser != null) }
-    var lastFmFailed by remember(range, lastFmUser) { mutableStateOf(false) }
-    var lastFmLoaded by remember(range, lastFmUser) { mutableStateOf(false) }
-    LaunchedEffect(range, lastFmUser) {
-        if (lastFmUser.isNullOrBlank()) return@LaunchedEffect
-        lastFmLoading = true
-        lastFmFailed = false
-        try {
-            val (since, _) = range.epochRange()
-            lastFm =
-                withTimeout(1_800_000) {
-                    LastFM
-                        .getListeningHistory(
-                            GlobalYouTube.client,
-                            lastFmUser,
-                            since,
-                            Clock.System.now().toEpochMilliseconds(),
-                        ).getOrThrow()
-                }
-            lastFmLoaded = true
-        } catch (_: TimeoutCancellationException) {
-            lastFmFailed = true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            lastFmFailed = true
-        } finally {
-            lastFmLoading = false
-        }
-    }
-    LaunchedEffect(database, range, lastFm, lastFmUser, syncRevision) {
-        database.historyChanges().collectLatest {
+    AppleSecondaryTheme {
+        val formatter = rememberStatisticsFormatter()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val range = remember(today) { StatisticsDateRange(LocalDate(today.year, 1, 1), today) }
+        val lastFmUser =
+            Settings.shared.lastFmUsername.takeIf {
+                it.isNotBlank() && Settings.shared.lastFmSession.isNotBlank() &&
+                    !Settings.shared.lastFmSessionExpired
+            }
+        var snapshot by remember(database, range, lastFmUser) { mutableStateOf<HistoryStatisticsSnapshot?>(null) }
+        var loadFailed by remember(database, range, lastFmUser) { mutableStateOf(false) }
+        var syncFailed by remember(database, range) { mutableStateOf(false) }
+        var syncPending by remember(database, range) { mutableStateOf(true) }
+        var syncRevision by remember(database, range) { mutableIntStateOf(0) }
+        var appliedSyncRevision by remember(database, range, lastFmUser) { mutableIntStateOf(-1) }
+        var loading by remember(database, range, lastFmUser) { mutableStateOf(true) }
+        var lastFm by remember(range, lastFmUser) { mutableStateOf<List<LastFmListen>>(emptyList()) }
+        var appliedLastFm by remember(database, range, lastFmUser) { mutableStateOf<List<LastFmListen>?>(null) }
+        var lastFmLoading by remember(range, lastFmUser) { mutableStateOf(lastFmUser != null) }
+        var lastFmFailed by remember(range, lastFmUser) { mutableStateOf(false) }
+        var lastFmLoaded by remember(range, lastFmUser) { mutableStateOf(false) }
+        LaunchedEffect(range, lastFmUser) {
+            if (lastFmUser.isNullOrBlank()) return@LaunchedEffect
+            lastFmLoading = true
+            lastFmFailed = false
             try {
-                loadFailed = false
                 val (since, _) = range.epochRange()
-                val listens = lastFm
-                val revision = syncRevision
-                snapshot = database.wrappedStatisticsSnapshot(since, Clock.System.now().toEpochMilliseconds(), listens)
-                appliedLastFm = listens
-                appliedSyncRevision = revision
+                lastFm =
+                    withTimeout(1_800_000) {
+                        LastFM
+                            .getListeningHistory(
+                                GlobalYouTube.client,
+                                lastFmUser,
+                                since,
+                                Clock.System.now().toEpochMilliseconds(),
+                            ).getOrThrow()
+                    }
+                lastFmLoaded = true
+            } catch (_: TimeoutCancellationException) {
+                lastFmFailed = true
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                loadFailed = true
+                lastFmFailed = true
             } finally {
-                loading = false
+                lastFmLoading = false
             }
         }
-    }
-    LaunchedEffect(database, range) {
-        syncFailed = false
-        try {
-            val outcome = withTimeout(30_000) { database.refreshYouTubeHistory() }
-            syncFailed = outcome == HistorySyncOutcome.FAILED
-            if (outcome == HistorySyncOutcome.UPDATED) syncRevision++
-        } catch (_: TimeoutCancellationException) {
-            syncFailed = true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            syncFailed = true
-        } finally {
-            syncPending = false
-        }
-    }
-    NavigationBackHandler(onBack = onBack)
-    MaterialTheme(motionScheme = MotionScheme.expressive(), typography = wrappedTypography()) {
-        val title = stringResource(Res.string.wrapped)
-        Surface(Modifier.fillMaxSize().semantics { paneTitle = title }) {
-            val result = snapshot
-            if (loadFailed || result == null || result.totals.playCount == 0) {
-                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-                    if (showBackButton || desktopLayout) {
-                        IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                        }
-                    }
-                    when {
-                        // Either refresh may still supply plays absent from the current snapshot.
-                        (loading && result == null) ||
-                            (
-                                !loadFailed && (
-                                    syncPending || appliedSyncRevision != syncRevision ||
-                                        lastFmLoading || (lastFmLoaded && appliedLastFm !== lastFm)
-                                )
-                            ) -> {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
-                        }
-
-                        loadFailed -> {
-                            WrappedMessage(stringResource(Res.string.statistics_load_failed))
-                        }
-
-                        else -> {
-                            WrappedMessage(
-                                listOfNotNull(
-                                    stringResource(Res.string.wrapped_empty),
-                                    stringResource(Res.string.wrapped_sync_failed).takeIf { syncFailed },
-                                    stringResource(Res.string.wrapped_lastfm_failed).takeIf { lastFmFailed },
-                                ).joinToString("\n\n"),
-                            )
-                        }
-                    }
+        LaunchedEffect(database, range, lastFm, lastFmUser, syncRevision) {
+            database.historyChanges().collectLatest {
+                try {
+                    loadFailed = false
+                    val (since, _) = range.epochRange()
+                    val listens = lastFm
+                    val revision = syncRevision
+                    snapshot = database.wrappedStatisticsSnapshot(since, Clock.System.now().toEpochMilliseconds(), listens)
+                    appliedLastFm = listens
+                    appliedSyncRevision = revision
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    loadFailed = true
+                } finally {
+                    loading = false
                 }
-            } else {
-                val notes =
-                    listOfNotNull(
-                        stringResource(Res.string.wrapped_sync_failed).takeIf { syncFailed },
+            }
+        }
+        LaunchedEffect(database, range) {
+            syncFailed = false
+            try {
+                val outcome = withTimeout(30_000) { database.refreshYouTubeHistory() }
+                syncFailed = outcome == HistorySyncOutcome.FAILED
+                if (outcome == HistorySyncOutcome.UPDATED) syncRevision++
+            } catch (_: TimeoutCancellationException) {
+                syncFailed = true
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                syncFailed = true
+            } finally {
+                syncPending = false
+            }
+        }
+        NavigationBackHandler(onBack = onBack)
+        MaterialTheme(motionScheme = MotionScheme.expressive(), typography = if (modernCollectionLayoutEnabled()) MaterialTheme.typography else wrappedTypography()) {
+            val title = stringResource(Res.string.wrapped)
+            Surface(Modifier.fillMaxSize().semantics { paneTitle = title }) {
+                val result = snapshot
+                if (loadFailed || result == null || result.totals.playCount == 0) {
+                    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+                        if (showBackButton || desktopLayout) {
+                            IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
+                                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            }
+                        }
                         when {
-                            lastFmLoading || (lastFmLoaded && appliedLastFm !== lastFm) -> {
-                                stringResource(Res.string.wrapped_lastfm_loading)
+                            // Either refresh may still supply plays absent from the current snapshot.
+                            (loading && result == null) ||
+                                (
+                                    !loadFailed && (
+                                        syncPending || appliedSyncRevision != syncRevision ||
+                                            lastFmLoading || (lastFmLoaded && appliedLastFm !== lastFm)
+                                    )
+                                ) -> {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
                             }
 
-                            lastFmFailed -> {
-                                stringResource(Res.string.wrapped_lastfm_failed)
-                            }
-
-                            lastFmLoaded -> {
-                                stringResource(
-                                    Res.string.wrapped_lastfm_coverage,
-                                    formatter.number(result.lastFmPlays.toLong()),
-                                    formatter.number(result.lastFmAmbiguousPlays.toLong()),
-                                )
+                            loadFailed -> {
+                                WrappedMessage(stringResource(Res.string.statistics_load_failed))
                             }
 
                             else -> {
-                                null
+                                WrappedMessage(
+                                    listOfNotNull(
+                                        stringResource(Res.string.wrapped_empty),
+                                        stringResource(Res.string.wrapped_sync_failed).takeIf { syncFailed },
+                                        stringResource(Res.string.wrapped_lastfm_failed).takeIf { lastFmFailed },
+                                    ).joinToString("\n\n"),
+                                )
                             }
-                        },
+                        }
+                    }
+                } else {
+                    val notes =
+                        listOfNotNull(
+                            stringResource(Res.string.wrapped_sync_failed).takeIf { syncFailed },
+                            when {
+                                lastFmLoading || (lastFmLoaded && appliedLastFm !== lastFm) -> {
+                                    stringResource(Res.string.wrapped_lastfm_loading)
+                                }
+
+                                lastFmFailed -> {
+                                    stringResource(Res.string.wrapped_lastfm_failed)
+                                }
+
+                                lastFmLoaded -> {
+                                    stringResource(
+                                        Res.string.wrapped_lastfm_coverage,
+                                        formatter.number(result.lastFmPlays.toLong()),
+                                        formatter.number(result.lastFmAmbiguousPlays.toLong()),
+                                    )
+                                }
+
+                                else -> {
+                                    null
+                                }
+                            },
+                        )
+                    WrappedReport(
+                        result,
+                        range,
+                        playbackController,
+                        onExport,
+                        exportLabel,
+                        desktopLayout,
+                        bottomContentPadding,
+                        onBack,
+                        showBackButton,
+                        notes,
+                        listOfNotNull(
+                            stringResource(Res.string.wrapped_share_history_note),
+                            stringResource(Res.string.wrapped_share_sync_failed).takeIf { syncFailed },
+                            when {
+                                lastFmLoading || (lastFmLoaded && appliedLastFm !== lastFm) -> {
+                                    stringResource(
+                                        Res.string.wrapped_share_lastfm_loading,
+                                    )
+                                }
+
+                                lastFmFailed -> {
+                                    stringResource(Res.string.wrapped_share_lastfm_failed)
+                                }
+
+                                lastFmLoaded -> {
+                                    stringResource(Res.string.wrapped_share_lastfm_included)
+                                }
+
+                                else -> {
+                                    null
+                                }
+                            },
+                        ).joinToString("\n"),
+                        onHomeCardRetired,
                     )
-                WrappedReport(
-                    result,
-                    range,
-                    playbackController,
-                    onExport,
-                    exportLabel,
-                    desktopLayout,
-                    bottomContentPadding,
-                    onBack,
-                    showBackButton,
-                    notes,
-                    listOfNotNull(
-                        stringResource(Res.string.wrapped_share_history_note),
-                        stringResource(Res.string.wrapped_share_sync_failed).takeIf { syncFailed },
-                        when {
-                            lastFmLoading || (lastFmLoaded && appliedLastFm !== lastFm) -> {
-                                stringResource(
-                                    Res.string.wrapped_share_lastfm_loading,
-                                )
-                            }
-
-                            lastFmFailed -> {
-                                stringResource(Res.string.wrapped_share_lastfm_failed)
-                            }
-
-                            lastFmLoaded -> {
-                                stringResource(Res.string.wrapped_share_lastfm_included)
-                            }
-
-                            else -> {
-                                null
-                            }
-                        },
-                    ).joinToString("\n"),
-                    onHomeCardRetired,
-                )
+                }
             }
         }
     }
@@ -450,6 +456,7 @@ private fun WrappedReport(
                         statisticsPlayCountDuration(it.playCount, it.playTimeMs),
                         it.thumbnailUrl,
                         circularArtwork = true,
+                        artistProfile = ArtistItem(it.id.orEmpty(), it.name, it.thumbnailUrl),
                     )
                 },
             albums =
@@ -457,6 +464,25 @@ private fun WrappedReport(
                     StatisticsItem(it.id ?: it.name, it.name, statisticsPlayCountDuration(it.playCount, it.playTimeMs), it.thumbnailUrl)
                 },
         )
+    if (modernCollectionLayoutEnabled() && !desktopLayout) {
+        var sharingReplay by remember { mutableStateOf(false) }
+        if (sharingReplay) StatisticsShareDialog(
+            state = state, period = statisticsDateRangeLabel(range), summary = "", exportLabel = exportLabel,
+            onExport = onExport, onDismiss = { sharingReplay = false }, footer = shareFooter,
+        )
+        val rankedSongs = snapshot.songs.mapNotNull { group -> snapshot.songItems.firstOrNull { it.id == group.songId } }
+        AppleAnnualReplay(state, range.start.year.toString(), notes, bottomContentPadding,
+            onBack = onBack, onShare = { sharingReplay = true },
+            onPlay = { playbackController.playQueue(rankedSongs, queueTitle = range.start.year.toString()) },
+            onItemClick = { item ->
+                val matches = rankedSongs.filter { song ->
+                    song.id == item.id || song.album?.id == item.id ||
+                        song.artists.any { it.id == item.id || (it.id == null && it.name == item.title) }
+                }
+                playbackController.playQueue(matches, queueTitle = item.title)
+            })
+        return
+    }
     val chapters =
         buildList {
             add(WrappedChapter.COVER)

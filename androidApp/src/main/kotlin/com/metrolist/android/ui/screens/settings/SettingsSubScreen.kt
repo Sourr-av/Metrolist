@@ -45,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.metrolist.shared.ui.apple.AppleSecondaryTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -88,76 +89,78 @@ fun SettingsSubScreen(
     compactTopBar: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val scrollBehavior = rememberSettingsPageScrollBehavior(compactTopBar)
-    val miniPlayerInset = LocalMiniPlayerBottomInset.current
+    AppleSecondaryTheme {
+        val scrollBehavior = rememberSettingsPageScrollBehavior(compactTopBar)
+        val miniPlayerInset = LocalMiniPlayerBottomInset.current
 
-    Scaffold(
-        modifier = scrollBehavior?.let { modifier.nestedScroll(it.nestedScrollConnection) } ?: modifier,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            if (LocalSettingsPageHasTopBar.current) {
-                Row(content = actions)
-            } else if (compactTopBar) {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
-                    },
-                    actions = actions,
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                )
-            } else {
-                LargeFlexibleTopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
-                    },
-                    actions = actions,
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
-        },
-        floatingActionButton = {
-            Box(modifier = Modifier.padding(bottom = miniPlayerInset)) {
-                floatingActionButton()
-            }
-        },
-    ) { paddingValues ->
-        Column(Modifier.fillMaxSize().padding(paddingValues)) {
-            persistentHeader()
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .then(
-                            if (contentScrollable) {
-                                Modifier.verticalScroll(rememberScrollState()).padding(bottom = miniPlayerInset)
-                            } else {
-                                Modifier.padding(bottom = miniPlayerInset)
-                            },
-                        ).focusGroup()
-                        .padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                content()
+        Scaffold(
+            modifier = scrollBehavior?.let { modifier.nestedScroll(it.nestedScrollConnection) } ?: modifier,
+            contentWindowInsets = WindowInsets(0),
+            topBar = {
+                if (LocalSettingsPageHasTopBar.current) {
+                    Row(content = actions)
+                } else if (compactTopBar) {
+                    TopAppBar(
+                        title = {},
+                        navigationIcon = {
+                            IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
+                                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                            }
+                        },
+                        actions = actions,
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                            ),
+                    )
+                } else {
+                    LargeFlexibleTopAppBar(
+                        title = {
+                            Text(
+                                text = title,
+                                fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
+                                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                            }
+                        },
+                        actions = actions,
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ),
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+            },
+            floatingActionButton = {
+                Box(modifier = Modifier.padding(bottom = miniPlayerInset)) {
+                    floatingActionButton()
+                }
+            },
+        ) { paddingValues ->
+            Column(Modifier.fillMaxSize().padding(paddingValues)) {
+                persistentHeader()
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .then(
+                                if (contentScrollable) {
+                                    Modifier.verticalScroll(rememberScrollState()).padding(bottom = miniPlayerInset)
+                                } else {
+                                    Modifier.padding(bottom = miniPlayerInset)
+                                },
+                            ).focusGroup()
+                            .padding(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    content()
+                }
             }
         }
     }

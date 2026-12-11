@@ -64,6 +64,11 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ripple
+import com.metrolist.shared.ui.apple.AppleReplayHero
+import com.metrolist.shared.ui.apple.AppleReplayCards
+import com.metrolist.shared.ui.apple.AppleReplayMilestones
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.apple.AppleSecondaryTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -233,182 +238,230 @@ fun StatisticsScreen(
     artistLookupGeneration: Int = 0,
     onOpenWrapped: (() -> Unit)? = null,
 ) {
-    var detail by remember { mutableStateOf<StatisticsDetail?>(null) }
-    val openDetail: (StatisticsDetail) -> Unit = onOpenDetail ?: { detail = it }
-    val motion = rememberNavigationMotion()
-    NavigationBackHandler(enabled = detail != null, onBack = { detail = null })
-    var shareSnapshot by remember { mutableStateOf<StatisticsUiState?>(null) }
-    shareSnapshot?.let { snapshot ->
-        val period = statisticsPeriodLabel(snapshot)
-        StatisticsShareDialog(
-            state = snapshot,
-            period = period,
-            summary = statisticsSummary(snapshot),
-            exportLabel = exportLabel,
-            onExport = onExport,
-            onDismiss = { shareSnapshot = null },
-        )
-    }
-    val listState = rememberLazyListState()
-    val tracksState = rememberLazyListState()
-    val albumsState = rememberLazyListState()
-    val artistsState = rememberLazyListState()
-    val isLoading by rememberUpdatedState(state.isLoading)
-    LaunchedEffect(state.period, state.mode, state.dateRange) {
-        snapshotFlow { isLoading }.first { !it }
-        tracksState.requestScrollToItem(0)
-        albumsState.requestScrollToItem(0)
-        artistsState.requestScrollToItem(0)
-    }
-    AnimatedContent(
-        targetState = detail,
-        modifier = modifier,
-        transitionSpec = { motion.transition(isPop = targetState == null) },
-        label = "statisticsDetail",
-    ) { selectedDetail ->
-        Box(Modifier.fillMaxSize().blockInput(!transition.acceptsInput(EnterExitState.Visible))) {
-            if (selectedDetail != null) {
-                StatisticsDetailScreen(
-                    detail = selectedDetail,
-                    items =
-                        when (selectedDetail) {
-                            StatisticsDetail.TRACKS -> state.tracks
-                            StatisticsDetail.ALBUMS -> state.albums
-                            StatisticsDetail.ARTISTS -> state.artists
-                        },
-                    count =
-                        when (selectedDetail) {
-                            StatisticsDetail.TRACKS -> state.tracks.size
-                            StatisticsDetail.ALBUMS -> state.albumCount
-                            StatisticsDetail.ARTISTS -> state.artistCount
-                        },
-                    onNavigateBack = { detail = null },
-                    onItemClick = onItemClick,
-                    onPlayItem = onPlayItem,
-                    onItemMenu = onItemMenu,
-                    onPlayAll = onPlayAll,
-                    isLoading = state.isLoading,
-                    errorMessage = state.errorMessage,
-                    contentPadding = PaddingValues(bottom = bottomContentPadding),
-                    onArtistVisible = onArtistVisible,
-                    artistLookupGeneration = artistLookupGeneration,
-                )
-            } else {
-                Surface(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize()) {
-                        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                onNavigateBack?.let { BackButton(it) }
-                                Spacer(Modifier.weight(1f))
-                                onOpenWrapped?.let { open ->
-                                    FilledTonalButton(onClick = open, shapes = ButtonDefaults.shapes()) {
-                                        Text(stringResource(Res.string.wrapped))
+    AppleSecondaryTheme {
+        val modern = modernCollectionLayoutEnabled()
+        var detail by remember { mutableStateOf<StatisticsDetail?>(null) }
+        val openDetail: (StatisticsDetail) -> Unit = onOpenDetail ?: { detail = it }
+        val motion = rememberNavigationMotion()
+        NavigationBackHandler(enabled = detail != null, onBack = { detail = null })
+        var shareSnapshot by remember { mutableStateOf<StatisticsUiState?>(null) }
+        shareSnapshot?.let { snapshot ->
+            val period = statisticsPeriodLabel(snapshot)
+            StatisticsShareDialog(
+                state = snapshot,
+                period = period,
+                summary = statisticsSummary(snapshot),
+                exportLabel = exportLabel,
+                onExport = onExport,
+                onDismiss = { shareSnapshot = null },
+            )
+        }
+        val listState = rememberLazyListState()
+        val tracksState = rememberLazyListState()
+        val albumsState = rememberLazyListState()
+        val artistsState = rememberLazyListState()
+        val isLoading by rememberUpdatedState(state.isLoading)
+        LaunchedEffect(state.period, state.mode, state.dateRange) {
+            snapshotFlow { isLoading }.first { !it }
+            tracksState.requestScrollToItem(0)
+            albumsState.requestScrollToItem(0)
+            artistsState.requestScrollToItem(0)
+        }
+        AnimatedContent(
+            targetState = detail,
+            modifier = modifier,
+            transitionSpec = { motion.transition(isPop = targetState == null) },
+            label = "statisticsDetail",
+        ) { selectedDetail ->
+            Box(Modifier.fillMaxSize().blockInput(!transition.acceptsInput(EnterExitState.Visible))) {
+                if (selectedDetail != null) {
+                    StatisticsDetailScreen(
+                        detail = selectedDetail,
+                        items =
+                            when (selectedDetail) {
+                                StatisticsDetail.TRACKS -> state.tracks
+                                StatisticsDetail.ALBUMS -> state.albums
+                                StatisticsDetail.ARTISTS -> state.artists
+                            },
+                        count =
+                            when (selectedDetail) {
+                                StatisticsDetail.TRACKS -> state.tracks.size
+                                StatisticsDetail.ALBUMS -> state.albumCount
+                                StatisticsDetail.ARTISTS -> state.artistCount
+                            },
+                        onNavigateBack = { detail = null },
+                        onItemClick = onItemClick,
+                        onPlayItem = onPlayItem,
+                        onItemMenu = onItemMenu,
+                        onPlayAll = onPlayAll,
+                        isLoading = state.isLoading,
+                        errorMessage = state.errorMessage,
+                        contentPadding = PaddingValues(bottom = bottomContentPadding),
+                        onArtistVisible = onArtistVisible,
+                        artistLookupGeneration = artistLookupGeneration,
+                    )
+                } else {
+                    Surface(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize()) {
+                            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    onNavigateBack?.let { BackButton(it) }
+                                    Spacer(Modifier.weight(1f))
+                                    onOpenWrapped?.let { openAction ->
+                                        FilledTonalButton(onClick = openAction, shapes = ButtonDefaults.shapes()) {
+                                            Text(stringResource(Res.string.wrapped))
+                                        }
+                                    }
+                                }
+                                StatisticsRefreshIndicator(state.isLoading && state.hasLoaded)
+                                state.errorMessage?.let {
+                                    Text(
+                                        it,
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(16.dp),
+                                    )
+                                }
+                                val alpha by animateFloatAsState(
+                                    if (state.isLoading &&
+                                        state.hasLoaded
+                                    ) {
+                                        0.7f
+                                    } else {
+                                        1f
+                                    },
+                                    MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                )
+                                val pullState = rememberPullToRefreshState()
+                                var userRefreshing by remember { mutableStateOf(false) }
+                                LaunchedEffect(userRefreshing) {
+                                    if (!userRefreshing) return@LaunchedEffect
+                                    withTimeoutOrNull(1_500L) { snapshotFlow { isLoading }.first { it } }
+                                    snapshotFlow { isLoading }.first { !it }
+                                    userRefreshing = false
+                                }
+                                Box(
+                                    modifier =
+                                        Modifier.weight(1f).fillMaxWidth().pullToRefresh(
+                                            isRefreshing = userRefreshing,
+                                            enabled = isPullToRefreshSupported && onRefresh != null && !listState.canScrollBackward,
+                                            onRefresh = {
+                                                userRefreshing = true
+                                                if (!isLoading) onRefresh?.invoke()
+                                            },
+                                            state = pullState,
+                                        ),
+                                ) {
+                                    DragScrollableColumn(
+                                        state = listState,
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .desktopArrowScroll(listState)
+                                                .graphicsLayer { this.alpha = alpha },
+                                        contentPadding = PaddingValues(bottom = 96.dp + bottomContentPadding),
+                                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                                    ) {
+                                        if (modern) item { AppleReplayHero(state, statisticsPeriodLabel(state)) }
+                                        item {
+                                            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                if (!modern) {
+                                                    Text(
+                                                        stringResource(Res.string.statistics),
+                                                        style = MaterialTheme.typography.headlineLarge,
+                                                        modifier = Modifier.semantics { heading() },
+                                                    )
+                                                    Text(
+                                                        statisticsSummary(state),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                                Button(
+                                                    onClick = { onPlayAll(true) },
+                                                    enabled = !state.isLoading && state.errorMessage == null && state.tracks.isNotEmpty(),
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .height(ButtonDefaults.MediumContainerHeight)
+                                                            .tvFocusHighlight(CircleShape),
+                                                    shapes = ButtonDefaults.shapes(),
+                                                ) {
+                                                    Icon(MetrolistIcons.Rounded.Shuffle, null)
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
+                                                }
+                                                HorizontalDivider(Modifier.padding(top = 8.dp))
+                                            }
+                                        }
+                                        item { PeriodButtons(state, onPeriodSelected, onModeSelected, onDateRangeSelected) }
+                                        if (state.isLoading && !state.hasLoaded) {
+                                            item { LoadingScreen(Modifier.fillMaxWidth().height(160.dp)) }
+                                        } else {
+                                            item {
+                                                StatisticsCarousel(trackCount(state.tracks.size), state.tracks, tracksState, onItemClick, {
+                                                    openDetail(StatisticsDetail.TRACKS)
+                                                }, onItemMenu)
+                                            }
+                                            item {
+                                                StatisticsCarousel(albumCount(state.albumCount), state.albums, albumsState, onItemClick, {
+                                                    openDetail(StatisticsDetail.ALBUMS)
+                                                }, onItemMenu)
+                                            }
+                                            item {
+                                                StatisticsCarousel(artistCount(state.artistCount), state.artists, artistsState, onItemClick, {
+                                                    openDetail(StatisticsDetail.ARTISTS)
+                                                }, onItemMenu, onArtistVisible, artistLookupGeneration)
+                                            }
+                                            if (modern) item { AppleReplayMilestones(state) }
+                                            item { StatisticsCard(stringResource(Res.string.statistics_overview)) { SummaryGrid(state) } }
+                                            item {
+                                                StatisticsCard(stringResource(Res.string.statistics_activity)) {
+                                                    val range =
+                                                        state.dateRange
+                                                            ?: if (state.mode ==
+                                                                StatisticsPeriodMode.CALENDAR
+                                                            ) {
+                                                                state.period.calendarRange()
+                                                            } else {
+                                                                null
+                                                            }
+                                                    ActivityHeatmap(state.dailyStats, state.period, range)
+                                                }
+                                            }
+                                            item {
+                                                StatisticsCard(
+                                                    stringResource(Res.string.statistics_listening_habits),
+                                                ) { HourlyActivityChart(state.hourlyStats) }
+                                            }
+                                        }
+                                    }
+                                    if (isPullToRefreshSupported && onRefresh != null) {
+                                        RefreshIndicator(
+                                            state = pullState,
+                                            isRefreshing = userRefreshing,
+                                            modifier = Modifier.align(Alignment.TopCenter),
+                                        )
                                     }
                                 }
                             }
-                            StatisticsRefreshIndicator(state.isLoading && state.hasLoaded)
-                            state.errorMessage?.let {
-                                Text(
-                                    it,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(16.dp),
-                                )
-                            }
-                            val alpha by animateFloatAsState(
-                                if (state.isLoading &&
-                                    state.hasLoaded
-                                ) {
-                                    0.7f
-                                } else {
-                                    1f
-                                },
-                                MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            )
-                            val pullState = rememberPullToRefreshState()
-                            var userRefreshing by remember { mutableStateOf(false) }
-                            LaunchedEffect(userRefreshing) {
-                                if (!userRefreshing) return@LaunchedEffect
-                                withTimeoutOrNull(1_500L) { snapshotFlow { isLoading }.first { it } }
-                                snapshotFlow { isLoading }.first { !it }
-                                userRefreshing = false
-                            }
-                            Box(
-                                modifier =
-                                    Modifier.weight(1f).fillMaxWidth().pullToRefresh(
-                                        isRefreshing = userRefreshing,
-                                        enabled = isPullToRefreshSupported && onRefresh != null && !listState.canScrollBackward,
-                                        onRefresh = {
-                                            userRefreshing = true
-                                            if (!isLoading) onRefresh?.invoke()
-                                        },
-                                        state = pullState,
-                                    ),
+                            val fabState = rememberScrollingFabState(listState)
+                            val shareLabel = stringResource(Res.string.share)
+                            AnimatedVisibility(
+                                visible = state.canExportStatistics(),
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomContentPadding + 16.dp),
                             ) {
-                                DragScrollableColumn(
-                                    state = listState,
+                                ExtendedFloatingActionButton(
                                     modifier =
                                         Modifier
-                                            .fillMaxSize()
-                                            .desktopArrowScroll(listState)
-                                            .graphicsLayer { this.alpha = alpha },
-                                    contentPadding = PaddingValues(bottom = 96.dp + bottomContentPadding),
-                                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                                ) {
-                                    item {
-                                        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                stringResource(Res.string.statistics),
-                                                style = MaterialTheme.typography.headlineLarge,
-                                                modifier = Modifier.semantics { heading() },
-                                            )
-                                            Text(
-                                                statisticsSummary(state),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Button(
-                                                onClick = { onPlayAll(true) },
-                                                enabled = !state.isLoading && state.errorMessage == null && state.tracks.isNotEmpty(),
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxWidth()
-                                                        .height(ButtonDefaults.MediumContainerHeight)
-                                                        .tvFocusHighlight(CircleShape),
-                                                shapes = ButtonDefaults.shapes(),
-                                            ) {
-                                                Icon(MetrolistIcons.Rounded.Shuffle, null)
-                                                Spacer(Modifier.width(8.dp))
-                                                Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
-                                            }
-                                            HorizontalDivider(Modifier.padding(top = 8.dp))
-                                        }
-                                    }
-                                    item { PeriodButtons(state, onPeriodSelected, onModeSelected, onDateRangeSelected) }
-                                    if (state.isLoading && !state.hasLoaded) {
-                                        item { LoadingScreen(Modifier.fillMaxWidth().height(160.dp)) }
-                                    } else {
-                                        item {
-                                            StatisticsCarousel(trackCount(state.tracks.size), state.tracks, tracksState, onItemClick, {
-                                                openDetail(StatisticsDetail.TRACKS)
-                                            }, onItemMenu)
-                                        }
-                                        item {
-                                            StatisticsCarousel(albumCount(state.albumCount), state.albums, albumsState, onItemClick, {
-                                                openDetail(StatisticsDetail.ALBUMS)
-                                            }, onItemMenu)
-                                        }
-                                        item {
-                                            StatisticsCarousel(artistCount(state.artistCount), state.artists, artistsState, onItemClick, {
-                                                openDetail(StatisticsDetail.ARTISTS)
-                                            }, onItemMenu, onArtistVisible, artistLookupGeneration)
-                                        }
-                                        item { StatisticsCard(stringResource(Res.string.statistics_overview)) { SummaryGrid(state) } }
-                                        item {
-                                            StatisticsCard(stringResource(Res.string.statistics_activity)) {
-                                                val range =
+                                            .blockInput(!state.canExportStatistics())
+                                            .tvFocusHighlight(FloatingActionButtonDefaults.extendedFabShape),
+                                    onClick = {
+                                        shareSnapshot =
+                                            state.copy(
+                                                dateRange =
                                                     state.dateRange
                                                         ?: if (state.mode ==
                                                             StatisticsPeriodMode.CALENDAR
@@ -416,60 +469,19 @@ fun StatisticsScreen(
                                                             state.period.calendarRange()
                                                         } else {
                                                             null
-                                                        }
-                                                ActivityHeatmap(state.dailyStats, state.period, range)
-                                            }
-                                        }
-                                        item {
-                                            StatisticsCard(
-                                                stringResource(Res.string.statistics_listening_habits),
-                                            ) { HourlyActivityChart(state.hourlyStats) }
-                                        }
-                                    }
-                                }
-                                if (isPullToRefreshSupported && onRefresh != null) {
-                                    RefreshIndicator(
-                                        state = pullState,
-                                        isRefreshing = userRefreshing,
-                                        modifier = Modifier.align(Alignment.TopCenter),
-                                    )
-                                }
-                            }
-                        }
-                        val fabState = rememberScrollingFabState(listState)
-                        val shareLabel = stringResource(Res.string.share)
-                        AnimatedVisibility(
-                            visible = state.canExportStatistics(),
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomContentPadding + 16.dp),
-                        ) {
-                            ExtendedFloatingActionButton(
-                                modifier =
-                                    Modifier
-                                        .blockInput(!state.canExportStatistics())
-                                        .tvFocusHighlight(FloatingActionButtonDefaults.extendedFabShape),
-                                onClick = {
-                                    shareSnapshot =
-                                        state.copy(
-                                            dateRange =
-                                                state.dateRange
-                                                    ?: if (state.mode ==
-                                                        StatisticsPeriodMode.CALENDAR
-                                                    ) {
-                                                        state.period.calendarRange()
-                                                    } else {
-                                                        null
-                                                    },
+                                                        },
+                                            )
+                                    },
+                                    expanded = fabState == ScrollingFabState.Expanded,
+                                    icon = {
+                                        Icon(
+                                            MetrolistIcons.Outlined.Share,
+                                            shareLabel.takeUnless { fabState == ScrollingFabState.Expanded },
                                         )
-                                },
-                                expanded = fabState == ScrollingFabState.Expanded,
-                                icon = {
-                                    Icon(
-                                        MetrolistIcons.Outlined.Share,
-                                        shareLabel.takeUnless { fabState == ScrollingFabState.Expanded },
-                                    )
-                                },
-                                text = { Text(shareLabel) },
-                            )
+                                    },
+                                    text = { Text(shareLabel) },
+                                )
+                            }
                         }
                     }
                 }
@@ -900,6 +912,16 @@ private fun StatisticsCarousel(
     onItemVisible: (suspend (StatisticsItem) -> Unit)? = null,
     artistLookupGeneration: Int = 0,
 ) {
+    if (modernCollectionLayoutEnabled() && items.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onOpenDetail) { Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all)) }
+            }
+            AppleReplayCards(items, carouselState, onItemClick, onItemMenu, onItemVisible, artistLookupGeneration)
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

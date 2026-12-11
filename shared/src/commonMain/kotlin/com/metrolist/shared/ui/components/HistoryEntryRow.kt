@@ -2,6 +2,9 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.apple.AppleIcons
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +82,8 @@ fun HistoryEntryRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    val shape =
+    val modern = modernCollectionLayoutEnabled()
+    val shape = if (modern) RoundedCornerShape(0.dp) else
         when (groupPosition) {
             HistoryEntryGroupPosition.SINGLE -> {
                 ComponentShapes.MenuGroupShape
@@ -121,6 +125,7 @@ fun HistoryEntryRow(
             when {
                 isSelected -> MaterialTheme.colorScheme.primaryContainer
                 isSelectMode -> MaterialTheme.colorScheme.surfaceContainerLow
+                modern -> Color.Transparent
                 else -> MaterialTheme.colorScheme.surfaceContainerHigh
             },
     ) {
@@ -234,9 +239,9 @@ fun HistoryEntryRow(
                     }
                 }
             }
-            onSongMenu?.takeUnless { isSelectMode || showInlineMenu }?.let { open ->
-                IconButton(modifier = Modifier.navigationPopupSource(), onClick = open, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+            onSongMenu?.takeUnless { isSelectMode || showInlineMenu }?.let { openAction ->
+                IconButton(modifier = Modifier.navigationPopupSource(), onClick = openAction, shapes = IconButtonDefaults.shapes()) {
+                    Icon(if (modern) AppleIcons.More else MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
                 }
             }
         }

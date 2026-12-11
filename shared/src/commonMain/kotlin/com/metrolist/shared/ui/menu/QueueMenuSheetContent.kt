@@ -7,6 +7,9 @@
 
 package com.metrolist.shared.ui.menu
 
+import com.metrolist.shared.ui.apple.AppleMediaMenuContent
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -59,6 +62,16 @@ fun QueueMenuSheetContent(
     onLike: (() -> Unit)?,
     actionGroup: @Composable (List<PlayerMenuAction>) -> Unit,
 ) {
+    if (modernCollectionLayoutEnabled()) {
+        val likedAction = onLike?.let {
+            PlayerMenuAction(if (isLiked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                stringResource(if (isLiked) Res.string.unlike else Res.string.action_like), selected = isLiked, onClick = it)
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
+            item { AppleMediaMenuContent(model.copy(headerActions = model.headerActions + listOfNotNull(likedAction))) }
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         contentPadding = PaddingValues(bottom = 32.dp),

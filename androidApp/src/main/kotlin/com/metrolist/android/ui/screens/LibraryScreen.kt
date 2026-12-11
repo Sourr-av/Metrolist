@@ -6,6 +6,9 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.apple.ApplePlaylistCreateSheet
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -183,6 +186,7 @@ fun LibraryScreen(
     onNavigateToPodcast: (String) -> Unit = {},
     onNavigateToAutoPlaylist: ((String) -> Unit)? = null,
     onNavigateToPlaylistImport: () -> Unit = {},
+    onOpenDownloadQueue: () -> Unit = {},
     floatingActionsBottomInset: State<Dp>,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
     viewModel: LibraryViewModel = koinViewModel(),
@@ -192,7 +196,8 @@ fun LibraryScreen(
         !com.metrolist.shared.ui.navigation.LocalUseDesktopUi.current &&
         LocalConfiguration.current.smallestScreenWidthDp < 600
     if (modernOfflineLibrary) {
-        DownloadedAlbumLibrary(onNavigateToAlbum, LocalMiniPlayerBottomInset.current, scrollToTopEvents)
+        DownloadedAlbumLibrary(onNavigateToAlbum, LocalMiniPlayerBottomInset.current, scrollToTopEvents,
+            onStandaloneClick = { onNavigateToAutoPlaylist?.invoke("standalone_downloaded") }, onDownloadsClick = onOpenDownloadQueue)
         return
     }
     val shareAlbumText = stringResource(Res.string.share_album)
@@ -954,6 +959,22 @@ private fun PlaylistNameDialog(
     destination: @Composable () -> Unit = {},
     onConfirm: () -> Unit,
 ) {
+    if (modernCollectionLayoutEnabled()) {
+        ApplePlaylistCreateSheet(
+            name = value,
+            onNameChange = onValueChange,
+            onDismiss = onDismiss,
+            onSave = onConfirm,
+            busy = false,
+            failed = false,
+            covers = emptyList(),
+            selectedCover = null,
+            onCoverChange = {},
+            title = title,
+            destination = destination,
+        )
+        return
+    }
     val isTv = LocalIsTv.current
     AlertDialog(
         onDismissRequest = onDismiss,

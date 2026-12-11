@@ -65,6 +65,8 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ripple
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.apple.AppleSecondaryTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -134,24 +136,26 @@ fun SharedSettingsScreen(
     host: SharedSettingsHost,
     modifier: Modifier = Modifier,
 ) {
-    val settingsHost =
-        host.copy(
-            availablePages = host.availablePages + SettingsPageId.EQUALIZER,
-            pageContent = { page, onBack, onNavigate ->
-                if (page == SettingsPageId.EQUALIZER) {
-                    MetroEqScreen(
-                        rememberProfilePicker = host.rememberMetroEqProfilePicker,
-                        isAudioProcessingAvailable = host.isAudioProcessingAvailable,
-                    )
-                } else if (page == SettingsPageId.LYRICS_AI_SETUP) {
-                    AiTranslationSetup(host.hostChoices[SettingsHostChoice.LYRICS_TARGET_LANGUAGE].orEmpty(), onBack)
-                } else {
-                    host.pageContent(page, onBack, onNavigate)
-                }
-            },
-        )
-    SharedSettingsRegistryScreen(settingsHost, modifier) { settingsRevision ->
-        rememberMetrolistSettingsRegistry(settingsHost, settingsRevision)
+    AppleSecondaryTheme {
+        val settingsHost =
+            host.copy(
+                availablePages = host.availablePages + SettingsPageId.EQUALIZER,
+                pageContent = { page, onBack, onNavigate ->
+                    if (page == SettingsPageId.EQUALIZER) {
+                        MetroEqScreen(
+                            rememberProfilePicker = host.rememberMetroEqProfilePicker,
+                            isAudioProcessingAvailable = host.isAudioProcessingAvailable,
+                        )
+                    } else if (page == SettingsPageId.LYRICS_AI_SETUP) {
+                        AiTranslationSetup(host.hostChoices[SettingsHostChoice.LYRICS_TARGET_LANGUAGE].orEmpty(), onBack)
+                    } else {
+                        host.pageContent(page, onBack, onNavigate)
+                    }
+                },
+            )
+        SharedSettingsRegistryScreen(settingsHost, modifier) { settingsRevision ->
+            rememberMetrolistSettingsRegistry(settingsHost, settingsRevision)
+        }
     }
 }
 
@@ -1009,7 +1013,10 @@ internal fun SettingsNavigationRow(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val shape = if (modernCollectionLayoutEnabled()) RoundedCornerShape(
+        topStart = if (first) 12.dp else 0.dp, topEnd = if (first) 12.dp else 0.dp,
+        bottomStart = if (last) 12.dp else 0.dp, bottomEnd = if (last) 12.dp else 0.dp,
+    ) else segmentedGroupShape(first, last, pressed)
     val containerColor by animateColorAsState(
         if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
         label = "settingsRootRow",
@@ -1153,7 +1160,10 @@ private fun SettingsItemRow(
     }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val shape = if (modernCollectionLayoutEnabled()) RoundedCornerShape(
+        topStart = if (first) 12.dp else 0.dp, topEnd = if (first) 12.dp else 0.dp,
+        bottomStart = if (last) 12.dp else 0.dp, bottomEnd = if (last) 12.dp else 0.dp,
+    ) else segmentedGroupShape(first, last, pressed)
     val background by animateColorAsState(
         targetValue =
             if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(pressed),

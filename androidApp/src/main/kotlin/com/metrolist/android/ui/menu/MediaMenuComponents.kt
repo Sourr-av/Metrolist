@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
+import com.metrolist.shared.ui.apple.AppleSecondaryTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -43,22 +44,23 @@ internal fun MediaMenuBottomSheet(
     if (!expanded) return
     val bottomPadding = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
-    AdaptiveModalBottomSheet(
-        onDismissRequest = dismiss,
-        sheetState = sheetState,
-        shape = ComponentShapes.BottomSheetShape,
-    ) {
-        if (!scrollContent) {
-            content()
-            return@AdaptiveModalBottomSheet
+    AppleSecondaryTheme {
+        AdaptiveModalBottomSheet(
+            onDismissRequest = dismiss,
+            sheetState = sheetState,
+        ) {
+            if (!scrollContent) {
+                content()
+                return@AdaptiveModalBottomSheet
+            }
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = bottomPadding),
+                content = content,
+            )
         }
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = bottomPadding),
-            content = content,
-        )
     }
 }

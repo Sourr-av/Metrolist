@@ -71,6 +71,7 @@ import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
+import com.metrolist.android.ui.menu.rememberMediaDownloadAction
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackResource
@@ -193,12 +194,12 @@ class AndroidPlayerPlatform(
         LaunchedEffect(lockLandscape, isTv) {
             if (!isTv) {
                 activity?.requestedOrientation =
-                    if (lockLandscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
         }
         DisposableEffect(isTv) {
             onDispose {
-                if (!isTv) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                if (!isTv) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
         }
         DisposableEffect(hostView, hideSystemBars) {
@@ -498,6 +499,12 @@ class AndroidPlayerPlatform(
                 }
             }
         }
+    }
+
+    @Composable
+    override fun songDownloadAction(song: SongItem): Pair<Boolean, () -> Unit> {
+        val action = rememberMediaDownloadAction(song, {})
+        return action.isDownloaded to action.invoke
     }
 
     @Composable

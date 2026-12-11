@@ -5638,4 +5638,15 @@
     <string name="comments_empty">No comments yet.</string>
     <string name="comments_unavailable">Comments are disabled or unavailable for this upload.</string>
     <string name="comments_failed">Could not load comments. Please try again.</string>
+    <string name="standalone_downloads">Downloaded Songs</string>
+    <string name="song_credits">Song Credits</string>
+    <string name="song_credits_empty">Credits are not available for this song.</string>
+    <string name="song_credits_failed">Could not load credits. Please try again.</string>
+    <string name="replay_title">Replay</string>
+    <string name="replay_listening_minutes">You listened for %1$s minutes.</string>
+    <string name="replay_minutes">Minutes</string>
+    <string name="replay_milestones">Your Milestones</string>
+    <string name="replay_top_songs_year">Replay Your Top Songs of %1$s</string>
+    <string name="replay_find_playlists">Find in Playlists</string>
+    <string name="replay_ranked_songs">Ranked songs</string>
 </resources>

@@ -24,6 +24,8 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,9 +75,9 @@ fun ModalBottomSheet(
     isVisible: Boolean = true,
     sheetState: ModalSheetState = rememberModalSheetState(),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    shape: Shape = ComponentShapes.BottomSheetShape,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    contentColor: Color = contentColorFor(containerColor),
+    shape: Shape = if (modernCollectionLayoutEnabled()) RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp) else ComponentShapes.BottomSheetShape,
+    containerColor: Color = if (modernCollectionLayoutEnabled()) Color(0xFF171719) else MaterialTheme.colorScheme.surfaceContainerLow,
+    contentColor: Color = if (modernCollectionLayoutEnabled()) Color.White else contentColorFor(containerColor),
     tonalElevation: Dp = 0.dp,
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },

@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.menu
 
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.apple.AppleMediaMenuContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MediaMenuSheetContent(model: MediaMenuModel) {
+    if (modernCollectionLayoutEnabled()) { AppleMediaMenuContent(model); return }
     ExpressiveMediaMenuHeader(
         title = model.title,
         subtitle = model.subtitle,

@@ -134,6 +134,13 @@ interface PlayerPlatform {
     fun rememberSongDownloader(): (List<SongItem>) -> Unit
 
     @Composable
+    fun songDownloadAction(song: SongItem): Pair<Boolean, () -> Unit> {
+        val downloaded = song.id in downloadedSongIds()
+        val download = rememberSongDownloader()
+        return downloaded to { if (!downloaded) download(listOf(song)) }
+    }
+
+    @Composable
     fun rememberPlaylistAdder(): (List<SongItem>) -> Unit
 
     @Composable

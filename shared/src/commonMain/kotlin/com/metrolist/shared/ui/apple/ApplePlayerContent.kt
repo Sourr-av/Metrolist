@@ -29,7 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.ExplicitBadge
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.action_like
+import com.metrolist.shared.generated.resources.action_download
+import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.unlike
@@ -42,8 +43,8 @@ fun ApplePlayerContent(
     artist: @Composable () -> Unit,
     isPlaying: Boolean,
     isLoading: Boolean,
-    isLiked: Boolean,
-    canLike: Boolean,
+    isDownloaded: Boolean,
+    canDownload: Boolean,
     canControlPlayback: Boolean,
     volume: Float,
     lyricsVisible: Boolean,
@@ -55,7 +56,7 @@ fun ApplePlayerContent(
     onTitleClick: (() -> Unit)?,
     onClose: () -> Unit,
     onMore: () -> Unit,
-    onLike: () -> Unit,
+    onDownload: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
@@ -137,9 +138,9 @@ fun ApplePlayerContent(
                                     glass = true, size = 36.dp, glyphSize = 18.dp, tint = Color.White.copy(alpha = 0.9f))
                                 Spacer(Modifier.size(10.dp))
                                 AppleIconButton(
-                                    if (isLiked) AppleIcons.StarFilled else AppleIcons.Star,
-                                    stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
-                                    onLike, selected = isLiked, enabled = canLike,
+                                    if (isDownloaded) AppleIcons.StarFilled else AppleIcons.Star,
+                                    stringResource(if (isDownloaded) Res.string.remove_download else Res.string.action_download),
+                                    onDownload, selected = isDownloaded, enabled = canDownload,
                                     glass = true, size = 36.dp, glyphSize = 18.dp, tint = Color.White.copy(alpha = 0.9f),
                                 )
                             }

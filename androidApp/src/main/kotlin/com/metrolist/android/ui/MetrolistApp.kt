@@ -2621,6 +2621,7 @@ fun getEntryProvider(
         entry<Screen.Library>(metadata = navTabMetadata) {
             LibraryScreen(
                 viewModel = libraryViewModel,
+                onOpenDownloadQueue = { navigator.navigate(Screen.Downloads) },
                 floatingActionsBottomInset = floatingActionsBottomInset,
                 scrollToTopEvents = libraryScrollToTopEvents,
                 onNavigateToAlbum = { albumId -> navigator.navigate(Screen.Album(albumId)) },

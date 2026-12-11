@@ -2,6 +2,10 @@
 
 package com.metrolist.shared.ui.menu
 
+import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.generated.resources.song_credits
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
@@ -210,6 +214,10 @@ fun songMediaMenuModel(
     deleteUploadAction: PlayerMenuAction? = null,
     showLibraryAction: Boolean = !isGuest,
 ): MediaMenuModel {
+    val modern = modernCollectionLayoutEnabled()
+    var creditsVisible by remember(song.id) { mutableStateOf(false) }
+    if (creditsVisible) AppleSongCreditsSheet(song) { creditsVisible = false; onDismiss() }
+    val creditsAction = if (modern) PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits)) { creditsVisible = true } else null
     val unlikeLabel = stringResource(Res.string.unlike)
     val libraryAction =
         if (showLibraryAction && SongLibraryState.canToggle(song)) {
@@ -337,7 +345,7 @@ fun songMediaMenuModel(
                     )?.let(::add)
                     if (isPlayerMenu) detailsAction?.let(::add)
                 },
-            additional = listOfNotNull(detailsAction.takeUnless { isPlayerMenu }) + additionalActions,
+            additional = listOfNotNull(creditsAction, detailsAction.takeUnless { isPlayerMenu }) + additionalActions,
         )
 
     return MediaMenuModel(

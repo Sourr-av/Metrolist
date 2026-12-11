@@ -229,7 +229,9 @@ fun AutoPlaylistScreen(
     val isPlaying by playerConnection?.isPlaying?.collectAsState()
         ?: remember { mutableStateOf(false) }
 
-    val currentType = type
+    val standaloneOnly = type == "standalone_downloaded"
+    val currentType = if (standaloneOnly) "downloaded" else type
+    val modernAuto = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
     var editingCover by remember { mutableStateOf<String?>(null) }
     editingCover?.let { CollectionCoverEditor(it, onDismiss = { editingCover = null }) }
     val collectionCovers = Settings.shared.collectionCovers
@@ -245,8 +247,9 @@ fun AutoPlaylistScreen(
             "SE" to stringResource(Res.string.episodes_for_later),
         )
     val songsTitle = stringResource(Res.string.songs)
+    val stringStandaloneTitle = stringResource(Res.string.standalone_downloads)
 
-    fun autoPlaylistTitle(type: String) = playlistTitles[type] ?: songsTitle
+    fun autoPlaylistTitle(type: String) = if (standaloneOnly) stringStandaloneTitle else playlistTitles[type] ?: songsTitle
 
     var songs by remember { mutableStateOf<List<SongItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -550,7 +553,7 @@ fun AutoPlaylistScreen(
             }
         }
 
-    LaunchedEffect(currentType, topPeriod.takeIf { currentType == "top100" }) {
+    LaunchedEffect(currentType, standaloneOnly, topPeriod.takeIf { currentType == "top100" }) {
         isLoading = true
         selection.exit()
         collectionQuery = ""
@@ -566,6 +569,15 @@ fun AutoPlaylistScreen(
             }
 
             "downloaded" -> {
+                if (standaloneOnly) {
+                    standaloneDownloads(database, audioCacheManager).collectLatest { downloaded ->
+                        songs = downloaded
+                        val ids = downloaded.mapTo(mutableSetOf()) { it.id }
+                        collectionEntries = database.dao().cachedAudioByKind(KIND_DOWNLOAD).first().filter { it.songId in ids }
+                        isLoading = false
+                    }
+                    return@LaunchedEffect
+                }
                 database.dao().cachedAudioByKind(KIND_DOWNLOAD).collectLatest { downloadedSongs ->
                     val storedSongs =
                         withContext(Dispatchers.IO) {
@@ -738,7 +750,7 @@ fun AutoPlaylistScreen(
         topBar = {
             if (selection.active) {
                 selectionBar()
-            } else {
+            } else if (!modernAuto) {
                 TopAppBar(
                     title = {},
                     navigationIcon = {
@@ -837,6 +849,8 @@ fun AutoPlaylistScreen(
         ) {
             Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
                 PlaylistContent(
+                    modernLayout = modernAuto,
+                    onBackClick = onBackClick.takeIf { modernAuto && !selection.active },
                     selectionActive = selection.active,
                     onMoreOptions = { showCollectionMenu = true },
                     playlist =
@@ -1147,7 +1161,7 @@ fun AutoPlaylistScreen(
             onAddToQueue = { playerConnection?.addToQueue(song) },
             onLike = { SongLikeState.toggleLike(song) },
             onGoToArtist = onArtistClick,
-            onGoToAlbum = song.album?.id?.let { albumId -> onAlbumClick?.let { open -> { open(albumId) } } },
+            onGoToAlbum = song.album?.id?.let { albumId -> onAlbumClick?.let { openAction -> { openAction(albumId) } } },
             onRemove =
                 if (currentType == "cached") {
                     {

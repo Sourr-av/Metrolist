@@ -34,6 +34,7 @@ internal class MobilePlaylistWorkflow(
     private val scope: CoroutineScope,
     private val create: suspend (String, Boolean) -> Result<PlaylistEntity>,
     private val canCreateRemote: () -> Boolean = { false },
+    private val saveArtwork: suspend (PlaylistEntity, String) -> Unit = { _, _ -> },
     private val addLocalBatch: (suspend (PlaylistEntity, List<SongItem>, Boolean) -> PlaylistAddBatchResult)? = null,
     private val add: suspend (PlaylistEntity, SongItem, Boolean) -> Result<Unit>,
 ) {
@@ -44,6 +45,7 @@ internal class MobilePlaylistWorkflow(
     var creating by mutableStateOf(false)
         private set
     var name by mutableStateOf("")
+    var selectedCover by mutableStateOf<String?>(null)
     var createLocally by mutableStateOf(true)
     val remoteCreationAvailable: Boolean get() = canCreateRemote()
     var busy by mutableStateOf(false)
@@ -98,6 +100,7 @@ internal class MobilePlaylistWorkflow(
     fun showCreate() {
         if (busy) return
         creating = true
+        selectedCover = null
         createLocally = !canCreateRemote()
         failed = false
     }
@@ -155,6 +158,7 @@ internal class MobilePlaylistWorkflow(
     fun createPlaylist() {
         if (busy || name.isBlank()) return
         val requestedName = name.trim()
+        val requestedCover = selectedCover
         val hasSongs = songs.isNotEmpty()
         val local = createLocally
         busy = true
@@ -168,6 +172,18 @@ internal class MobilePlaylistWorkflow(
                 }
                 creating = false
                 name = ""
+                if (requestedCover != null) {
+                    try {
+                        saveArtwork(playlist, requestedCover)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // The playlist already exists: retry must not create it a second time.
+                        selectedPlaylists = selectedPlaylists + playlist
+                        failed = true
+                        return@launch
+                    }
+                }
                 if (hasSongs) {
                     failedIds = emptySet()
                     selectedPlaylists = selectedPlaylists + playlist
@@ -242,6 +258,7 @@ internal fun rememberMobilePlaylistWorkflow(
         MobilePlaylistWorkflow(
             scope = scope,
             canCreateRemote = { GlobalYouTubeRepository.instance.canManagePlaylists() },
+            saveArtwork = { playlist, url -> database.dao().upsert(playlist.copy(customThumbnailUrl = url)) },
             create = { name, local ->
                 val repository = GlobalYouTubeRepository.instance
                 when {

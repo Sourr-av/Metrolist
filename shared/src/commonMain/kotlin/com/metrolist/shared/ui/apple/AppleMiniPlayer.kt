@@ -25,6 +25,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.action_download
+import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.CrossfadeArtwork
@@ -53,6 +55,8 @@ fun AppleMiniPlayer(
     artwork: (@Composable () -> Unit)? = null,
     compactDock: Boolean = false,
     searchDock: Boolean = false,
+    isDownloaded: Boolean = false,
+    onDownload: (() -> Unit)? = null,
 ) {
     val resolvedArtwork = LocalArtworkProvider.current.artwork(
         ArtworkRequest(youtubeId = youtubeId, albumSquareUrl = artworkUrl, artistName = artist, albumTitle = albumTitle),
@@ -107,6 +111,11 @@ fun AppleMiniPlayer(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clipToBounds().then(marqueeModifier),
                     )
+                }
+                onDownload?.let { download ->
+                    AppleIconButton(if (isDownloaded) AppleIcons.StarFilled else AppleIcons.Star,
+                        stringResource(if (isDownloaded) Res.string.remove_download else Res.string.action_download), download,
+                        size = 36.dp, glyphSize = 19.dp)
                 }
                 if (isLoading) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {

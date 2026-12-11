@@ -32,6 +32,7 @@ object AppleIcons {
     val StarFilled by lazy { glyph("ModernStarFilled", StarPath) }
     val Queue by lazy { glyph("ModernQueue", "M8 6 H21 M8 12 H21 M8 18 H21 M3 6 H3.2 M3 12 H3.2 M3 18 H3.2", false, 2.4f) }
     val Lyrics by lazy { glyph("ModernLyrics", "M12 18 H7 L3 21 V6 Q3 3 6 3 H18 Q21 3 21 6 V10 M7 7 H16 M7 11 H12 M19 12 V20 C19 23 14 23 14 20 C14 18 17 17.5 19 18 M19 12 L22 11 V15", false, 1.8f) }
+    val Close by lazy { glyph("ModernClose", "M6 6 L18 18 M18 6 L6 18", false, 2f) }
     val Comments by lazy { glyph("ModernComments", "M6 4 H18 Q21 4 21 7 V15 Q21 18 18 18 H10 L5 21 V18 Q3 18 3 15 V7 Q3 4 6 4 Z M7 9 H17 M7 13 H14", false, 1.8f) }
     val ThumbUp by lazy { glyph("ModernThumbUp", "M8 20 H3 V10 H8 M8 10 L13 3 Q16 3 15 7 L14 10 H20 Q22 10 21 13 L19 20 H8 Z", false, 1.6f) }
     val Output by lazy { glyph("ModernOutput", "M3 10 V5 Q3 3 5 3 H20 Q22 3 22 5 V17 Q22 19 20 19 H14 M3 15 Q8 15 8 20 M3 11 Q12 11 12 20 M3 19 H3.2", false, 2f) }

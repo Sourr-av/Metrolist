@@ -24,6 +24,11 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.components.images.AsyncImage
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -107,6 +112,7 @@ fun DownloadsScreen(onNavigateBack: () -> Unit) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 items(visible, key = { it.song.id }) { request ->
                     DownloadQueueRow(request, manager, Modifier.animateItem())
+                    if (modernCollectionLayoutEnabled()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
@@ -247,7 +253,14 @@ private fun DownloadQueueRow(
     modifier: Modifier = Modifier,
 ) {
     val songId = request.song.id
-    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val modern = modernCollectionLayoutEnabled()
+    Row(modifier.fillMaxWidth().padding(vertical = if (modern) 12.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (modern) {
+            AsyncImage(request.song.thumbnail, Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
+            Spacer(Modifier.size(12.dp))
+            AlbumTrackDownloadIndicator(request, downloaded = false, albumBatchVisible = true)
+            Spacer(Modifier.size(12.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(request.song.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val progress = request.totalBytes?.takeIf { it > 0 }?.let { (request.downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
@@ -289,7 +302,7 @@ private fun DownloadQueueRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (request.state == DownloadQueueState.RUNNING) {
+            if (!modern && request.state == DownloadQueueState.RUNNING) {
                 if (progress == null) {
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 } else {

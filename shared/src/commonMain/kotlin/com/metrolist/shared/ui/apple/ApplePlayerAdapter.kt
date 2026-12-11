@@ -11,6 +11,7 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.player.LyricsViewWithPosition
 import com.metrolist.shared.ui.player.PlayerArtistLine
+import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.player.PlayerProgressSlider
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -40,7 +41,6 @@ internal fun ApplePlayerAdapter(
     onNavigateToArtist: (String) -> Unit,
     onClose: () -> Unit,
     onMore: () -> Unit,
-    onLike: () -> Unit,
     onLyricsMenu: () -> Unit,
     onComments: () -> Unit,
     onQueue: () -> Unit,
@@ -52,6 +52,8 @@ internal fun ApplePlayerAdapter(
     queueContent: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberMetrolistHaptics()
+    val platform = LocalPlayerPlatform.current
+    val downloadAction = song?.toSongItem()?.let { platform.songDownloadAction(it) }
     fun press(action: () -> Unit) {
         haptics.perform(HapticEvent.PRESS)
         action()
@@ -80,8 +82,8 @@ internal fun ApplePlayerAdapter(
         },
         isPlaying = isPlaying,
         isLoading = isLoading,
-        isLiked = song?.isLiked == true,
-        canLike = song != null && displaysPlayingSong,
+        isDownloaded = downloadAction?.first == true,
+        canDownload = song != null && !song.isLocal && displaysPlayingSong,
         canControlPlayback = canControlPlayback,
         volume = volume,
         lyricsVisible = uiState.isLyricsVisible,
@@ -93,9 +95,9 @@ internal fun ApplePlayerAdapter(
         onTitleClick = song?.albumId?.let { albumId -> { onNavigateToAlbum(albumId) } },
         onClose = { press(onClose) },
         onMore = { press(onMore) },
-        onLike = {
-            haptics.toggle(song?.isLiked != true)
-            onLike()
+        onDownload = {
+            haptics.perform(HapticEvent.PRESS)
+            downloadAction?.second?.invoke()
         },
         onPrevious = { press(viewModel::previous) },
         onTogglePlay = { press(onTogglePlay) },

@@ -144,6 +144,7 @@ import com.metrolist.shared.state.rememberArtistSubscription
 import com.metrolist.shared.state.toggleArtistSubscription
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.android.ui.menu.rememberMediaDownloadAction
 import com.metrolist.shared.ui.apple.AppleMiniPlayer
 import com.metrolist.shared.ui.apple.modernNavigationDockHeight
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -655,7 +656,9 @@ internal fun MiniPlayerCard(
     val artworkUrl = currentSong.previewThumbnailUrl
     // Keep the gesture host and PlayerSheetSurface morph; replace only the card.
     if (useModernLayout && !useDesktopLayout && !isTv) {
+        val download = rememberMediaDownloadAction(currentSong, {})
         AppleMiniPlayer(
+            isDownloaded = download.isDownloaded, onDownload = download.invoke.takeUnless { currentSong.isLocal },
             compactDock = useNavigationDock,
             searchDock = useSearchDock,
             youtubeId = currentSong.id,

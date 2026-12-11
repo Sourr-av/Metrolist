@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.apple.ApplePlaylistChooser
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -150,6 +152,11 @@ fun PlaylistChooserContent(
     // A bottom sheet dismisses by drag, back or scrim, so it drops the close button and fills its full height.
     sheet: Boolean = false,
 ) {
+    if (modernCollectionLayoutEnabled()) {
+        ApplePlaylistChooser(playlists, membership, onDismiss, onChoosePlaylist, selectedIds, completedIds, failedIds,
+            disabledIds, onAdd, onCreatePlaylist, busy, failed, onCancel, statusContent, modifier)
+        return
+    }
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier =

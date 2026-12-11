@@ -195,6 +195,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.apple.ApplePlayerStatusText
 import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.ui.apple.AppleSongCommentsSheet
 import com.metrolist.shared.ui.apple.ApplePlayerAdapter
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -897,6 +898,8 @@ fun PlayerScreen(
             val useLandscapeLayout =
                 if (isTv) {
                     (isLandscape || screenWidth > maxHeight) && screenWidth >= 600.dp && maxHeight >= 320.dp
+                } else if (!isDesktop) {
+                    false
                 } else {
                     playerLayoutMode(screenWidth, maxHeight) == PlayerLayoutMode.LANDSCAPE
                 }
@@ -1327,7 +1330,6 @@ fun PlayerScreen(
                                 onNavigateToArtist = onNavigateToArtist,
                                 onClose = onClose,
                                 onMore = { showPlayerMenu = true },
-                                onLike = toggleDisplayedLike,
                                 onLyricsMenu = { showLyricsMenu = true },
                                 onComments = { showCommentsSheet = true },
                                 onQueue = ::openQueueSheet,

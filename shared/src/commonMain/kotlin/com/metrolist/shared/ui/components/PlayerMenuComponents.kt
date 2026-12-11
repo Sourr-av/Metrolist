@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.apple.AppleMenuActionGroup
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -53,6 +55,7 @@ fun PlayerMenuActionGroup(
     modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) return
+    if (modernCollectionLayoutEnabled()) { AppleMenuActionGroup(actions, modifier); return }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -123,6 +126,7 @@ fun PlayerMenuPrimaryActions(
     modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) return
+    if (modernCollectionLayoutEnabled()) { AppleMenuActionGroup(actions, modifier); return }
 
     Row(
         modifier = modifier.fillMaxWidth(),

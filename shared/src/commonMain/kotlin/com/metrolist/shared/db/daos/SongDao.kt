@@ -60,6 +60,9 @@ private const val SQLITE_MAX_BIND_PARAMETERS = 999
 @Dao
 @Suppress(RoomWarnings.QUERY_MISMATCH)
 interface SongDao {
+    @Query("SELECT * FROM song_album_map")
+    fun allStoredSongAlbumMaps(): Flow<List<SongAlbumMap>>
+
     @Query(
         """
         SELECT id, duration, playbackPosition,

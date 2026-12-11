@@ -38,6 +38,10 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
+import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.generated.resources.song_credits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -155,6 +159,15 @@ fun PlayerMenu(
 
     val uiState by playerViewModel.uiState.collectAsState()
     val currentSong = uiState.currentSong
+    var creditsVisible by remember(currentSong?.id) { mutableStateOf(false) }
+    if (creditsVisible && currentSong != null) {
+        AppleSongCreditsSheet(currentSong.toSongItem()) { creditsVisible = false; onDismiss() }
+        return
+    }
+    val modernExtraActions = extraActions + listOfNotNull(
+        if (modernCollectionLayoutEnabled() && currentSong != null)
+            PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits)) { creditsVisible = true } else null,
+    )
     val songTitle = currentSong?.title ?: stringResource(Res.string.unknown)
     val artistName = currentSong?.artists?.joinToString(", ") { it.displayName } ?: stringResource(Res.string.unknown_artist)
     val thumbnail = currentSong?.displayThumbnail
@@ -303,8 +316,8 @@ fun PlayerMenu(
                                 )
                             }
 
-                            if (extraActions.isNotEmpty()) {
-                                item { PlayerMenuActionGroup(actions = extraActions) }
+                            if (modernExtraActions.isNotEmpty()) {
+                                item { PlayerMenuActionGroup(actions = modernExtraActions) }
                             }
 
                             item {

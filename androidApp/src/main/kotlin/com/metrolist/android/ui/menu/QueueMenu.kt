@@ -7,6 +7,13 @@
 
 package com.metrolist.android.ui.menu
 
+import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.song_credits
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -58,6 +65,8 @@ fun QueueMenu(
     isDisliked: Boolean = false,
     onDislike: (() -> Unit)? = null,
 ) {
+    var showCredits by remember(song.id) { mutableStateOf(false) }
+    if (showCredits) { AppleSongCreditsSheet(song, onDismiss); return }
     var showDetails by remember(song.id) { mutableStateOf(false) }
     val isTv = LocalIsTv.current
     val menuSheetState = rememberModalSheetState()
@@ -99,8 +108,11 @@ fun QueueMenu(
             onNavigateToListenTogether = onNavigateToListenTogether,
             onDislike = onDislike,
         )
+    val shownModel = if (modernCollectionLayoutEnabled()) model.copy(actionGroups = model.actionGroups + listOf(
+        listOf(PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits)) { showCredits = true }),
+    )) else model
     MediaMenuBottomSheet(onDismissRequest = onDismiss, scrollContent = false, sheetState = menuSheetState) {
-        QueueMenuSheetContent(model, duration, isLiked, onLike) { actions ->
+        QueueMenuSheetContent(shownModel, duration, isLiked, onLike) { actions ->
             Material3CardsGroup(
                 items =
                     actions.map { action ->

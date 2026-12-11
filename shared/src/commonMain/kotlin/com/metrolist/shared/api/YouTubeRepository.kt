@@ -323,6 +323,8 @@ class YouTubeRepository(
     internal suspend fun getSongComments(videoId: String, continuation: String? = null): SongCommentsPage =
         YouTubeComments(innerTube).load(videoId, continuation)
 
+    internal suspend fun getSongCredits(videoId: String): List<SongCreditSection> = loadSongCredits(innerTube, videoId)
+
     private val playlistMembership = YouTubePlaylistMembership(nowMs)
     private val playlistEdits =
         YouTubePlaylistEdits(

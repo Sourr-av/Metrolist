@@ -750,5 +750,23 @@ class YouTubeItemParserTest {
         assertTrue(disabled.unavailable)
     }
 
+    @Test
+    fun songCreditsKeepUpstreamRolesAndDoNotInferMissingContributors() {
+        val sections = parseSongCredits(renderer(
+            """{"onResponseReceivedActions": [{"openPopupAction": {"popup": {"dismissableDialogRenderer": {
+              "sections": [
+                {"dismissableDialogContentSectionRenderer": {
+                  "title": {"runs": [{"text": "Written by"}]},
+                  "subtitle": {"runs": [{"text": "Writer One\n"}, {"text": "Writer Two"}]}
+                }},
+                {"dismissableDialogContentSectionRenderer": {"title": {"simpleText": "Produced by"}}}
+              ]
+            }}}}]}""",
+        ))
+        assertEquals("Written by", sections.single().role)
+        assertEquals(listOf("Writer One", "Writer Two"), sections.single().names)
+        assertTrue(parseSongCredits(renderer("""{"artist": "Not a writer credit"}""")).isEmpty())
+    }
+
     private fun renderer(json: String) = Json.parseToJsonElement(json.trimIndent()).jsonObject
 }

@@ -4,6 +4,8 @@
 
 package com.metrolist.shared.ui.mobile
 
+import com.metrolist.shared.ui.apple.ApplePlaylistCreateSheet
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +79,7 @@ internal fun MobilePlaylistActions(
     database: MusicDatabase,
 ) {
     if (workflow.song == null && !workflow.creating && workflow.duplicate == null) return
+    val modern = modernCollectionLayoutEnabled()
     val userPlaylists by database.dao().editablePlaylistsByCreateDateAsc().collectAsState(initial = null)
     val signedIn = AuthManager().isLoggedIn
     val hiddenVersion by HiddenLibraryItems.version.collectAsState()
@@ -146,7 +149,10 @@ internal fun MobilePlaylistActions(
                 completedIds = workflow.completedIds,
                 failedIds = workflow.failedIds,
                 onAdd = { workflow.addSelected() },
-                onCreatePlaylist = { workflow.showCreate() },
+                onCreatePlaylist = {
+                    workflow.showCreate()
+                    if (modern) workflow.selectedCover = workflow.songs.firstNotNullOfOrNull { it.thumbnail }
+                },
                 busy = workflow.busy,
                 failed = workflow.failed,
                 sheet = true,
@@ -181,7 +187,16 @@ internal fun MobilePlaylistActions(
     }
 
     PopupVisibility(visible = workflow.creating) {
-        AlertDialog(
+        if (modern) {
+            ApplePlaylistCreateSheet(workflow.name, { workflow.name = it }, { workflow.dismissCreate() }, { workflow.createPlaylist() },
+                workflow.busy, workflow.failed, workflow.songs.mapNotNull { it.thumbnail }, workflow.selectedCover,
+                { workflow.selectedCover = it }) {
+                if (workflow.remoteCreationAvailable) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = workflow.createLocally, enabled = !workflow.busy, onCheckedChange = { workflow.createLocally = it })
+                    Text(stringResource(Res.string.local_playlist))
+                }
+            }
+        } else AlertDialog(
             onDismissRequest = {
                 workflow.dismissCreate()
             },
