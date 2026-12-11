@@ -673,5 +673,82 @@ class YouTubeItemParserTest {
         assertEquals("MPREb_album", song.album?.id)
     }
 
+    @Test
+    fun commentsDiscoveryIgnoresRecommendationContinuations() {
+        val watch = renderer(
+            """{
+              "contents": [
+                {"itemSectionRenderer": {"sectionIdentifier": "related-videos", "contents": [
+                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "recommendations"}}}}
+                ]}},
+                {"itemSectionRenderer": {"sectionIdentifier": "comment-item-section", "contents": [
+                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "comments"}}}}
+                ]}}
+              ]
+            }""",
+        )
+        assertEquals("comments", YouTubeCommentsParser.initialContinuation(watch))
+        assertNull(YouTubeCommentsParser.initialContinuation(renderer("""{"contents": {"continuationItemRenderer": {
+          "continuationEndpoint": {"continuationCommand": {"token": "not-comments"}}}}}""")))
+    }
+
+    @Test
+    fun entityBackedCommentsPreserveTextAndNeverUseReplyPagination() {
+        val page = YouTubeCommentsParser.page(renderer(
+            """{
+              "onResponseReceivedEndpoints": [{"reloadContinuationItemsCommand": {
+                "targetId": "comments-section", "continuationItems": [
+                  {"commentsHeaderRenderer": {"countText": {"runs": [{"text": "2 comments"}]}}},
+                  {"commentThreadRenderer": {
+                    "commentViewModel": {"commentViewModel": {"commentId": "one", "commentKey": "entity-one"}},
+                    "replies": {"commentRepliesRenderer": {"contents": [
+                      {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "replies-only"}}}}
+                    ]}}
+                  }},
+                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "next-page"}}}}
+                ]
+              }}],
+              "frameworkUpdates": {"entityBatchUpdate": {"mutations": [{"payload": {"commentEntityPayload": {
+                "key": "entity-one",
+                "properties": {"commentId": "one", "content": {"content": "Lovely song!\nBeautiful voice."}, "publishedTime": "2 days ago"},
+                "author": {"displayName": "Listener", "avatarThumbnailUrl": "https://example.com/avatar"},
+                "toolbar": {"likeCountNotliked": "12"}
+              }}}]}}
+            }""",
+        ))
+        assertEquals("one", page.comments.single().id)
+        assertEquals("Listener", page.comments.single().author)
+        assertEquals("Lovely song!\nBeautiful voice.", page.comments.single().text)
+        assertEquals("12", page.comments.single().likeCount)
+        assertEquals("2 comments", page.countLabel)
+        assertEquals("next-page", page.continuation)
+        assertFalse(page.unavailable)
+    }
+
+    @Test
+    fun legacyCommentsJoinRunsAndEndWithoutFollowingReplies() {
+        val page = YouTubeCommentsParser.page(renderer(
+            """{"onResponseReceivedEndpoints": [{"appendContinuationItemsAction": {"continuationItems": [
+              {"commentThreadRenderer": {
+                "comment": {"commentRenderer": {
+                  "commentId": "legacy", "authorText": {"simpleText": "Listener"},
+                  "contentText": {"runs": [{"text": "One "}, {"text": "two"}]},
+                  "publishedTimeText": {"runs": [{"text": "yesterday"}]}
+                }},
+                "replies": {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "reply"}}}}
+              }}
+            ]}}]}""",
+        ))
+        assertEquals("One two", page.comments.single().text)
+        assertEquals("yesterday", page.comments.single().publishedTime)
+        assertNull(page.continuation)
+        val disabled = YouTubeCommentsParser.page(renderer(
+            """{"onResponseReceivedEndpoints": [{"reloadContinuationItemsCommand": {"continuationItems": [
+              {"messageRenderer": {"text": {"simpleText": "Comments are turned off."}}}
+            ]}}]}""",
+        ))
+        assertTrue(disabled.unavailable)
+    }
+
     private fun renderer(json: String) = Json.parseToJsonElement(json.trimIndent()).jsonObject
 }

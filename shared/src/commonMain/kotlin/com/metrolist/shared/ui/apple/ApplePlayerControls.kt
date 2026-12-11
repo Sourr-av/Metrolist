@@ -34,11 +34,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.comments
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_lyrics_options
 import com.metrolist.shared.generated.resources.mute
 import com.metrolist.shared.generated.resources.next
-import com.metrolist.shared.generated.resources.output_device
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
@@ -98,7 +98,6 @@ internal fun ApplePlayerControls(
     canControlPlayback: Boolean,
     volume: Float,
     lyricsVisible: Boolean,
-    isCasting: Boolean,
     playPauseModifier: Modifier,
     onPrevious: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -106,7 +105,7 @@ internal fun ApplePlayerControls(
     onVolumeChange: (Float) -> Unit,
     onToggleLyrics: () -> Unit,
     onLyricsMenu: () -> Unit,
-    onOutput: () -> Unit,
+    onComments: () -> Unit,
     onQueue: () -> Unit,
     queueVisible: Boolean = false,
 ) {
@@ -190,8 +189,8 @@ internal fun ApplePlayerControls(
                             onLongClick = onLyricsMenu, onLongClickLabel = lyricsMenuLabel,
                         ), contentAlignment = Alignment.Center,
                 ) { Icon(AppleIcons.Lyrics, lyricsLabel, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
-                AppleIconButton(AppleIcons.Output, stringResource(Res.string.output_device), onOutput,
-                    selected = isCasting, size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
+                AppleIconButton(AppleIcons.Comments, stringResource(Res.string.comments), onComments,
+                    size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
                 AppleIconButton(AppleIcons.Queue, stringResource(Res.string.queue), onQueue,
                     selected = queueVisible, size = 40.dp, glyphSize = 22.dp,
                     tint = Color.White.copy(alpha = if (queueVisible) 1f else 0.6f))

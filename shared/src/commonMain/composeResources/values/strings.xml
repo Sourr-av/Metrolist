@@ -5633,4 +5633,9 @@
     <string name="modern_artist_monthly_listeners">monthly listeners</string>
     <string name="modern_artist_monthly_listeners_millions">%1$sM monthly listeners</string>
     <string name="modern_dock_not_playing">Not Playing</string>
+    <string name="comments">Comments</string>
+    <string name="comments_youtube">From YouTube · Read only</string>
+    <string name="comments_empty">No comments yet.</string>
+    <string name="comments_unavailable">Comments are disabled or unavailable for this upload.</string>
+    <string name="comments_failed">Could not load comments. Please try again.</string>
 </resources>

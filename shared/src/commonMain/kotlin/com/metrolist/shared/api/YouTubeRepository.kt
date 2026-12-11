@@ -320,6 +320,9 @@ class YouTubeRepository(
         internal val snapshot: InnerTube.SessionSnapshot,
     )
 
+    internal suspend fun getSongComments(videoId: String, continuation: String? = null): SongCommentsPage =
+        YouTubeComments(innerTube).load(videoId, continuation)
+
     private val playlistMembership = YouTubePlaylistMembership(nowMs)
     private val playlistEdits =
         YouTubePlaylistEdits(

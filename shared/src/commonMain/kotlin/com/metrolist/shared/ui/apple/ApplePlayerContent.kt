@@ -47,7 +47,6 @@ fun ApplePlayerContent(
     canControlPlayback: Boolean,
     volume: Float,
     lyricsVisible: Boolean,
-    isCasting: Boolean,
     active: Boolean,
     nextArtworkUrl: String?,
     artworkCrossfadeProgress: () -> Float,
@@ -63,7 +62,7 @@ fun ApplePlayerContent(
     onVolumeChange: (Float) -> Unit,
     onToggleLyrics: () -> Unit,
     onLyricsMenu: () -> Unit,
-    onOutput: () -> Unit,
+    onComments: () -> Unit,
     onQueue: () -> Unit,
     progress: @Composable () -> Unit,
     lyrics: @Composable () -> Unit,
@@ -150,11 +149,11 @@ fun ApplePlayerContent(
                         Spacer(Modifier.height(ApplePlayerMetrics.ProgressToTransport))
                         ApplePlayerControls(
                             isPlaying = isPlaying, isLoading = isLoading, canControlPlayback = canControlPlayback,
-                            volume = volume, lyricsVisible = lyricsVisible, isCasting = isCasting,
+                            volume = volume, lyricsVisible = lyricsVisible,
                             queueVisible = queueVisible,
                             playPauseModifier = playPauseModifier, onPrevious = onPrevious, onTogglePlay = onTogglePlay,
                             onNext = onNext, onVolumeChange = onVolumeChange, onToggleLyrics = onToggleLyrics,
-                            onLyricsMenu = onLyricsMenu, onOutput = onOutput, onQueue = onQueue,
+                            onLyricsMenu = onLyricsMenu, onComments = onComments, onQueue = onQueue,
                         )
                     }
                 }

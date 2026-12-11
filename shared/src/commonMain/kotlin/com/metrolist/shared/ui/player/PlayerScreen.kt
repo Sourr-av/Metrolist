@@ -195,6 +195,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.apple.ApplePlayerStatusText
 import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.ui.apple.AppleSongCommentsSheet
 import com.metrolist.shared.ui.apple.ApplePlayerAdapter
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheet
@@ -572,6 +573,7 @@ fun PlayerScreen(
     val isPlaying =
         uiState.isPlaying ||
             (wantsPlayback && !castState.isConnected && (isPlaybackLoading || playbackResource == null))
+    var showCommentsSheet by remember { mutableStateOf(false) }
     var showDeviceConnectSheet by remember { mutableStateOf(false) }
     val openCastDialog = platform.rememberCastDialogLauncher { showDeviceConnectSheet = true }
     val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
@@ -753,6 +755,9 @@ fun PlayerScreen(
 
     // Modern audio presentation uses the same host state, sheets and platform actions.
     val useModernPlayer = useModernLayout && !isTv && !isFullscreen && !isVideoModeActive
+    LaunchedEffect(useModernPlayer, isPlayerContentVisible, isScreenVisible) {
+        if (!useModernPlayer || !isPlayerContentVisible || !isScreenVisible) showCommentsSheet = false
+    }
 
     val isCanvasBackdropVisible =
         usesCanvasThumbnail &&
@@ -1324,7 +1329,7 @@ fun PlayerScreen(
                                 onMore = { showPlayerMenu = true },
                                 onLike = toggleDisplayedLike,
                                 onLyricsMenu = { showLyricsMenu = true },
-                                onOutput = openCastDialog,
+                                onComments = { showCommentsSheet = true },
                                 onQueue = ::openQueueSheet,
                                 onVolumeChange = { playerConnection?.setVolume(it) },
                                 onTogglePlay = {
@@ -2565,6 +2570,13 @@ fun PlayerScreen(
                         )
                     ) {
                         LoadingScreen()
+                    }
+
+                    if (showCommentsSheet && useModernPlayer && isPlayerContentVisible && isScreenVisible) {
+                        AppleSongCommentsSheet(
+                            songId = currentSong?.takeUnless { it.isLocal || it.isUploaded }?.id, songTitle = currentSong?.title,
+                            onDismiss = { showCommentsSheet = false },
+                        )
                     }
 
                     if (showDeviceConnectSheet) {

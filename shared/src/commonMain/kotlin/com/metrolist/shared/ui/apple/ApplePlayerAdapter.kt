@@ -42,7 +42,7 @@ internal fun ApplePlayerAdapter(
     onMore: () -> Unit,
     onLike: () -> Unit,
     onLyricsMenu: () -> Unit,
-    onOutput: () -> Unit,
+    onComments: () -> Unit,
     onQueue: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onTogglePlay: () -> Unit,
@@ -85,7 +85,6 @@ internal fun ApplePlayerAdapter(
         canControlPlayback = canControlPlayback,
         volume = volume,
         lyricsVisible = uiState.isLyricsVisible,
-        isCasting = isCasting,
         active = active,
         nextArtworkUrl = nextArtworkUrl,
         artworkCrossfadeProgress = artworkCrossfadeProgress,
@@ -107,7 +106,7 @@ internal fun ApplePlayerAdapter(
             viewModel.setLyricsVisible(!uiState.isLyricsVisible)
         },
         onLyricsMenu = { press(onLyricsMenu) },
-        onOutput = { press(onOutput) },
+        onComments = { press(onComments) },
         onQueue = { press(onQueue) },
         progress = {
             PlayerProgressSlider(
