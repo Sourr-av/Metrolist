@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -31,22 +32,26 @@ fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
 fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier = liquefiable(source.state)
 
 internal object AppleLiquidGlassStyle {
-    val Frost = 18.dp
-    const val Refraction = 0.10f
-    const val Curve = 0.18f
-    const val Dispersion = 0.025f
-    const val Edge = 0.045f
+    // User's Liquid demo preset (image-19): clear lens, not frosted glass.
+    val Frost = 0.dp
+    val Corner = 30.dp
+    val Shape = RoundedCornerShape(Corner)
+    const val Refraction = 0.25f
+    const val Curve = 0.25f
+    const val Dispersion = 0f
+    const val Edge = 0.10f
+    const val Saturation = 1f
 }
 
 /** Liquid renders the sampled shader material behind unmodified foreground text/icons. */
 @Composable
-internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = AppleContinuousPillShape,
+internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = AppleLiquidGlassStyle.Shape,
     content: @Composable BoxScope.() -> Unit) {
     val source = LocalAppleGlassBackdrop.current
     val surfaceShape = shape
-    // Library provides its own platform fallback. Extra contrast remains important on old
-    // Android where frost is unavailable; never substitute an unblurred custom scene copy.
-    val hasFrost = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
+    // Keep the clear lens visible; only older Android without RenderEffects needs a
+    // strong contrast fallback. Liquid itself handles shader availability (API 33+).
+    val hasRenderEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
     Box(modifier.clip(shape)) {
         if (source != null) {
             Box(Modifier.matchParentSize().liquid(source.state) {
@@ -56,17 +61,17 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                 curve = AppleLiquidGlassStyle.Curve
                 dispersion = AppleLiquidGlassStyle.Dispersion
                 edge = AppleLiquidGlassStyle.Edge
-                saturation = 1f
-                contrast = 1.05f
-                tint = Color.Black.copy(alpha = if (hasFrost) 0.40f else 0.86f)
+                saturation = AppleLiquidGlassStyle.Saturation
+                contrast = 1f
+                tint = Color.Black.copy(alpha = if (hasRenderEffects) 0.12f else 0.86f)
             })
         } else {
             Box(Modifier.matchParentSize().background(Color(0xEE181818)))
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.015f), Color.Black.copy(alpha = 0.08f)))))
+            Color.White.copy(alpha = 0.04f), Color.Transparent, Color.Black.copy(alpha = 0.025f)))))
         Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.18f))), shape))
+            Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.025f), Color.White.copy(alpha = 0.09f))), shape))
         content()
     }
 }
