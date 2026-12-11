@@ -14,10 +14,16 @@ import com.metrolist.shared.ui.components.CollectionPreviews
 
 private val NoLinkStyle = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.None))
 
+// Preserve the callback-last API for existing positional and trailing-lambda callers.
 fun artistLinksText(
     artists: List<ArtistTiny>,
     onArtistClick: ((String) -> Unit)?,
-    linkColor: Color? = null,
+): AnnotatedString? = artistLinksText(artists, onArtistClick, linkColor = null)
+
+fun artistLinksText(
+    artists: List<ArtistTiny>,
+    onArtistClick: ((String) -> Unit)?,
+    linkColor: Color?,
 ): AnnotatedString? =
     onArtistClick?.takeIf { artists.isNotEmpty() }?.let { click ->
         buildAnnotatedString {
