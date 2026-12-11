@@ -40,6 +40,14 @@ class ArtworkSizingInterceptor(
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val request = chain.request
         val url = request.data as? String ?: return chain.proceed()
+        // Player's immediate still preview must never wait for high-resolution source
+        // verification/refresh. Preserve its exact queue-sized URL and cache-only policy.
+        if (request.memoryCacheKey?.startsWith("modern-player-preview:") == true) {
+            val preview = if (isNetworkConnected()) chain else chain.withRequest(
+                request.newBuilder().networkCachePolicy(CachePolicy.DISABLED).build(),
+            )
+            return preview.withVideoArtworkFallback(preview.proceed())
+        }
         // Modern Apple artist stills preserve the resolver's largest advertised URL/size.
         // Exact-URL caching is allowed, but never list/mini/video fallback or rebucketing.
         if (request.memoryCacheKey?.startsWith("modern-artist-apple:") == true) {

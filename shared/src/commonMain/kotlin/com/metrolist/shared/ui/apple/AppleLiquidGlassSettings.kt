@@ -83,14 +83,14 @@ private fun AppleLiquidGlassPreview() {
                     AppleGlassSurface(Modifier.weight(1f).height(56.dp)) {
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
-                            Icon(AppleIcons.Play, null, tint = LocalAppleGlassForeground.current ?: Color.White)
+                            Icon(AppleIcons.Play, null, tint = Color.White)
                             Spacer(Modifier.width(8.dp))
-                            Text("Play", style = AppleStyleTypography.button, color = LocalAppleGlassForeground.current ?: Color.White)
+                            Text("Play", style = AppleStyleTypography.button, color = Color.White)
                         }
                     }
                     AppleGlassSurface(Modifier.size(56.dp)) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(AppleIcons.Star, "Favorite", tint = LocalAppleGlassForeground.current ?: Color.White)
+                            Icon(AppleIcons.Star, "Favorite", tint = Color.White)
                         }
                     }
                 }

@@ -104,3 +104,9 @@ This supersedes the previous paused/milky material tuning. The requested default
 Reviewed AndroidX's `rememberGraphicsLayer`, DrawScope `GraphicsLayer.record(size, block)` and suspended `toImageBitmap` signatures. Static parsing, resource/symbol/duplicate-argument checks and contrast/preset wiring checks only; no Gradle build, Kotlin test execution, phone install, GPU sampling/performance or screenshot verification was run. Updated common fixtures cover original defaults, persisted tuning and black/white contrast selection; unrun.
 
 Device checks: move bright/dark content behind pills in the preview and real Search/dock; verify colour switches, seven live sliders, reset/persistence, corner clamp, independent scrolling, keyboard/navigation, source detach, modern-off/TV and older-device fallback. Check frame pacing and battery/thermal behaviour with moving artwork before treating the sampling path as verified.
+
+## White glass foreground (supersedes adaptive ink)
+
+The user reversed background-dependent black text/icons. All glass-control text/glyphs now retain white (including selected Search filters, whose selection background is translucent rather than solid white). The contrast thumbnail readback, draw-refresh ticker, source consumer bookkeeping and related file were removed entirely; no GPU/CPU background sampling runs for this feature. Existing grey/disabled white opacity remains. Solid non-glass white Play buttons intentionally retain their black labels/icons. The original clear preset, persisted seven sliders, reset and independently scrollable preview remain unchanged.
+
+Static syntax/resource/symbol and wiring checks only; no build or device rendering/performance test.

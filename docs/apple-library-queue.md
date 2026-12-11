@@ -29,3 +29,7 @@ No Gradle build, Kotlin tests, Android installation, device playback, or screens
 ## Album per-track download feedback
 
 Modern Android album rows accept a title-adjacent accessory without replacing row menus, selection, numbering, explicit labels or playback gestures. It observes `SongDownloadManager.requests` plus the durable DOWNLOAD ID flow: pending tracks show an empty ring, running tracks an animated byte-progress ring (or indeterminate ring if total size is unknown), paused/failed states an appropriate neutral icon, and downloaded tracks a checkmark. A historical COMPLETED request alone is not enough to retain a check after a download is removed. Rendering is modern-only; legacy rows remain unchanged. Static wiring/syntax checks only, no build or device download test. Verify a multi-page album download, progress, completion, pause/failure/retry, removal, sorting/search and navigation away/back.
+
+## Playback-state album action label
+
+Modern album Play displays “Playing” while the actual playback state is playing a track belonging to that album (album ID or track membership, independent of visible sorting/search). Pausing or switching to another album restores Play. This is not a sticky optimistic click flag, and existing playback/queue actions remain unchanged. Legacy actions keep their existing label. Device verification remains required.

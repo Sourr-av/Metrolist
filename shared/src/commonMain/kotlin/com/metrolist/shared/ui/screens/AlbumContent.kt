@@ -140,6 +140,7 @@ fun AlbumContent(
     onDownload: (() -> Unit)? = null,
     isDownloaded: Boolean = false,
     trackTitleTrailingContent: (@Composable (SongItem) -> Unit)? = null,
+    isAlbumPlaying: Boolean = isPlaying && songs.any { it.id == currentSongId },
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -251,7 +252,7 @@ fun AlbumContent(
                             PlaylistHeaderActions(
                                 onPlayAll = { onPlayAll(displayedSongs) },
                                 onShuffle = { onShuffle(displayedSongs) },
-                                playLabel = text.play,
+                                playLabel = if (modernLayout && isAlbumPlaying) "Playing" else text.play,
                                 shuffleLabel = text.shuffle,
                                 buttonHeight = if (isWide) 48.dp else 40.dp,
                                 showPlayback = showPlayback,

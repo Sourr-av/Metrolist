@@ -653,7 +653,8 @@ fun PlayerScreen(
     val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
-    val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
+    val artworkAllowedOnNetwork = Settings.shared.songArtworkVideosAllowed &&
+        Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
     val canvasLayers = remember(artworkAllowedOnNetwork) { CanvasLayers() }
     LaunchedEffect(
         playerThumbnailStyle,

@@ -56,7 +56,7 @@ fun PlaylistHeaderActions(
     // Modern collection hook; callbacks still belong to the existing screen.
     if (LocalModernCollectionBackground.current != null) {
         AppleCollectionActions(onPlayAll, onShuffle, shuffleLabel, showPlayback, isFavorite, onFavorite,
-            onDownload = onDownload, isDownloaded = isDownloaded)
+            onDownload = onDownload, isDownloaded = isDownloaded, playLabel = playLabel)
         return
     }
     Row(

@@ -76,16 +76,6 @@ class AppleLiquidGlassStyleTest {
     }
 
     @Test
-    fun foregroundChoosesTheHigherContrastBlackOrWhite() {
-        assertEquals(Color.White, appleGlassForegroundForLuminance(0f))
-        assertEquals(Color.White, appleGlassForegroundForLuminance(0.1f))
-        assertEquals(Color.White, appleGlassForegroundForLuminance(0.179f))
-        assertEquals(Color.Black, appleGlassForegroundForLuminance(0.180f))
-        assertEquals(Color.Black, appleGlassForegroundForLuminance(0.3f))
-        assertEquals(Color.Black, appleGlassForegroundForLuminance(1f))
-    }
-
-    @Test
     fun sharedMaterialKeepsCircleOutlineAndRequestedPreset() {
         val scope = RecordingLiquidScope()
         scope.appleLiquidMaterial(CircleShape)

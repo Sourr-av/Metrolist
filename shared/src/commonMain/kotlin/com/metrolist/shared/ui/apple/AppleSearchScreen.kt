@@ -240,18 +240,18 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
         AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp)) {
           Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).align(Alignment.Center)
               .padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = (LocalAppleGlassForeground.current ?: Color.White).copy(alpha = 0.85f))
+            Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
             BasicTextField(value = query, onValueChange = change,
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp).focusRequester(focusRequester),
-                textStyle = AppleStyleTypography.row.copy(color = LocalAppleGlassForeground.current ?: Color.White), singleLine = true,
-                cursorBrush = SolidColor(LocalAppleGlassForeground.current ?: Color.White), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                textStyle = AppleStyleTypography.row.copy(color = Color.White), singleLine = true,
+                cursorBrush = SolidColor(Color.White), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) search(query) }),
                 decorationBox = { inner ->
                     // One centered slot for both hint and editable text. No asymmetric
                     // baseline/vertical padding between these two render paths.
                     Box(Modifier.heightIn(min = 52.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) Text(text.searchPlaceholder, style = AppleStyleTypography.row,
-                            color = (LocalAppleGlassForeground.current ?: Color.White).copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         inner()
                     }
                 })
@@ -271,7 +271,7 @@ private fun AppleSearchCircle(icon: androidx.compose.ui.graphics.vector.ImageVec
         .combinedClickable(enabled = enabled, role = Role.Button, onClick = click,
             onLongClick = onLongClick, onLongClickLabel = longClickLabel), shape = CircleShape) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(26.dp), tint = (LocalAppleGlassForeground.current ?: Color.White).copy(alpha = if (enabled) 1f else 0.38f))
+        Icon(icon, label, Modifier.size(26.dp), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f))
         }
     }
 }
@@ -294,8 +294,8 @@ private fun AppleSearchFilters(selected: SearchFilter?, text: SearchScreenText, 
                 SearchFilter.PROFILE -> text.contentText.filterProfiles
             }
             AppleGlassSurface(shape = AppleContinuousPillShape) {
-                Text(label, style = AppleStyleTypography.button, color = if (selected == filter) Color.Black else (LocalAppleGlassForeground.current ?: Color.White),
-                    modifier = Modifier.clip(AppleContinuousPillShape).background(if (selected == filter) Color.White else Color.Transparent)
+                Text(label, style = AppleStyleTypography.button, color = Color.White,
+                    modifier = Modifier.clip(AppleContinuousPillShape).background(if (selected == filter) Color.White.copy(alpha = 0.18f) else Color.Transparent)
                         .semantics { this.selected = selected == filter }
                         .clickable(role = Role.Tab) { select(filter) }.padding(horizontal = 14.dp, vertical = 10.dp))
             }

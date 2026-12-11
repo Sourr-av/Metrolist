@@ -70,6 +70,7 @@ internal class CanvasLayers {
         failedUrls: Set<String> = emptySet(),
         preferTall: Boolean = false,
     ): CanvasLayer? {
+        if (!Settings.shared.songArtworkVideosAllowed) return null
         song ?: return null
         val owners = setOf(song.id, CanvasContentSource.APPLE_MUSIC.name)
         val allFailedUrls = failedUrls + failed.filter { it.first in owners }.map { it.second }

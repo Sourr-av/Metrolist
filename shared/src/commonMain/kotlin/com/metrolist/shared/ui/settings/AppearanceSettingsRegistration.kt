@@ -772,15 +772,19 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     switch(
                         id = "playerCanvasEnabled",
                         title = stringResource(Res.string.canvas),
-                        description = stringResource(Res.string.player_canvas_desc),
+                        description = if (settings.songArtworkVideosAllowed) stringResource(Res.string.player_canvas_desc)
+                            else "Modern layout uses still song artwork. Video is reserved for artist heroes.",
                         checked = settings.playerCanvasEnabled,
+                        enabled = settings.songArtworkVideosAllowed,
                     ) { settings.playerCanvasEnabled = it }
                 }
                 switch(
                     id = "animatedCovers",
                     title = stringResource(Res.string.enable_animated_covers),
-                    description = stringResource(Res.string.enable_animated_covers_desc),
+                    description = if (settings.songArtworkVideosAllowed) stringResource(Res.string.enable_animated_covers_desc)
+                        else "Modern layout uses still album artwork. Video is reserved for artist heroes.",
                     checked = settings.enableAnimatedCovers,
+                    enabled = settings.songArtworkVideosAllowed,
                 ) { settings.enableAnimatedCovers = it }
                 if (host.platform != SettingsPlatform.DESKTOP) {
                     switch(
@@ -797,14 +801,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     valueLabel = resolutionChoices.first { it.id == settings.animatedCoverResolution.name }.label,
                     choices = resolutionChoices,
                     selectedChoiceId = settings.animatedCoverResolution.name,
-                    enabled = settings.enableAnimatedCovers,
+                    enabled = settings.songArtworkVideosAllowed && settings.enableAnimatedCovers,
                 ) { settings.animatedCoverResolution = AnimatedCoverResolution.valueOf(it) }
             }
             group(
                 "sources",
                 stringResource(Res.string.artwork_sources),
                 stringResource(Res.string.canvas_content_order_desc),
-                enabled = canvasEnabled || settings.enableAnimatedCovers,
+                enabled = settings.songArtworkVideosAllowed && (canvasEnabled || settings.enableAnimatedCovers),
             ) {
                 custom(
                     id = "canvasContentOrder",

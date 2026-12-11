@@ -438,8 +438,12 @@ class Settings(
     val isCanvasEnabled: Boolean
         get() = if (hasCanvasToggle) playerCanvasEnabled else enableAnimatedCovers
 
+    // Modern song/album artwork is still-only. Artist hero video has a separate policy.
+    val songArtworkVideosAllowed: Boolean
+        get() = !modernLayout || com.metrolist.shared.utils.isDesktop
+
     val isAnimatedArtworkOrCanvasEnabled: Boolean
-        get() = isCanvasEnabled || enableAnimatedCovers
+        get() = songArtworkVideosAllowed && (isCanvasEnabled || enableAnimatedCovers)
 
     var audioQuality by preference("AUTO")
     var audioNormalization by preference(false)

@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.test.Test
 import kotlin.test.assertSame
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
 class ApplePlayerArtworkFrameTest {
     private fun frame(url: String): PlayerArtworkFrame {
@@ -12,10 +14,20 @@ class ApplePlayerArtworkFrameTest {
     }
 
     @Test
-    fun pendingSkipKeepsOneCoherentPreviousPair() {
+    fun pendingSkipNeverDisplaysADifferentSongsArtwork() {
         val previous = frame("old")
-        assertSame(previous, playerFrameForDisplay("new", PlayerArtworkLoad("new"), previous))
-        assertSame(previous, playerFrameForDisplay("new", PlayerArtworkLoad("old", previous), previous))
+        assertNull(playerFrameForDisplay("new", PlayerArtworkLoad("new"), previous))
+        assertNull(playerFrameForDisplay("new", PlayerArtworkLoad("old", previous), previous))
+    }
+
+    @Test
+    fun previewMayUpgradeButLatePreviewCannotReplaceHighResolutionOrAnotherTrack() {
+        assertTrue(playerArtworkCanPublish("current", "current", 0, 1))
+        assertTrue(playerArtworkCanPublish("current", "current", 1, 2))
+        assertFalse(playerArtworkCanPublish("current", "current", 2, 1))
+        assertFalse(playerArtworkCanPublish("current", "previous", 0, 2))
+        val preview = frame("current")
+        assertSame(preview, playerFrameForDisplay("current", PlayerArtworkLoad("current", preview), null))
     }
 
     @Test

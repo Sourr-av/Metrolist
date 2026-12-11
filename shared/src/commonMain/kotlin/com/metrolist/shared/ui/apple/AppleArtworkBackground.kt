@@ -49,7 +49,7 @@ internal fun AppleSplitArtworkBackground(
     feedback: @Composable () -> Unit,
 ) {
     val currentLoad = rememberPlayerArtworkFrame(artwork.albumSquareUrl)
-    val nextLoad = rememberPlayerArtworkFrame(nextArtworkUrl)
+    val nextLoad = rememberPlayerArtworkFrame(nextArtworkUrl, allowNetwork = false)
     var previous by remember { mutableStateOf<PlayerArtworkFrame?>(null) }
     val frame = nextLoad.frame?.takeIf { it.url == artwork.albumSquareUrl }
         ?: playerFrameForDisplay(artwork.albumSquareUrl, currentLoad, previous)

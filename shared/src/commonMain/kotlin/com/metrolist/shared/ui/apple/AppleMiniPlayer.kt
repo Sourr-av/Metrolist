@@ -94,7 +94,7 @@ fun AppleMiniPlayer(
                     Text(
                         text = title,
                         style = AppleStyleTypography.miniTitle,
-                        color = LocalAppleGlassForeground.current ?: Color.White,
+                        color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clipToBounds().then(marqueeModifier),
@@ -102,7 +102,7 @@ fun AppleMiniPlayer(
                     Text(
                         text = artist,
                         style = AppleStyleTypography.caption,
-                        color = (LocalAppleGlassForeground.current ?: Color.White).copy(alpha = 0.6f),
+                        color = Color.White.copy(alpha = 0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clipToBounds().then(marqueeModifier),
@@ -110,8 +110,8 @@ fun AppleMiniPlayer(
                 }
                 if (isLoading) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        if (compactDock) CircularProgressIndicator(Modifier.size(24.dp), color = LocalAppleGlassForeground.current ?: AppleStyleColors.Text, strokeWidth = 2.dp)
-                        else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = LocalAppleGlassForeground.current ?: AppleStyleColors.Text)
+                        if (compactDock) CircularProgressIndicator(Modifier.size(24.dp), color = AppleStyleColors.Text, strokeWidth = 2.dp)
+                        else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     }
                 } else {
                     AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = 28.dp)

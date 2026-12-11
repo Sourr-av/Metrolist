@@ -445,6 +445,7 @@ fun AlbumScreen(
                             onTrackMenuClick = { selectedMenuSong = it },
                             currentSongId = currentSong?.id,
                             isPlaying = isPlaying,
+                            isAlbumPlaying = isPlaying && (currentSong?.album?.id == info.id || songs.any { it.id == currentSong?.id }),
                             downloadedSongIds = downloadedSongIds,
                             description = albumPage?.description,
                             otherVersions = albumPage?.otherVersions.orEmpty(),

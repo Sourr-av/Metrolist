@@ -117,12 +117,10 @@ internal fun AppleCollectionNavigation(
                             AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
                                 modifier = Modifier.navigationPopupSource())
                         } else {
-                            AppleGlassForeground(LocalAppleButtonGlassBackdrop.current) {
-                                Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
-                                    AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
-                                    AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
-                                        modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
-                                }
+                            Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
+                                AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
+                                AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
+                                    modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
                             }
                         }
                     }
@@ -142,6 +140,7 @@ internal fun AppleCollectionActions(
     onFavorite: (() -> Unit)?,
     onDownload: (() -> Unit)? = null,
     isDownloaded: Boolean = false,
+    playLabel: String? = null,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -159,7 +158,7 @@ internal fun AppleCollectionActions(
             ) {
                 Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
                 Spacer(Modifier.size(6.dp))
-                Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
+                Text(playLabel ?: stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
             }
         }
         if (onDownload != null) {

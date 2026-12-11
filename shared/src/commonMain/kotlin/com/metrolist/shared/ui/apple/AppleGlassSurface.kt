@@ -28,8 +28,6 @@ import io.github.fletchmckee.liquid.rememberLiquidState
 @Stable
 class AppleGlassBackdrop internal constructor(internal val state: LiquidState) {
     internal val sourceBounds = mutableStateMapOf<Any, Rect>()
-    internal val contrastSamples = mutableStateMapOf<Any, AppleGlassContrastSample>()
-    internal val contrastConsumers = mutableMapOf<Any, Rect>()
 }
 val LocalAppleGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
 // Search always uses its own state, even while an outgoing Search page is retained inside
@@ -44,7 +42,7 @@ fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
 
 /** Only scene nodes are sources. Glass controls are sibling effect nodes, never descendants. */
 fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier =
-    then(AppleGlassSourceBoundsElement(source)).liquefiable(source.state).appleGlassContrastSource(source)
+    then(AppleGlassSourceBoundsElement(source)).liquefiable(source.state)
 
 private data class AppleGlassSourceBoundsElement(val source: AppleGlassBackdrop) : ModifierNodeElement<AppleGlassSourceBoundsNode>() {
     override fun create() = AppleGlassSourceBoundsNode(source)
@@ -137,7 +135,6 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
     val sourceBounds = source?.sourceBounds?.values?.toList().orEmpty()
     val canSample = appleGlassSourceOverlaps(sourceBounds, effectBounds)
-    val foreground = appleGlassForeground(if (canSample) source else null, effectBounds)
     Box(modifier.onGloballyPositioned { effectBounds = it.boundsInWindow() }.clip(shape)) {
         if (source != null && canSample) {
             // Liquid can retain its last recorded layer when no source overlaps. Do not
@@ -151,6 +148,6 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
             Box(Modifier.matchParentSize().background(AppleLiquidGlassStyle.Fallback))
         }
         Box(Modifier.matchParentSize().appleGlassFinish(shape))
-        CompositionLocalProvider(LocalAppleGlassForeground provides foreground, LocalContentColor provides foreground) { content() }
+        CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
     }
 }
