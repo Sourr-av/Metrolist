@@ -214,7 +214,7 @@ fun ArtistScreenHost(
                 savingRelease = true
                 scope.launch {
                     try {
-                        val songs = GlobalYouTubeRepository.instance.getAlbumSongs(album.id).orEmpty()
+                        val songs = GlobalYouTubeRepository.instance.getAlbum(album.id, loadAllPages = true)?.songs.orEmpty()
                         if (songs.isEmpty()) {
                             savingRelease = false
                             Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show()
@@ -222,8 +222,13 @@ fun ArtistScreenHost(
                             savingRelease = false
                             result.onFailure { Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show() }
                         }
-                    } catch (cancelled: CancellationException) { savingRelease = false; throw cancelled }
-                    catch (_: Exception) { savingRelease = false; Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show() }
+                    } catch (cancelled: CancellationException) {
+                        savingRelease = false
+                        throw cancelled
+                    } catch (_: Exception) {
+                        savingRelease = false
+                        Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         },

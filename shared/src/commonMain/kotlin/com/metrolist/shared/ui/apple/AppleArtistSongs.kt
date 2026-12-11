@@ -11,7 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,8 +67,9 @@ internal fun AppleArtistSongs(
 @Composable
 private fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, click: () -> Unit, menu: () -> Unit,
     liked: Boolean, like: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().currentSongSemantics(current, current && playing)
-        .combinedClickable(onClick = click, onLongClick = menu).padding(vertical = 7.dp),
+    val explicitLabel = stringResource(Res.string.explicit)
+    Row(Modifier.fillMaxWidth().alpha(if (song.isUnavailable) 0.38f else 1f).currentSongSemantics(current, current && playing)
+        .combinedClickable(onClick = { if (!song.isUnavailable) click() }, onLongClick = menu).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AsyncImage(song.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(5.dp)))
         Column(Modifier.weight(1f)) {
@@ -73,7 +77,7 @@ private fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, 
                 Text(song.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (song.isExplicit) Text(stringResource(Res.string.modern_explicit_badge), color = AppleStyleColors.Muted,
-                    style = AppleStyleTypography.caption)
+                    style = AppleStyleTypography.caption, modifier = Modifier.semantics { contentDescription = explicitLabel })
             }
             val subtitle = song.album?.name ?: song.artists.joinToString(", ") { it.name }
             if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
@@ -81,7 +85,7 @@ private fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, 
             Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
         }
         if (like != null) AppleIconButton(if (liked) AppleIcons.StarFilled else AppleIcons.Star,
-            stringResource(Res.string.action_like), like, selected = liked, size = 32.dp, glyphSize = 16.dp)
+            stringResource(if (liked) Res.string.unlike else Res.string.action_like), like, selected = liked, size = 32.dp, glyphSize = 16.dp)
         AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), menu,
             modifier = Modifier.navigationPopupSource(), size = 36.dp, glyphSize = 20.dp)
     }

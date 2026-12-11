@@ -18,9 +18,9 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun AppleArtistLatestRelease(album: AlbumItem, token: String, saved: Boolean, saving: Boolean, open: () -> Unit,
+internal fun AppleArtistLatestRelease(album: AlbumItem, token: String, saved: Boolean, saving: Boolean, onOpen: () -> Unit,
     menu: () -> Unit, save: (() -> Unit)?, play: (() -> Unit)?) {
-    val artworkSource = AlbumArtworkSource(album, token, open)
+    val artworkSource = AlbumArtworkSource(album, token, onOpen)
     Column {
         AppleArtistSectionTitle(stringResource(Res.string.artist_latest_release))
         Row(Modifier.fillMaxWidth().combinedClickable(onClick = artworkSource::select, onLongClick = menu).padding(horizontal = 20.dp, vertical = 8.dp),

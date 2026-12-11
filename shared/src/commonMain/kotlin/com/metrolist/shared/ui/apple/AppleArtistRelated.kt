@@ -17,12 +17,12 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 
 @Composable
 internal fun AppleArtistRelated(title: String, artists: List<ArtistItem>, browse: (() -> Unit)?,
-    open: (ArtistItem) -> Unit, menu: (ArtistItem) -> Unit, continuation: (@Composable () -> Unit)?) {
+    onOpen: (ArtistItem) -> Unit, menu: (ArtistItem) -> Unit, continuation: (@Composable () -> Unit)?) {
     Column {
         AppleArtistSectionTitle(title, browse)
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             itemsIndexed(artists, key = { index, artist -> "${artist.id}:$index" }) { _, artist ->
-                Column(Modifier.width(132.dp).combinedClickable(onClick = { open(artist) }, onLongClick = { menu(artist) })) {
+                Column(Modifier.width(132.dp).combinedClickable(onClick = { onOpen(artist) }, onLongClick = { menu(artist) })) {
                     // Existing related-avatar data only; never feeds the main artist hero resolver.
                     AsyncImage(artist.thumbnail, Modifier.size(132.dp).clip(CircleShape))
                     Text(artist.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,

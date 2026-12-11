@@ -17,13 +17,13 @@ import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 
 @Composable
 internal fun AppleArtistAlbums(title: String, albums: List<AlbumItem>, browse: (() -> Unit)?, artistId: String,
-    open: (AlbumItem, String) -> Unit, menu: (AlbumItem) -> Unit, continuation: (@Composable () -> Unit)?) {
+    onOpen: (AlbumItem, String) -> Unit, menu: (AlbumItem) -> Unit, continuation: (@Composable () -> Unit)?) {
     Column {
         AppleArtistSectionTitle(title, browse)
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             itemsIndexed(albums, key = { index, album -> "${album.id}:$index" }) { index, album ->
                 val token = "artist:$artistId:$title:$index"
-                val source = AlbumArtworkSource(album, token) { open(album, token) }
+                val source = AlbumArtworkSource(album, token) { onOpen(album, token) }
                 Column(Modifier.width(160.dp).combinedClickable(onClick = source::select, onLongClick = { menu(album) })) {
                     AppleFullArtwork(album.thumbnail, "artist:album:${album.id}",
                         Modifier.size(160.dp).then(source.modifier(8.dp)).clip(RoundedCornerShape(8.dp)))

@@ -21,7 +21,6 @@ import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.screens.renderArtistSections
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.utils.Logger
 import org.jetbrains.compose.resources.stringResource
@@ -64,14 +63,11 @@ internal fun AppleArtistPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     headerWindowInsets: WindowInsets = WindowInsets.statusBars,
     isSubscribed: Boolean = false,
-    subscribeSuccessCount: Int = 0,
     showSubscribe: Boolean = false,
     onSubscribeClick: () -> Unit = {},
     onUnblockClick: () -> Unit = {},
     description: String? = artist.description,
-    aboutImageUrl: String? = artist.banner ?: artist.thumbnail,
     onAboutClick: (() -> Unit)? = null,
-    headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
     modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
     modernArtistVideoAllowed: Boolean = false,
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
@@ -143,7 +139,7 @@ internal fun AppleArtistPage(
             if (latest != null) item(key = "modern_artist_latest") {
                 val token = "artist:${artist.id}:latest:${latest.id}"
                 AppleArtistLatestRelease(latest, token, artistReleaseSaved, artistReleaseSaving,
-                    open = { onAlbumArtworkClick?.invoke(latest, token) ?: onItemClick("latest_release", latest) },
+                    onOpen = { onAlbumArtworkClick?.invoke(latest, token) ?: onItemClick("latest_release", latest) },
                     menu = { onItemLongClick(latest) }, save = onSaveArtistRelease?.let { { it(latest) } },
                     play = onPlayItem?.let { { it(latest) } })
             }
@@ -153,7 +149,7 @@ internal fun AppleArtistPage(
                     val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
                         { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
                     AppleArtistAlbums(title, items.filterIsInstance<AlbumItem>(), browse, artist.id,
-                        open = { album, token -> onAlbumArtworkClick?.invoke(album, token) ?: onItemClick(title, album) },
+                        onOpen = { album, token -> onAlbumArtworkClick?.invoke(album, token) ?: onItemClick(title, album) },
                         menu = onItemLongClick,
                         continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
                 } }
@@ -164,26 +160,35 @@ internal fun AppleArtistPage(
                     val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
                         { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
                     AppleArtistRelated(title, items.filterIsInstance<ArtistItem>(), browse,
-                        open = { onItemClick(title, it) }, menu = onItemLongClick,
+                        onOpen = { onItemClick(title, it) }, menu = onItemLongClick,
                         continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
                 } }
 
-            // SECTION 9: about.
-            renderArtistSections(
-                artistId = artist.id, topTracksSection = page.topTracksSection, videoSections = page.videoSections,
-                librarySection = page.librarySection, currentSongId = currentSongId, isPlaying = isPlaying,
-                onItemsVisible = onItemsVisible, sections = sections.filter { (title, items) -> title != page.topTracksSection && title != "latest_release" && !items.all { it is AlbumItem } && !items.all { it is ArtistItem } }, sectionBrowseIds = sectionBrowseIds,
-                loadableSections = loadableSections, sectionContinuation = sectionContinuation,
-                onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onAlbumArtworkClick = onAlbumArtworkClick,
-                onItemLongClick = onItemLongClick, songContainer = songContainer, onSectionClick = onSectionClick,
-                onVideoSectionClick = onVideoSectionClick, onPlayItem = onPlayItem, isSongLiked = isSongLiked,
-                onLikeSong = onLikeSong)
+            sections.filter { (title, items) -> title != "header" && title != topKey && title != "latest_release" &&
+                items.isNotEmpty() && !items.all { it is AlbumItem } && !items.all { it is ArtistItem } }
+                .forEach { (title, items) -> item(key = "modern_artist_extra:$title") {
+                    val videoShelf = title in page.videoSections || items.isVideoShelf()
+                    val sectionOpen = if (videoShelf) onVideoSectionClick else onSectionClick
+                    val target = sectionBrowseIds[title]
+                    val browse: (() -> Unit)? = if (target?.first != null && sectionOpen != null)
+                        { { sectionOpen(requireNotNull(target.first), target.second, title) } } else null
+                    AppleArtistOtherShelf(title, items, browse, artist.id, onItemsVisible,
+                        onOpen = { if (videoShelf || (it is SongItem && it.isVideoSong)) onVideoItemClick(title, it) else onItemClick(title, it) },
+                        openAlbum = onAlbumArtworkClick, menu = onItemLongClick, songContainer = songContainer,
+                        continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
+                } }
+            item(key = "modern_artist_about") { AppleArtistAbout(artist, description, onAboutClick) }
+
         }
         Row(Modifier.fillMaxWidth().background(if (collapsed) Color.Black else Color.Transparent)
             .windowInsetsPadding(headerWindowInsets).padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
             else Spacer(Modifier.size(40.dp))
+            if (collapsed) Text(artist.title, color = Color.White, style = AppleStyleTypography.title,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+            else Spacer(Modifier.weight(1f))
             Row(Modifier.appleGlass(CircleShape, AppleStyleGlass.ArtworkFill)) {
                 if (showSubscribe) AppleIconButton(if (isSubscribed) AppleIcons.StarFilled else AppleIcons.Star,
                     stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe), onSubscribeClick,

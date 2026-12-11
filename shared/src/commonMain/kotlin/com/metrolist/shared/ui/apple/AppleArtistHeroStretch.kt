@@ -18,13 +18,19 @@ internal const val ArtistHeroMaxZoom = 1.10f
 internal const val ArtistHeroReturnDamping = 0.65f
 internal const val ArtistHeroReturnStiffness = 700f
 
+internal fun artistHeroStretchAmount(current: Float, delta: Float, base: Float): Float =
+    (current + delta).coerceIn(0f, base.coerceAtLeast(0f) * ArtistHeroMaxStretchFraction)
+
+internal fun artistHeroStretchZoom(extra: Float, base: Float): Float = 1f + (ArtistHeroMaxZoom - 1f) *
+    (extra.coerceAtLeast(0f) / (base * ArtistHeroMaxStretchFraction).coerceAtLeast(1f)).coerceAtMost(1f)
+
 internal class ArtistHeroStretch(private val list: LazyListState, private val basePx: Float, private val scope: CoroutineScope) {
     private var raw by mutableFloatStateOf(0f)
     private var dragging by mutableStateOf(false)
     private val recovery = Animatable(0f)
     private var returning: Job? = null
     val extraPx: Float get() = (if (dragging) raw else recovery.value).coerceIn(0f, basePx * ArtistHeroMaxStretchFraction)
-    val zoom: Float get() = 1f + (ArtistHeroMaxZoom - 1f) * (extraPx / (basePx * ArtistHeroMaxStretchFraction).coerceAtLeast(1f))
+    val zoom: Float get() = artistHeroStretchZoom(extraPx, basePx)
     private fun atTop() = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
     val connection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -32,7 +38,7 @@ internal class ArtistHeroStretch(private val list: LazyListState, private val ba
             val before = extraPx
             returning?.cancel()
             dragging = true
-            raw = (before + available.y).coerceAtLeast(0f)
+            raw = artistHeroStretchAmount(before, available.y, basePx)
             return Offset(0f, -(before - raw))
         }
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
@@ -40,7 +46,7 @@ internal class ArtistHeroStretch(private val list: LazyListState, private val ba
             val before = extraPx
             returning?.cancel()
             dragging = true
-            raw = (before + available.y).coerceAtMost(basePx * ArtistHeroMaxStretchFraction)
+            raw = artistHeroStretchAmount(before, available.y, basePx)
             return Offset(0f, available.y)
         }
         override suspend fun onPreFling(available: Velocity): Velocity {

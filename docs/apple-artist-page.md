@@ -1,0 +1,77 @@
+# Modern Apple-style artist page
+
+Branch: `arena/53e64247-metrolist`. Starting point: `8bcf7c5`.
+
+This is an Android/mobile, non-TV modern-toggle implementation using the supplied visual references for layout and hierarchy, not a pixel-perfect claim. The existing desktop/TV gate is unchanged. No sandbox Gradle build, install, phone render, Kotlin test execution, GPU benchmark or spring-duration measurement was performed.
+
+## Ordered section checkpoints
+
+1. `ecf1066` — full-bleed square hero slot, existing matched Apple media, neutral fallback and glass back/star/more navigation. Concert badge omitted: there is no concert feed in the current artist model.
+2. `35a9ff3` — custom top-only pull stretch. Raw unconsumed downward motion maps 1:1 into extra height, capped at 40%; scale is 1.0–1.10. One return spring drives height and scale. Damping 0.65, stiffness 700, approximately 300ms visual target (not measured). The final integration adds arithmetic helpers/tests. No fixed Nord 4 geometry.
+3. `db7db8a` — white SF Display large-title token over a black lower hero gradient, including no-photo fallback.
+4. `04297d7` — circular neutral Play/Shuffle, Subscribe pill, and retained Mix/Refresh/Unblock routes. Neutral controls intentionally replace Apple's red. Refresh is explicit because the modern downward overscroll gesture is now used for stretch rather than the legacy pull-to-refresh container.
+5. `31a2f98` — Top Songs: horizontally paged two-column preview, 52dp covers, real explicit flags, current-song semantics, like/more/long-press and existing swipe container. Up to eight preview tracks when a full browse route exists; otherwise all supplied tracks remain accessible across two columns. Queue callbacks retain the original server section key and complete host queue. The final integration adds unavailable-item dimming and explicit-badge accessibility.
+6. `10eb0be` — Latest Release card, full-size artwork, real year only, plus/check library toggle through existing AlbumLikeState and real loaded album songs, play/menu and album artwork navigation. No new database schema or reset. Save is a user-triggered operation; no phone data has been changed by the agent.
+7. `ea4e15c` — album/single shelves, response-provided headings, same AppleFullArtwork 1600 request/key, album artwork transition sources and pagination.
+8. `b485aa6` — related-artist shelves when actual ArtistItem sections are present, existing avatar data, navigation/long-press and pagination. These avatars never feed the main hero.
+9. Final About/integration commit (hash reported in chat) — real bio, four-line expand/collapse, optional subscribers/monthly audience/views, existing About route; neutral rendering for remaining supplied video/library/mixed shelves so they are not dropped. Adds artist-only neutral theme for caller-provided continuation/swipe content, final integration fixes and static regression checks.
+
+## Files
+
+Under `shared/src/commonMain/kotlin/com/metrolist/shared/`:
+
+- `ui/screens/ArtistScreen.kt`: marked modern dispatch; legacy body and old layout call retained byte-for-byte. Adds optional artist-release save inputs for the modern branch.
+- `ui/apple/AppleArtistPage.kt`: modern page assembly/order, media loading and video callbacks, lazy scrolling, top glass navigation and supplied shelf/browse/continuation wiring.
+- `ui/apple/AppleArtistHeroStretch.kt`: named motion constants, top-only nested scrolling and one spring; no normal-scroll consumption when not stretched.
+- `ui/apple/AppleArtistActions.kt`: neutral actions and existing callback wiring.
+- `ui/apple/AppleArtistSongs.kt`: two-column song presentation and row callbacks/status/explicit semantics.
+- `ui/apple/AppleArtistLatestRelease.kt`: latest release card, existing real year and library/play/menu buttons.
+- `ui/apple/AppleArtistAlbums.kt`: full-artwork horizontal album/single shelves with artwork navigation sources.
+- `ui/apple/AppleArtistRelated.kt`: conditional supplied related artists.
+- `ui/apple/AppleArtistAbout.kt`: real text/counts and expandable bio.
+- `ui/apple/AppleArtistOtherShelf.kt`: neutral preservation of additional supplied shelves and their routes, menus, swipes and pagination.
+- `ui/apple/AppleArtistNeutralTheme.kt`: local equal-RGB Material colour scheme; does not modify global tokens or other screens/menus.
+
+Other files:
+
+- Android `ui/screens/ArtistScreenHost.kt`: observe latest saved state only in modern mode; plus/check delegates to existing AlbumLikeState after loading actual album songs, with error and in-flight handling. Existing playback/download/menu wiring is unchanged.
+- `shared/src/commonMain/composeResources/values/strings.xml`: new “Top Songs” resource only. Existing labels reused elsewhere; no translation catalogs edited.
+- `shared/src/commonTest/kotlin/com/metrolist/shared/ui/apple/AppleArtistHeroStretchTest.kt`: cap, 1:1 pull and zoom-bound regression cases; added, not executed.
+- This report.
+
+## Data and limitations
+
+- No concerts, ticketing or nearby-show data is fabricated; badge omitted.
+- AlbumItem has a year, not a full release date. The card shows only a supplied year. Existing repository latest-release selection is year-based/server-order for ties, not a verified day-level latest release.
+- Related sections depend on the actual server response/offline availability. No empty or synthetic related shelf.
+- Bio is the supplied YouTube description/host Last.fm fallback. Audience fields are nullable; each is omitted independently when absent. No invented genres, dates or listeners.
+- Metadata/Apple image/video pipeline and its cache are unchanged. No bundled media. Cold-start network delay can remain.
+- Only album cards use the explicit 1600 request. Song and related-avatar images use the existing thumbnail component.
+- Typography uses AppleStyleTypography exclusively; token definitions and font binaries are untouched. Display/Text threshold, tracking, real font weights and no-faux-bold policy stay centralized in AppleStyleTheme.
+- Existing source-dependent artist links remain available through the existing item/artist menus, related cards and About route. Artist header star and Subscribe intentionally share the existing subscription callback.
+- The new plus/check button saves/removes the album bookmark through the existing save routine. Existing explicit download actions remain in the unchanged menus; no new automatic-download policy is introduced by this button.
+
+## Static validation
+
+Kotlin tree-sitter syntax, resource-reference checks, XML parse/unique names, equal-RGB new colour checks, request/key guards, and protected-file/legacy-body comparisons passed. These are not Kotlin compilation or device verification. Player/mini/Home/bottom navigation/fullscreen video, shared typography/artwork helpers and Apple resolver are unmodified.
+
+## Phone acceptance checks
+
+1. Pull, build, reinstall, force-stop and launch the isolated debug app.
+2. Modern on: check video/photo/missing-media artists, glass controls and title; no avatar/album fallback for missing hero.
+3. At scroll top pull down gently, pull to the 40% cap, release, interrupt/repeat the spring, and reverse direction. Check centred zoom, no double bounce/OS stretch, normal upward fling and horizontal shelf/swipe gestures. Exact spring feel and timing need the phone.
+4. Check Top Songs two-column spacing, E flags, unavailable rows, like/more/long-press/swipe, full browse and complete queue playback.
+5. Check latest plus/check save, error recovery, release play/menu, album artwork navigation/return transitions, related navigation and pagination.
+6. Check long/short/missing bios, expand/collapse and optional counts/About route.
+7. Modern off: compare legacy rendering, pull-to-refresh, callbacks and menus with the prior build. Test mode switching with an existing list position.
+8. Regression-check the existing player, mini player and fullscreen video without changing phone data.
+
+```bash
+git pull --ff-only origin arena/53e64247-metrolist && \
+./gradlew :androidApp:assembleDebug && \
+adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk && \
+adb shell am force-stop com.metrolist.music.debug.modern && \
+adb shell monkey -p com.metrolist.music.debug.modern -c android.intent.category.LAUNCHER 1
+```
+
+No logcat is required for the first visual pass. If needed, existing ModernArtwork/ArtworkVideo diagnostics remain available; Control+C exits logcat. No uninstall, data clearing, database downgrade, or device storage operation is part of the handoff.
