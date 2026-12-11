@@ -122,7 +122,10 @@ internal fun AppleArtistPage(
                         modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp))
                 }
             }
-            // SECTION 4: artist actions.
+            item(key = "modern_artist_actions") {
+                AppleArtistActions(isSubscribed, showSubscribe, artist.isBlocked, onPlayAllClick, onShuffleClick,
+                    onSubscribeClick, onMixClick, onUnblockClick, onRefreshClick ?: onRefresh)
+            }
             // SECTION 5: top songs.
             // SECTION 6: latest release.
             // SECTION 7: albums and singles.
