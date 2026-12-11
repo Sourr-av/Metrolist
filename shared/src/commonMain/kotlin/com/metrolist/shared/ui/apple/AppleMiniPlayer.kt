@@ -68,6 +68,7 @@ fun AppleMiniPlayer(
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
             onClick = null,
         ) {
+          AppleMiniPlayerGlass(compactDock) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = if (compactDock) 8.dp else 10.dp, vertical = if (compactDock) 4.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -119,6 +120,12 @@ fun AppleMiniPlayer(
                 if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
                     enabled = canSkipNext, glyphSize = 28.dp)
             }
+          }
         }
     }
+}
+
+@Composable
+private fun AppleMiniPlayerGlass(enabled: Boolean, content: @Composable () -> Unit) {
+    if (enabled) AppleGlassSurface(Modifier.fillMaxSize()) { content() } else content()
 }

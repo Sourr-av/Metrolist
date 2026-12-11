@@ -104,11 +104,16 @@ internal fun AppleSearchScreen(
     }
     AppleStyleTheme {
         AppleArtistNeutralTheme {
-            Column(modifier.fillMaxSize().background(Color.Black)) {
+            Box(modifier.fillMaxSize().background(Color.Black)) {
+                // Scene extends behind the floating footer; only the list is captured for glass.
+                val glassSource = LocalAppleGlassBackdrop.current
+                val footerHeight = remember { mutableStateOf(0.dp) }
+                Column(Modifier.fillMaxSize()) {
                 if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
-                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 16.dp)) {
+                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()
+                        .then(if (glassSource != null) Modifier.appleGlassSource(glassSource) else Modifier),
+                    contentPadding = PaddingValues(bottom = footerHeight.value + 16.dp)) {
                     if (idle) {
                         if (state.searchHistory.isNotEmpty()) {
                             item(key = "history_heading") {
@@ -180,6 +185,10 @@ internal fun AppleSearchScreen(
                         }
                     }
                 }
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged {
+                    footerHeight.value = with(density) { it.height.toDp() }
+                }) {
                 if (state.isQuerySubmitted) AppleSearchFilters(state.selectedFilter, text, onFilterSelected)
                 if (showSearchBar) {
                     // The actual player is a sibling sheet above this footer. Reserve its space once.
@@ -189,6 +198,7 @@ internal fun AppleSearchScreen(
                         Modifier.onSizeChanged { size -> dockLayout?.onSearchRowHeight?.invoke(with(density) { size.height.toDp() }) }
                             .padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 8.dp))
                     Spacer(Modifier.height(dockLayout?.bottomInset ?: contentPadding.calculateBottomPadding()))
+                }
                 }
             }
             confirmation?.let { pending ->
@@ -220,10 +230,10 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
     search: (String) -> Unit, home: () -> Unit, microphone: (() -> Unit)?, recognition: (() -> Unit)?, focusRequester: FocusRequester,
     modifier: Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppleSearchCircle(MetrolistIcons.Filled.Home, stringResource(Res.string.home), home)
-        Row(Modifier.weight(1f).heightIn(min = 52.dp).appleGlass(AppleContinuousPillShape, Color(0xFF202020)).padding(start = 16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(MetrolistIcons.Default.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
+        AppleSearchCircle(AppleChromeIcons.Home, stringResource(Res.string.home), home)
+        AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp)) {
+          Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
             BasicTextField(value = query, onValueChange = change,
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 14.dp).focusRequester(focusRequester),
                 textStyle = AppleStyleTypography.row.copy(color = Color.White), singleLine = true,
@@ -238,7 +248,8 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
                 })
             if (query.isNotEmpty()) AppleIconButton(MetrolistIcons.Default.Clear, text.clear, { change("") }, size = 44.dp, glyphSize = 18.dp)
         }
-        AppleSearchCircle(MetrolistIcons.Rounded.Mic, text.microphoneContentDescription,
+        }
+        AppleSearchCircle(AppleChromeIcons.Voice, text.microphoneContentDescription,
             microphone ?: {}, enabled = microphone != null, onLongClick = recognition,
             longClickLabel = stringResource(Res.string.recognize_music))
     }
@@ -247,10 +258,12 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
 @Composable
 private fun AppleSearchCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String,
     click: () -> Unit, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, longClickLabel: String? = null) {
-    Box(Modifier.size(52.dp).appleGlass(CircleShape)
+    AppleGlassSurface(Modifier.size(52.dp)
         .combinedClickable(enabled = enabled, role = Role.Button, onClick = click,
-            onLongClick = onLongClick, onLongClickLabel = longClickLabel), contentAlignment = Alignment.Center) {
+            onLongClick = onLongClick, onLongClickLabel = longClickLabel), shape = CircleShape) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Icon(icon, label, Modifier.size(26.dp), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f))
+        }
     }
 }
 
@@ -271,10 +284,12 @@ private fun AppleSearchFilters(selected: SearchFilter?, text: SearchScreenText, 
                 SearchFilter.EPISODE -> text.contentText.filterEpisodes
                 SearchFilter.PROFILE -> text.contentText.filterProfiles
             }
-            Text(label, style = AppleStyleTypography.button, color = if (selected == filter) Color.Black else Color.White,
-                modifier = Modifier.clip(AppleContinuousPillShape).background(if (selected == filter) Color.White else Color.Transparent)
-                    .semantics { this.selected = selected == filter }
-                    .clickable(role = Role.Tab) { select(filter) }.padding(horizontal = 14.dp, vertical = 10.dp))
+            AppleGlassSurface(shape = AppleContinuousPillShape) {
+                Text(label, style = AppleStyleTypography.button, color = if (selected == filter) Color.Black else Color.White,
+                    modifier = Modifier.clip(AppleContinuousPillShape).background(if (selected == filter) Color.White else Color.Transparent)
+                        .semantics { this.selected = selected == filter }
+                        .clickable(role = Role.Tab) { select(filter) }.padding(horizontal = 14.dp, vertical = 10.dp))
+            }
         }
     }
 }
@@ -330,7 +345,7 @@ private fun AppleSearchQueryRow(query: String, search: () -> Unit, insert: () ->
     onRemove: (() -> Unit)? = null, removeLabel: String = "") {
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().clickable(onClick = search).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(MetrolistIcons.Default.Search, null, Modifier.size(22.dp), tint = Color.White)
+            Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = Color.White)
             Text(query, style = AppleStyleTypography.row, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp))
             AppleIconButton(AppleIcons.Plus, insertLabel, insert, size = 40.dp, glyphSize = 18.dp)

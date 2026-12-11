@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
@@ -45,7 +46,6 @@ import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.unmute
 import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.settings.SliderStyle
-import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
 import org.jetbrains.compose.resources.stringResource
 
@@ -124,7 +124,7 @@ internal fun ApplePlayerControls(
                     tint = Color.White.copy(alpha = 0.88f))
                 Box(playPauseModifier.size(48.dp), contentAlignment = Alignment.Center) {
                     if (isLoading && canControlPlayback) {
-                        ContainedLoadingIndicator(Modifier.size(32.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
+                        CircularProgressIndicator(Modifier.size(28.dp), color = AppleStyleColors.Text, strokeWidth = 2.dp)
                     } else {
                         AppleIconButton(
                             icon = when {

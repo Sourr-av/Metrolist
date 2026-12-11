@@ -313,6 +313,7 @@ import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
+import com.metrolist.shared.ui.apple.appleGlassSource
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.DISMISSED_ANCHOR
@@ -804,6 +805,7 @@ fun MetrolistApp(
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
         val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
+        val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         var modernSearchRowHeight by remember { mutableStateOf(66.dp) }
         val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
@@ -1039,6 +1041,7 @@ fun MetrolistApp(
                     .fillMaxSize()
                     .then(if (isAndroidTv) Modifier.onFocusChanged { tvAppHasFocus = it.hasFocus }.focusGroup() else Modifier)
                     .contextMenuAnchor(menuAnchor)
+                    .background(if (modernSearchDock) Color.Black else Color.Transparent)
                     .drawBehind {
                         val left = horizontalSystemBars.getLeft(this, layoutDirection).toFloat()
                         val right = horizontalSystemBars.getRight(this, layoutDirection).toFloat()
@@ -1417,6 +1420,7 @@ fun MetrolistApp(
                             LocalPlayerExpanded provides isPlayerExpanded,
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalImmersiveContent provides immersiveContent,
+                            com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass.takeIf { useModernNavigationDock },
                             com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout provides
                                 if (modernSearchDock) com.metrolist.shared.ui.apple.AppleSearchDockLayout(
                                     bottomInset = if (isImeVisible) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else safeBottomPadding,
@@ -1430,7 +1434,7 @@ fun MetrolistApp(
                                 adaptiveLayout = adaptiveLayout,
                                 navigationSuiteType = navigationSuiteType,
                                 navigationVisible = shouldShowNavigationBar,
-                                containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                                containerColor = if (pureBlack || modernSearchDock) Color.Black else MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
                                 floatingNavigation = useFloatingNavBar,
                                 onFloatingNavigationOccupiedHeightChanged = {
@@ -1478,6 +1482,7 @@ fun MetrolistApp(
                                     // Measure the full content slot before the import card and top inset reduce the scaffold.
                                     Modifier
                                         .fillMaxSize()
+                                        .then(if (useModernNavigationDock && !modernSearchDock) Modifier.appleGlassSource(dockGlass) else Modifier)
                                         .onSizeChanged { size ->
                                             if (hasBottomNavigation && !useFloatingNavBar) {
                                                 navigationBarContentInset =
@@ -1891,6 +1896,7 @@ fun MetrolistApp(
                             morphCollapsedContainer = true,
                             collapsedContent = {
                                 if (shouldRenderMiniPlayer) {
+                                    CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass.takeIf { useModernNavigationDock }) {
                                     MiniPlayer(
                                         useDesktopLayout = useDesktopMiniPlayer,
                                         useModernLayout = useModernLayout,
@@ -1935,6 +1941,7 @@ fun MetrolistApp(
                                                     layout(child.width + start, child.height) { child.placeRelative(start, 0) }
                                                 },
                                     )
+                                    }
                                 }
                             },
                         ) {
@@ -1980,6 +1987,7 @@ fun MetrolistApp(
                     if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && !contentObscured &&
                         !isPlayerExpandedOrExpanding && (!hasMedia || (!modernSearchDock && playerBottomSheetState.isCollapsed))
                     ) {
+                        CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass) {
                         com.metrolist.shared.ui.apple.AppleNavigationDock(
                             route = currentRoute as? Screen,
                             hasMedia = hasMedia,
@@ -1999,6 +2007,7 @@ fun MetrolistApp(
                                 .padding(bottom = hiddenMiniPlayerBottomOffset)
                                 .height(miniPlayerHeight).zIndex(2f),
                         )
+                        }
                     }
 
                     SnackbarHost(

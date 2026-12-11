@@ -49,19 +49,23 @@ fun AppleNavigationDock(
         }
         Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(48.dp).appleGlass(CircleShape)
-                .combinedClickable(role = Role.Button, onClick = { onNavigate(destination) }), contentAlignment = Alignment.Center) {
-                Icon(if (destination == Screen.Library) MetrolistIcons.Outlined.LibraryMusic else MetrolistIcons.Filled.Home,
+            AppleGlassSurface(Modifier.size(48.dp)
+                .combinedClickable(role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
+              Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
                     stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
                     Modifier.size(26.dp), tint = Color.White)
             }
+              }
             if (hasMedia) Spacer(Modifier.weight(1f))
             else AppleDockIdlePlayer(Modifier.weight(1f).fillMaxHeight())
-            Box(Modifier.size(48.dp).appleGlass(CircleShape)
+            AppleGlassSurface(Modifier.size(48.dp)
                 .semantics { customActions = listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) }
                 .combinedClickable(role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
-                contentAlignment = Alignment.Center) {
-                Icon(MetrolistIcons.Default.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
+                shape = CircleShape) {
+              Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
+              }
             }
         }
     }
@@ -69,12 +73,14 @@ fun AppleNavigationDock(
 
 @Composable
 private fun AppleDockIdlePlayer(modifier: Modifier) {
-    Row(modifier.fillMaxWidth().fillMaxHeight().appleGlass(AppleContinuousPillShape).padding(horizontal = 10.dp),
+    AppleGlassSurface(modifier.fillMaxWidth().fillMaxHeight()) {
+    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(MetrolistIcons.Outlined.LibraryMusic, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
+        Icon(AppleChromeIcons.Music, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
         Text(stringResource(Res.string.modern_dock_not_playing), style = AppleStyleTypography.miniTitle,
             color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = AppleStyleColors.Muted)
+    }
     }
 }

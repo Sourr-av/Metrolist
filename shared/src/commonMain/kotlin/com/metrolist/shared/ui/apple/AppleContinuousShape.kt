@@ -1,7 +1,7 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -9,44 +9,56 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.*
 
-// Two symmetric cubic segments per corner. The first two controls lie on the
-// straight edge (zero endpoint curvature); the mirrored midpoint has matching
-// tangent and curvature. This is an original G2 construction, not Apple's private path.
-internal val AppleContinuousCornerControls = listOf(
-    Offset(0f, 0f), Offset(0.22f, 0f), Offset(0.41421356f, 0f),
-    Offset(0.70710678f, 0.29289322f), Offset(1f, 0.58578644f),
-    Offset(1f, 0.78f), Offset(1f, 1f),
-)
-
+// Equal-radius adaptation of phamfoo/figma-squircle (MIT, Copyright 2021 Tien Pham).
+// Source: https://github.com/phamfoo/figma-squircle/blob/main/src/draw.ts
+// License: docs/licenses/figma-squircle-MIT.txt. Not Apple's private implementation.
 val AppleContinuousPillShape: Shape = AppleContinuousCornerShape()
 
-/** Null radius means half the short edge; a supplied radius also supports the sheet morph. */
+internal fun appleCornerSmoothing(radius: Float, budget: Float): Float =
+    if (radius <= 0f) 0f else minOf(0.6f, (budget / radius - 1f).coerceAtLeast(0f))
+
 class AppleContinuousCornerShape(private val radius: Dp? = null) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val limit = minOf(size.width, size.height).coerceAtLeast(0f) / 2f
-        val r = (radius?.let { with(density) { it.toPx() } } ?: limit).coerceIn(0f, limit)
-        if (r == 0f) return Outline.Rectangle(Rect(Offset.Zero, size))
+        val budget = minOf(size.width, size.height).coerceAtLeast(0f) / 2f
+        val r = (radius?.let { with(density) { it.toPx() } } ?: budget).coerceIn(0f, budget)
+        val s = appleCornerSmoothing(r, budget)
+        // Real capsules/circles saturate the radius budget: do not force a squircle into them.
+        if (s == 0f) return RoundedCornerShape(with(density) { r.toDp() }).createOutline(size, layoutDirection, density)
+        val p = (1f + s) * r
+        val arcAngle = (PI / 2 * (1 - s)).toFloat()
+        val arcLength = sin(arcAngle / 2) * r * sqrt(2f)
+        val beta = (PI / 4 * s).toFloat()
+        val c = r * tan(beta / 2) * cos(beta)
+        val d = c * tan(beta)
+        val b = (p - arcLength - c - d) / 3
+        val a = 2 * b
         val path = Path()
-        fun corner(origin: Offset, xAxis: Offset, yAxis: Offset) {
-            fun point(index: Int): Offset {
-                val p = AppleContinuousCornerControls[index]
-                return origin + xAxis * (p.x * r) + yAxis * (p.y * r)
+        fun corner(origin: Offset, x: Offset, y: Offset) {
+            fun point(u: Float, v: Float) = origin + x * u + y * v
+            fun cubic(u1: Float, v1: Float, u2: Float, v2: Float, u3: Float, v3: Float) {
+                val q = point(u1, v1); val t = point(u2, v2); val end = point(u3, v3)
+                path.cubicTo(q.x, q.y, t.x, t.y, end.x, end.y)
             }
-            val a = point(1); val b = point(2); val c = point(3)
-            val d = point(4); val e = point(5); val f = point(6)
-            path.cubicTo(a.x, a.y, b.x, b.y, c.x, c.y)
-            path.cubicTo(d.x, d.y, e.x, e.y, f.x, f.y)
+            val startX = a + b + c
+            cubic(a, 0f, a + b, 0f, startX, d)
+            // Circular central arc, represented by its standard tangent-matched cubic.
+            val k = 4f / 3f * tan(arcAngle / 4) * r
+            val endX = startX + arcLength
+            val endY = d + arcLength
+            cubic(startX + k * cos(beta), d + k * sin(beta),
+                endX - k * sin(beta), endY - k * cos(beta), endX, endY)
+            cubic(endX + d, endY + c, endX + d, endY + b + c, p, p)
         }
-        path.moveTo(r, 0f)
-        path.lineTo(size.width - r, 0f)
-        corner(Offset(size.width - r, 0f), Offset(1f, 0f), Offset(0f, 1f))
-        path.lineTo(size.width, size.height - r)
-        corner(Offset(size.width, size.height - r), Offset(0f, 1f), Offset(-1f, 0f))
-        path.lineTo(r, size.height)
-        corner(Offset(r, size.height), Offset(-1f, 0f), Offset(0f, -1f))
-        path.lineTo(0f, r)
-        corner(Offset(0f, r), Offset(0f, -1f), Offset(1f, 0f))
+        path.moveTo(p, 0f); path.lineTo(size.width - p, 0f)
+        corner(Offset(size.width - p, 0f), Offset(1f, 0f), Offset(0f, 1f))
+        path.lineTo(size.width, size.height - p)
+        corner(Offset(size.width, size.height - p), Offset(0f, 1f), Offset(-1f, 0f))
+        path.lineTo(p, size.height)
+        corner(Offset(p, size.height), Offset(-1f, 0f), Offset(0f, -1f))
+        path.lineTo(0f, p)
+        corner(Offset(0f, p), Offset(0f, -1f), Offset(1f, 0f))
         path.close()
         return Outline.Generic(path)
     }

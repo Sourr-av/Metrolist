@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,10 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.*
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -30,26 +29,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import coil3.SingletonImageLoader
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.size.Precision
-import coil3.size.Scale
 import com.metrolist.shared.utils.Logger
-import com.metrolist.shared.utils.sizedArtworkUrl
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.withContext
 
-private const val MaxSplitBlurRadiusPx = 110f
+private const val MaxSplitBlurRadiusPx = 180f
 private val ArtworkFade = 28.dp
 private val ArtworkTopFade = 64.dp
 
-/** 90caa0c's full-width presentation, with the requested independent blurred lower extension. */
+/** Full-width player geometry, with an atomic sharp/soft pair and strongly diffused continuation. */
 @Composable
 internal fun AppleSplitArtworkBackground(
     artwork: ArtworkSet,
@@ -60,18 +48,25 @@ internal fun AppleSplitArtworkBackground(
     artworkModifier: Modifier,
     feedback: @Composable () -> Unit,
 ) {
-    val tint = rememberAppleArtworkTint(artwork.albumSquareUrl)
+    val currentLoad = rememberPlayerArtworkFrame(artwork.albumSquareUrl)
+    val nextLoad = rememberPlayerArtworkFrame(nextArtworkUrl)
+    var previous by remember { mutableStateOf<PlayerArtworkFrame?>(null) }
+    val frame = nextLoad.frame?.takeIf { it.url == artwork.albumSquareUrl }
+        ?: playerFrameForDisplay(artwork.albumSquareUrl, currentLoad, previous)
+    SideEffect { previous = frame }
+    val nextFrame = nextLoad.frame?.takeIf { it.url == nextArtworkUrl }
+    val tint = rememberAppleArtworkTint(frame?.url)
     val neutral = tint == AppleStyleColors.NeutralTint
     val distanceTint = splitBackdropTintColor(tint)
     LaunchedEffect(tint, lyricsVisible) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
             "colourOverlay=${if (lyricsVisible) "lyricsGlass" else "glassDistanceTint"} tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
             "tintStartDp=$SplitTintStartDp tintEndDp=$SplitTintEndDp tintMaxAlpha=$SplitTintMaxAlpha neutralGlass=$neutral " +
-            "backdropBlurPath=$splitBackdropBlurPath blurProfile=${if (lyricsVisible) "uniform90px" else "progressive8_45_110px"} reflectionColour=unaltered dither=off " +
-            "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
+            "backdropBlurPath=$splitBackdropBlurPath blurProfile=uniform180px reflectionColour=unaltered dither=off " +
+            "zoom=1.04 continuation=verticalMirror decodePx=1600 backdropPx=256 fallbackDivisor=32 fadeDp=${ArtworkFade.value}")
     }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
-        val progress = { if (nextArtworkUrl == null) 0f else artworkCrossfadeProgress().coerceIn(0f, 1f) }
+        val progress = { if (nextFrame == null) 0f else artworkCrossfadeProgress().coerceIn(0f, 1f) }
         val geometry = splitArtworkGeometry(maxWidth.value, maxHeight.value)
         val windowDensity = LocalDensity.current
         LaunchedEffect(geometry, windowDensity.density) {
@@ -79,23 +74,12 @@ internal fun AppleSplitArtworkBackground(
                 "sharpVisibleBottomPx=${geometry.bottom * windowDensity.density} " +
                 "sharpSizeDp=${geometry.size} sharpBottomFraction=0.545 zoom=1.04")
         }
-        // Decode once per source, then reuse the bitmap across three real blur levels.
-        val currentLevels = rememberSplitBackdropLevels(artwork.albumSquareUrl)
-        val nextLevels = rememberSplitBackdropLevels(nextArtworkUrl)
-        // Lyrics must not inherit the near-sharp centre of the main player's distance profile.
-        val backdropIndices = if (lyricsVisible) listOf(SplitBlurStages.lastIndex) else SplitBlurStages.indices.toList()
-        for (index in backdropIndices) {
-            val stage = SplitBlurStages[index]
-            val mask = if (lyricsVisible) Modifier else Modifier.splitBlurDistanceMask(geometry, stage)
-            Box(Modifier.fillMaxSize().then(mask)
-                .splitBackdropBlur(if (lyricsVisible) 90f else stage.radiusPx)) {
-                SplitBackdropImage(currentLevels?.get(index), geometry,
-                    Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
-                if (nextArtworkUrl != null) {
-                    SplitBackdropImage(nextLevels?.get(index), geometry,
-                        Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
-                }
-            }
+        // Strong uniform blur removes the recognizable near-sharp mirrored figures.
+        Box(Modifier.fillMaxSize().splitBackdropBlur(MaxSplitBlurRadiusPx)) {
+            SplitBackdropImage(frame?.backdrop, geometry,
+                Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
+            if (nextFrame != null) SplitBackdropImage(nextFrame.backdrop, geometry,
+                Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
         }
         // The image layers above remain untinted. All readability/tint paint belongs to the
         // lower glass surface below, not a full-screen wash behind the sharp artwork.
@@ -108,10 +92,7 @@ internal fun AppleSplitArtworkBackground(
                 .then(modernPlayerMeasuredRow("artworkBox"))
                 .graphicsLayer { scaleX = 1.04f; scaleY = 1.04f }
                 .then(artworkModifier)) {
-                AppleFullArtwork(
-                    url = artwork.albumSquareUrl, role = "player:split", nextUrl = nextArtworkUrl,
-                    progress = artworkCrossfadeProgress, active = active,
-                    modifier = Modifier.fillMaxSize()
+                Box(Modifier.fillMaxSize()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithCache {
                             val top = (ArtworkTopFade.toPx() / size.height).coerceIn(0f, 0.4f)
@@ -121,8 +102,10 @@ internal fun AppleSplitArtworkBackground(
                                 y to Color.White.copy(alpha = alpha)
                             }.toTypedArray())
                             onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
-                        },
-                )
+                        }) {
+                    frame?.let { Image(it.cover, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() }, contentScale = ContentScale.Crop) }
+                    nextFrame?.let { Image(it.cover, null, Modifier.fillMaxSize().graphicsLayer { alpha = progress() }, contentScale = ContentScale.Crop) }
+                }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { feedback() }
             }
         }
@@ -167,59 +150,6 @@ internal fun AppleSplitArtworkBackground(
                 }
             })
     }
-}
-
-/** Only mask the already-blurred artwork, never the panel or controls. */
-private fun Modifier.splitBlurDistanceMask(geometry: SplitArtworkGeometry, stage: SplitBlurStage): Modifier {
-    if (stage.fadeEndDp == 0f) return this
-    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
-        val heightDp = (size.height / this.density).coerceAtLeast(1f)
-        val positions = buildList {
-            add(0f)
-            add(heightDp)
-            for (i in 0..8) {
-                val distance = stage.fadeStartDp + (stage.fadeEndDp - stage.fadeStartDp) * i / 8f
-                add((geometry.top - distance).coerceIn(0f, heightDp))
-                add((geometry.bottom + distance).coerceIn(0f, heightDp))
-            }
-        }.distinct().sorted()
-        val mask = Brush.verticalGradient(*positions.map { y ->
-            val distance = maxOf(geometry.top - y, y - geometry.bottom, 0f)
-            (y / heightDp) to Color.White.copy(alpha = splitBlurStageAlpha(stage, distance))
-        }.toTypedArray())
-        onDrawWithContent {
-            drawContent()
-            drawRect(mask, blendMode = BlendMode.DstIn)
-        }
-    }
-}
-
-/** One independent 256px decode per source, shared by all stages; never the 1600px hero key. */
-@Composable
-private fun rememberSplitBackdropLevels(url: String?): List<ImageBitmap>? {
-    val context = LocalPlatformContext.current
-    val levels by produceState<List<ImageBitmap>?>(null, context, url) {
-        value = null
-        if (url.isNullOrBlank()) return@produceState
-        try {
-            value = withContext(Dispatchers.IO) {
-                val resolved = sizedArtworkUrl(url, 256)
-                val request = ImageRequest.Builder(context).data(resolved).size(256, 256)
-                    .precision(Precision.EXACT).scale(Scale.FILL)
-                    .memoryCacheKey("modern-split-backdrop:$resolved:256").build()
-                val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image
-                image?.let {
-                    val source = prepareSplitBackdrop(it)
-                    SplitBlurStages.map { stage -> prepareSplitBackdropLevel(source, stage.fallbackDivisor) }
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            Logger.d("ModernLayout", "backdropLoad=failed fallback=nearBlack")
-        }
-    }
-    return levels
 }
 
 @Composable
