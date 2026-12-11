@@ -143,6 +143,7 @@ import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.rememberArtistSubscription
 import com.metrolist.shared.state.toggleArtistSubscription
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleMiniPlayer
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheetState
@@ -656,10 +657,10 @@ internal fun MiniPlayerCard(
             isLoading = isPlaybackLoading,
             active = active,
             playIcon = when {
-                isListenTogetherGuest && isMuted -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
-                isListenTogetherGuest -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
-                isPlaying -> MetrolistIcons.Rounded.Pause
-                else -> MetrolistIcons.Rounded.PlayArrow
+                isListenTogetherGuest && isMuted -> AppleIcons.SpeakerHigh
+                isListenTogetherGuest -> AppleIcons.SpeakerMuted
+                isPlaying -> AppleIcons.Pause
+                else -> AppleIcons.Play
             },
             playLabel = stringResource(
                 when {

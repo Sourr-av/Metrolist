@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.components.CrossfadeArtwork
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -61,7 +60,7 @@ internal fun AppleLyricsContent(
                 artist()
             }
             AppleRoundButton(
-                icon = MetrolistIcons.Filled.MoreHoriz,
+                icon = AppleIcons.More,
                 label = stringResource(Res.string.more_options),
                 onClick = onMore,
             )

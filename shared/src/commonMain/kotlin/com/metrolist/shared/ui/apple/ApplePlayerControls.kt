@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,16 +39,7 @@ import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
-import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.icons.materialSymbol
 import org.jetbrains.compose.resources.stringResource
-
-private val ModernSkipIcon by lazy {
-    materialSymbol(
-        name = "ModernSkip",
-        pathData = "M120-240v-480l320 240-320 240Zm360 0v-480l320 240-320 240Z",
-    )
-}
 
 @Composable
 internal fun AppleRoundButton(
@@ -98,10 +88,10 @@ internal fun ApplePlayerControls(
         ) {
             IconButton(onClick = onPrevious, enabled = canControlPlayback, modifier = Modifier.size(72.dp)) {
                 Icon(
-                    ModernSkipIcon,
+                    AppleIcons.Previous,
                     stringResource(Res.string.previous),
                     tint = Color.White.copy(alpha = if (canControlPlayback) 1f else 0.3f),
-                    modifier = Modifier.size(44.dp).graphicsLayer { scaleX = -1f },
+                    modifier = Modifier.size(44.dp),
                 )
             }
             IconButton(onClick = onTogglePlay, modifier = playPauseModifier.size(80.dp)) {
@@ -115,10 +105,10 @@ internal fun ApplePlayerControls(
                     Icon(
                         imageVector =
                             when {
-                                !canControlPlayback && volume <= 0.01f -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
-                                !canControlPlayback -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
-                                isPlaying -> MetrolistIcons.Rounded.Pause
-                                else -> MetrolistIcons.Rounded.PlayArrow
+                                !canControlPlayback && volume <= 0.01f -> AppleIcons.SpeakerHigh
+                                !canControlPlayback -> AppleIcons.SpeakerMuted
+                                isPlaying -> AppleIcons.Pause
+                                else -> AppleIcons.Play
                             },
                         contentDescription =
                             stringResource(
@@ -130,13 +120,13 @@ internal fun ApplePlayerControls(
                                 },
                             ),
                         tint = Color.White,
-                        modifier = Modifier.size(64.dp),
+                        modifier = Modifier.size(52.dp),
                     )
                 }
             }
             IconButton(onClick = onNext, enabled = canControlPlayback, modifier = Modifier.size(72.dp)) {
                 Icon(
-                    ModernSkipIcon,
+                    AppleIcons.Next,
                     stringResource(Res.string.next),
                     tint = Color.White.copy(alpha = if (canControlPlayback) 1f else 0.3f),
                     modifier = Modifier.size(44.dp),
@@ -144,7 +134,7 @@ internal fun ApplePlayerControls(
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(MetrolistIcons.AutoMirrored.Filled.VolumeDown, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
+            Icon(AppleIcons.SpeakerLow, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
             PlaybackProgressSlider(
                 value = volume,
                 onValueChange = onVolumeChange,
@@ -157,7 +147,7 @@ internal fun ApplePlayerControls(
                 trackThicknessDp = 4f,
                 animate = false,
             )
-            Icon(MetrolistIcons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
+            Icon(AppleIcons.SpeakerHigh, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             val lyricsLabel = stringResource(Res.string.lyrics)
@@ -175,17 +165,17 @@ internal fun ApplePlayerControls(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(MetrolistIcons.Outlined.Lyrics, lyricsLabel, tint = Color.White.copy(alpha = 0.8f))
+                Icon(AppleIcons.Lyrics, lyricsLabel, tint = Color.White.copy(alpha = 0.8f))
             }
             IconButton(onClick = onOutput, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    MetrolistIcons.Outlined.Cast,
+                    AppleIcons.Output,
                     stringResource(Res.string.output_device),
                     tint = if (isCasting) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.8f),
                 )
             }
             IconButton(onClick = onQueue, modifier = Modifier.size(48.dp)) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.List, stringResource(Res.string.queue), tint = Color.White.copy(alpha = 0.8f))
+                Icon(AppleIcons.Queue, stringResource(Res.string.queue), tint = Color.White.copy(alpha = 0.8f))
             }
         }
     }

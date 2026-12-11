@@ -45,11 +45,14 @@ fun CrossfadeArtwork(
     contentScale: ContentScale,
     modifier: Modifier,
     animate: Boolean = true,
+    // Modern full-player opt-in; all legacy and mini requests remain constraint-sized.
+    requestSizePx: Int? = null,
 ) {
     val crossfadeProgress = { if (nextUrl == null) 0f else progress().coerceIn(0f, 1f) }
     Box(modifier, contentAlignment = Alignment.Center) {
         LoadingArtwork(
             url = currentUrl,
+            requestSizePx = requestSizePx,
             shareMiniPlayerArtwork = true,
             animate = animate,
             contentDescription = contentDescription,
@@ -59,6 +62,7 @@ fun CrossfadeArtwork(
         if (nextUrl != null) {
             LoadingArtwork(
                 url = nextUrl,
+                requestSizePx = requestSizePx,
                 animate = animate,
                 contentDescription = null,
                 contentScale = contentScale,
@@ -76,8 +80,9 @@ private fun LoadingArtwork(
     modifier: Modifier,
     animate: Boolean = true,
     shareMiniPlayerArtwork: Boolean = false,
+    requestSizePx: Int? = null,
 ) {
-    val prepared = LocalPlayerTrackArtwork.current?.takeIf { it.url == url }
+    val prepared = LocalPlayerTrackArtwork.current?.takeIf { it.url == url && requestSizePx == null }
     if (prepared != null) {
         Box(modifier, contentAlignment = Alignment.Center) {
             val bitmap = prepared.bitmap
@@ -103,11 +108,13 @@ private fun LoadingArtwork(
     val sizeResolver = rememberConstraintsSizeResolver()
     val decodeScale = if (contentScale == ContentScale.Fit || contentScale == ContentScale.Inside) Scale.FIT else Scale.FILL
     val request =
-        remember(url, context, sizeResolver, decodeScale) {
+        remember(url, context, sizeResolver, decodeScale, requestSizePx) {
             ImageRequest
                 .Builder(context)
                 .data(url)
-                .size(sizeResolver)
+                .apply {
+                    if (requestSizePx != null) size(requestSizePx, requestSizePx) else size(sizeResolver)
+                }
                 .scale(decodeScale)
                 .build()
         }

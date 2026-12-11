@@ -29,7 +29,6 @@ import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.PlayerSheetSurface
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -114,7 +113,7 @@ fun AppleMiniPlayer(
                 }
                 IconButton(onClick = onNext, enabled = canSkipNext) {
                     Icon(
-                        MetrolistIcons.Rounded.SkipNext,
+                        AppleIcons.Next,
                         stringResource(Res.string.next),
                         tint = Color.White.copy(alpha = if (canSkipNext) 1f else 0.3f),
                         modifier = Modifier.size(28.dp),

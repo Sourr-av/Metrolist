@@ -34,7 +34,6 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.unlike
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -138,9 +137,9 @@ fun ApplePlayerContent(
                             )
                             artist()
                         }
-                        AppleRoundButton(MetrolistIcons.Filled.MoreHoriz, stringResource(Res.string.more_options), onMore)
+                        AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMore)
                         AppleRoundButton(
-                            icon = if (isLiked) MetrolistIcons.Filled.Star else MetrolistIcons.Outlined.Star,
+                            icon = if (isLiked) AppleIcons.StarFilled else AppleIcons.Star,
                             label = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
                             onClick = onLike,
                             selected = isLiked,

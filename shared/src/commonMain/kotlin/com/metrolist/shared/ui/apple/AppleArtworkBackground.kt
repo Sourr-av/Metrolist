@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -13,13 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.CrossfadeArtwork
+import com.metrolist.shared.utils.highResolutionArtworkUrl
 
 @Composable
 internal fun AppleArtworkBackground(
@@ -33,31 +33,38 @@ internal fun AppleArtworkBackground(
     artworkModifier: Modifier,
     feedback: @Composable () -> Unit,
 ) {
-    val background = lerp(Color.Black, tint, 0.16f)
-    val scale by animateFloatAsState(if (isPlaying) 1f else 0.94f, label = "modernArtworkScale")
+    // Identical opaque base in both modes, including the controls area and fade endpoint.
+    val background = appleBackgroundColor(tint)
+    val scale by animateFloatAsState(
+        if (isPlaying) 1f else AppleStyleMotion.PausedArtworkScale,
+        animationSpec = AppleStyleMotion.ArtworkSpring,
+        label = "modernArtworkScale",
+    )
+    val cornerRadius by animateFloatAsState(
+        if (isPlaying) 0f else AppleStyleMotion.PausedArtworkCornerRadius.value,
+        animationSpec = AppleStyleMotion.ArtworkSpring,
+        label = "modernArtworkCorner",
+    )
     Box(Modifier.fillMaxSize().background(background).clipToBounds()) {
-        if (lyricsVisible) {
-            BlurredArtworkBackground(
-                url = artwork.albumSquareUrl,
-                modifier = Modifier.fillMaxSize(),
-                blurRadiusPx = with(LocalDensity.current) { 48.dp.toPx() },
-            )
-            Box(Modifier.fillMaxSize().background(background.copy(alpha = 0.72f)))
-        } else {
+        if (!lyricsVisible) {
             Box(
-                Modifier.fillMaxWidth().fillMaxHeight(0.68f).then(artworkModifier),
+                Modifier.fillMaxWidth().fillMaxHeight(0.68f).then(artworkModifier).graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin.Center
+                    shape = RoundedCornerShape(cornerRadius.dp)
+                    clip = true
+                },
             ) {
                 CrossfadeArtwork(
-                    currentUrl = artwork.albumSquareUrl,
-                    nextUrl = nextArtworkUrl,
+                    currentUrl = artwork.albumSquareUrl?.let(::highResolutionArtworkUrl),
+                    nextUrl = nextArtworkUrl?.let(::highResolutionArtworkUrl),
                     progress = artworkCrossfadeProgress,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                    },
+                    modifier = Modifier.fillMaxSize(),
                     animate = active,
+                    requestSizePx = 1200,
                 )
                 Box(
                     Modifier.fillMaxSize().background(
