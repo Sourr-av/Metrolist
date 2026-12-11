@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -105,9 +106,12 @@ internal fun AppleArtistPage(
                                 }, { ready -> if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame") })
                             } } else null)
                     } else {
-                        AppleArtistNoHeroHeader(artist.title, Modifier.fillMaxSize(), Modifier)
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF181818), Color.Black))))
                     }
-                    // SECTION 3: hero title.
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+                    Text(artist.title, style = AppleStyleTypography.largeTitle, color = Color.White,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 24.dp))
                 }
             }
             if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
