@@ -194,42 +194,25 @@ internal object AppleStyleColors {
 
 internal object ApplePlayerMetrics {
     val ColumnInset = 32.dp
-    val ArtworkTopGap = 40.dp // Below the actual status inset; includes the handle and its lower gap.
-    // Fixed distances from the navigation-safe bottom, not from a device-specific screen height.
+    // Fixed dp rhythm, anchored above the actual navigation inset. Extra height stays above the title.
     val UtilityCenter = 66.dp
-    val VolumeCenter = 109.dp
-    val TransportCenter = 210.dp
-    val SeekCenter = 315.dp
-    val TitleCenter = 392.dp
+    val VolumeCenter = 114.dp
+    val TransportCenter = 188.dp
+    val SeekCenter = 260.dp
+    val TitleCenter = 328.dp
     val TransportHeight = 48.dp
     val VolumeHeight = 32.dp
     val ActionsHeight = 40.dp
     val BottomPadding = UtilityCenter - ActionsHeight / 2
     val VolumeToActions = VolumeCenter - UtilityCenter - (VolumeHeight + ActionsHeight) / 2
     val TransportToVolume = TransportCenter - VolumeCenter - (TransportHeight + VolumeHeight) / 2
-    // Existing seek frame is 16dp followed by a 16dp time line: seek centre is 24dp above its bottom.
     val ProgressToTransport = SeekCenter - 24.dp - TransportCenter - TransportHeight / 2
-    // Natural title/artist line boxes are 26+20dp at normal font scale.
     val TitleToProgress = TitleCenter - 13.dp - 20.dp - SeekCenter - 8.dp
 }
 
 internal fun appleBackgroundColor(tint: Color): Color = lerp(tint.copy(alpha = 1f), Color.Black, 0.8f)
 
-/** Boxed uses only a dark muted tonal gradient; neutral input stays equal-RGB at every stop. */
-internal fun appleBoxedBackground(tint: Color): Brush {
-    // Explicit neutral stops avoid even colour-space interpolation rounding differences in RGB.
-    if (tint == AppleStyleColors.NeutralTint) {
-        return Brush.verticalGradient(listOf(Color(0xFF141414), Color(0xFF0D0D0D), Color(0xFF060606)))
-    }
-    val muted = lerp(tint.copy(alpha = 1f), AppleStyleColors.NeutralTint, 0.80f)
-    return Brush.verticalGradient(listOf(
-        lerp(muted, Color.Black, 0.45f),
-        lerp(muted, Color.Black, 0.65f),
-        lerp(muted, Color.Black, 0.82f),
-    ))
-}
-
-/** Paint-only glass, never per-button backdrop capture; shared by boxed/expanded and collections. */
+/** Paint-only glass, never per-button backdrop capture; shared by the split player and collections. */
 internal object AppleStyleGlass {
     val PlayerFill = Color.White.copy(alpha = 0.15f)
     val ArtworkFill = Color.White.copy(alpha = 0.18f)

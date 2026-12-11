@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.DrawScope.Companion.DefaultFilterQuality
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
@@ -141,6 +143,8 @@ private fun LoadingArtwork(
     val painter =
         rememberAsyncImagePainter(
             model = request,
+            // Modern-only sampling hook; preserve Coil's exact default on every legacy request.
+            filterQuality = if (requestSizePx != null) FilterQuality.High else DefaultFilterQuality,
             onState = { state ->
                 when (state) {
                     is AsyncImagePainter.State.Success -> preview = state.painter

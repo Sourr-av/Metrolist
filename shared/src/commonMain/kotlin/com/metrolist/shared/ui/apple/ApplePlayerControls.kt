@@ -138,7 +138,7 @@ internal fun ApplePlayerControls(
                                 isPlaying -> Res.string.pause
                                 else -> Res.string.play
                             }),
-                            onClick = onTogglePlay, size = 48.dp, glyphWidth = 30.dp, glyphHeight = 38.dp, tint = Color.White.copy(alpha = 0.88f),
+                            onClick = onTogglePlay, size = 48.dp, glyphWidth = 30.dp, glyphHeight = 38.dp, tint = Color.White,
                         )
                     }
                 }

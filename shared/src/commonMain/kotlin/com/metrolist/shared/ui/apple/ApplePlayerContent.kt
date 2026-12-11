@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clipToBounds
@@ -76,7 +77,7 @@ fun ApplePlayerContent(
     AppleStyleTheme {
         CompositionLocalProvider(LocalModernPlayerLayoutLog provides layoutLog) {
             Box(modifier.fillMaxSize().then(modernPlayerMeasuredRow("playerViewport"))) {
-                AppleBoxedArtwork(
+                AppleSplitArtworkBackground(
                     artwork = artwork, lyricsVisible = lyricsVisible,
                     nextArtworkUrl = nextArtworkUrl, artworkCrossfadeProgress = artworkCrossfadeProgress,
                     active = active, artworkModifier = artworkModifier, feedback = feedback,
@@ -110,14 +111,16 @@ fun ApplePlayerContent(
                         ) {
                             Column(Modifier.weight(1f).clipToBounds()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = title, style = AppleStyleTypography.playerTitle,
-                                        color = AppleStyleColors.Text, maxLines = 1, softWrap = false,
-                                        modifier = Modifier.weight(1f, fill = false).then(modernPlayerMeasuredRow("title")).basicMarquee(iterations = if (active) Int.MAX_VALUE else 0,
-                                            initialDelayMillis = 3000, velocity = 22.dp)
-                                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                                enabled = onTitleClick != null) { onTitleClick?.invoke() },
-                                    )
+                                    key(artworkRequest.youtubeId, title, active) {
+                                        Text(
+                                            text = title, style = AppleStyleTypography.playerTitle,
+                                            color = AppleStyleColors.Text, maxLines = 1, softWrap = false,
+                                            modifier = Modifier.weight(1f, fill = false).clipToBounds().then(modernPlayerMeasuredRow("title")).basicMarquee(iterations = if (active) Int.MAX_VALUE else 0,
+                                                initialDelayMillis = 3000, velocity = 22.dp)
+                                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                                                    enabled = onTitleClick != null) { onTitleClick?.invoke() },
+                                        )
+                                    }
                                     if (isExplicit) {
                                         Spacer(Modifier.size(4.dp))
                                         ExplicitBadge()

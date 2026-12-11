@@ -32,7 +32,7 @@ internal fun rememberModernPlayerLayoutLog(): ModernPlayerLayoutLog {
         ModernPlayerLayoutLog(density.density, window.height, navBottom)
     }
     LaunchedEffect(log) {
-        Logger.d("ModernLayout", "state=Boxed screenWidthDp=${window.width / density.density} " +
+        Logger.d("ModernLayout", "state=Split screenWidthDp=${window.width / density.density} " +
             "screenHeightDp=${window.height / density.density} density=${density.density} fontScale=${density.fontScale} " +
             "statusBarTopDp=${statusTop / density.density} navigationBarBottomDp=${navBottom / density.density} " +
             "navigationBarLeftDp=${navLeft / density.density} navigationBarRightDp=${navRight / density.density} " +
@@ -40,7 +40,7 @@ internal fun rememberModernPlayerLayoutLog(): ModernPlayerLayoutLog {
         Logger.d("ModernLayout", "bottomOffsetsDp(relativeToNavigationSafeBottom): " +
             "utilityCenter=${ApplePlayerMetrics.UtilityCenter.value} volumeCenter=${ApplePlayerMetrics.VolumeCenter.value} " +
             "transportCenter=${ApplePlayerMetrics.TransportCenter.value} seekCenter=${ApplePlayerMetrics.SeekCenter.value} " +
-            "timeLineBoxCenter=299 titleCenter=${ApplePlayerMetrics.TitleCenter.value} artistCenter=369(at_fontScale_1); " +
+            "timeLineBoxCenter=244 titleCenter=${ApplePlayerMetrics.TitleCenter.value} artistCenter=305(at_fontScale_1); " +
             "bottomPadding=${ApplePlayerMetrics.BottomPadding.value} " +
             "titleToProgress=${ApplePlayerMetrics.TitleToProgress.value} progressToTransport=${ApplePlayerMetrics.ProgressToTransport.value} " +
             "transportToVolume=${ApplePlayerMetrics.TransportToVolume.value} volumeToUtility=${ApplePlayerMetrics.VolumeToActions.value} " +
