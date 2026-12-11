@@ -8,6 +8,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.dp
 import io.github.fletchmckee.liquid.LiquidScope
 import io.github.fletchmckee.liquid.LiquidState
@@ -17,7 +24,9 @@ import io.github.fletchmckee.liquid.rememberLiquidState
 
 /** Wrapper keeps the third-party state out of Android host signatures. */
 @Stable
-class AppleGlassBackdrop internal constructor(internal val state: LiquidState)
+class AppleGlassBackdrop internal constructor(internal val state: LiquidState) {
+    internal val sourceBounds = mutableStateMapOf<Any, Rect>()
+}
 val LocalAppleGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
 // Search always uses its own state, even while an outgoing Search page is retained inside
 // the main navigation scene. Liquid cannot sample an ancestor using the same LiquidState.
@@ -30,7 +39,35 @@ fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
 }
 
 /** Only scene nodes are sources. Glass controls are sibling effect nodes, never descendants. */
-fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier = liquefiable(source.state)
+fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier =
+    then(AppleGlassSourceBoundsElement(source)).liquefiable(source.state)
+
+private data class AppleGlassSourceBoundsElement(val source: AppleGlassBackdrop) : ModifierNodeElement<AppleGlassSourceBoundsNode>() {
+    override fun create() = AppleGlassSourceBoundsNode(source)
+    override fun update(node: AppleGlassSourceBoundsNode) { node.updateSource(source) }
+    override fun InspectorInfo.inspectableProperties() { name = "appleGlassSourceBounds" }
+}
+
+private class AppleGlassSourceBoundsNode(private var source: AppleGlassBackdrop) : Modifier.Node(), GlobalPositionAwareModifierNode {
+    fun updateSource(next: AppleGlassBackdrop) {
+        if (source === next) return
+        source.sourceBounds.remove(this)
+        source = next
+    }
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        source.sourceBounds[this] = coordinates.boundsInWindow()
+    }
+    override fun onDetach() { source.sourceBounds.remove(this) }
+}
+
+internal fun appleGlassSourceOverlaps(sources: List<Rect>, effect: Rect?): Boolean =
+    effect != null && effect.width > 0f && effect.height > 0f &&
+        sources.any { it.width > 0f && it.height > 0f && it.overlaps(effect) }
+
+// Liquid 1.1.1 only normalizes CircleShape/RoundedCornerShape; custom Shape types
+// otherwise get zero shader corner radii even if their visible outline is a capsule.
+internal fun appleLiquidLensShape(shape: Shape): Shape =
+    if (shape === AppleContinuousPillShape) RoundedCornerShape(50) else shape
 
 internal object AppleLiquidGlassStyle {
     // User's Liquid demo preset with a light readability frost.
@@ -40,7 +77,10 @@ internal object AppleLiquidGlassStyle {
     const val Refraction = 0.25f
     const val Curve = 0.25f
     const val Dispersion = 0f
-    const val Edge = 0.10f
+    // Disable the broad shader rim. Draw one controlled hairline instead.
+    const val Edge = 0f
+    val OutlineWidth = 0.5.dp
+    val OutlineColor = Color.White.copy(alpha = 0.16f)
     const val Saturation = 1f
 }
 
@@ -62,7 +102,7 @@ internal fun Modifier.appleButtonGlassSource(): Modifier {
 }
 
 internal fun LiquidScope.appleLiquidMaterial(surfaceShape: Shape) {
-    shape = surfaceShape
+    shape = appleLiquidLensShape(surfaceShape)
     frost = AppleLiquidGlassStyle.Frost
     refraction = AppleLiquidGlassStyle.Refraction
     curve = AppleLiquidGlassStyle.Curve
@@ -77,21 +117,27 @@ internal fun LiquidScope.appleLiquidMaterial(surfaceShape: Shape) {
 /** Liquid renders the sampled shader material behind unmodified foreground text/icons. */
 @Composable
 internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = AppleLiquidGlassStyle.Shape,
+    sceneKey: Any? = null,
     content: @Composable BoxScope.() -> Unit) {
     val source = LocalAppleGlassBackdrop.current
     val surfaceShape = shape
-    Box(modifier.clip(shape)) {
-        if (source != null) {
-            Box(Modifier.matchParentSize().liquid(source.state) {
-                appleLiquidMaterial(surfaceShape)
-            })
+    var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
+    val sourceBounds = source?.sourceBounds?.values?.toList().orEmpty()
+    val canSample = appleGlassSourceOverlaps(sourceBounds, effectBounds)
+    Box(modifier.onGloballyPositioned { effectBounds = it.boundsInWindow() }.clip(shape)) {
+        if (source != null && canSample) {
+            // Liquid can retain its last recorded layer when no source overlaps. Do not
+            // retain that effect node across invalid geometry, viewport or track changes.
+            key(source, sourceBounds, sceneKey) {
+                Box(Modifier.matchParentSize().liquid(source.state) {
+                    appleLiquidMaterial(surfaceShape)
+                })
+            }
         } else {
             Box(Modifier.matchParentSize().background(Color(0xEE181818)))
         }
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = 0.04f), Color.Transparent, Color.Black.copy(alpha = 0.025f)))))
-        Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.025f), Color.White.copy(alpha = 0.09f))), shape))
+        Box(Modifier.matchParentSize().border(AppleLiquidGlassStyle.OutlineWidth,
+            AppleLiquidGlassStyle.OutlineColor, shape))
         content()
     }
 }

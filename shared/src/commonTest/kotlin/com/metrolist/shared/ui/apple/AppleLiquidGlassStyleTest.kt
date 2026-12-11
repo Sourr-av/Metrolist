@@ -1,5 +1,8 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Rect
+import kotlin.test.assertFalse
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -17,12 +20,14 @@ import kotlin.test.assertIs
 
 class AppleLiquidGlassStyleTest {
     @Test
-    fun matchesUserDemoPresetWithLightReadabilityFrost() {
+    fun keepsDemoLensAndLightFrostWithHairlineInsteadOfShaderRim() {
         assertEquals(4.dp, AppleLiquidGlassStyle.Frost)
         assertEquals(30.dp, AppleLiquidGlassStyle.Corner)
         assertEquals(0.25f, AppleLiquidGlassStyle.Refraction)
         assertEquals(0.25f, AppleLiquidGlassStyle.Curve)
-        assertEquals(0.10f, AppleLiquidGlassStyle.Edge)
+        assertEquals(0f, AppleLiquidGlassStyle.Edge)
+        assertEquals(0.5.dp, AppleLiquidGlassStyle.OutlineWidth)
+        assertEquals(0.16f, AppleLiquidGlassStyle.OutlineColor.alpha, 0.001f)
         assertEquals(1f, AppleLiquidGlassStyle.Saturation)
         assertEquals(0f, AppleLiquidGlassStyle.Dispersion)
     }
@@ -40,6 +45,29 @@ class AppleLiquidGlassStyleTest {
         assertEquals(AppleLiquidGlassStyle.Saturation, scope.saturation)
         assertEquals(1f, scope.contrast)
         assertTrue(scope.tint.alpha < 1f)
+    }
+
+    @Test
+    fun customCapsuleGetsSupportedRoundedShaderShape() {
+        val lens = assertIs<RoundedCornerShape>(appleLiquidLensShape(AppleContinuousPillShape))
+        val outline = assertIs<Outline.Rounded>(lens.createOutline(Size(240f, 52f), LayoutDirection.Ltr, Density(1f)))
+        assertEquals(26f, outline.roundRect.topLeftCornerRadius.x)
+        assertEquals(CircleShape, appleLiquidLensShape(CircleShape))
+        val scope = RecordingLiquidScope()
+        scope.appleLiquidMaterial(AppleContinuousPillShape)
+        assertIs<RoundedCornerShape>(scope.shape)
+        assertEquals(0.25f, scope.refraction)
+        assertEquals(0.25f, scope.curve)
+    }
+
+    @Test
+    fun missingOrOffscreenSourceCannotReuseEffect() {
+        val pill = Rect(20f, 600f, 300f, 656f)
+        assertFalse(appleGlassSourceOverlaps(emptyList(), pill))
+        assertFalse(appleGlassSourceOverlaps(listOf(Rect(0f, 0f, 400f, 500f)), pill))
+        assertFalse(appleGlassSourceOverlaps(listOf(Rect.Zero), pill))
+        assertFalse(appleGlassSourceOverlaps(listOf(Rect(0f, 0f, 400f, 800f)), null))
+        assertTrue(appleGlassSourceOverlaps(listOf(Rect(0f, 0f, 400f, 800f)), pill))
     }
 
     @Test

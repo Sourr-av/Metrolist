@@ -12,7 +12,7 @@ import androidx.compose.foundation.border
 import io.github.fletchmckee.liquid.liquid
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -217,7 +217,7 @@ internal fun appleBackgroundColor(tint: Color): Color = lerp(tint.copy(alpha = 1
 internal object AppleStyleGlass {
     val PlayerFill = Color.White.copy(alpha = 0.15f)
     val ArtworkFill = Color.White.copy(alpha = 0.18f)
-    val Border = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.10f)))
+    val Border = SolidColor(AppleLiquidGlassStyle.OutlineColor)
 }
 
 @Composable
@@ -226,7 +226,8 @@ internal fun Modifier.appleGlass(shape: Shape, fill: Color = AppleStyleGlass.Pla
     return if (scene != null) {
         val surfaceShape = shape
         clip(shape).liquid(scene.state) { appleLiquidMaterial(surfaceShape) }
+            .border(AppleLiquidGlassStyle.OutlineWidth, AppleLiquidGlassStyle.OutlineColor, shape)
     } else {
-        clip(shape).background(fill, shape).border(1.dp, AppleStyleGlass.Border, shape)
+        clip(shape).background(fill, shape).border(AppleLiquidGlassStyle.OutlineWidth, AppleStyleGlass.Border, shape)
     }
 }
