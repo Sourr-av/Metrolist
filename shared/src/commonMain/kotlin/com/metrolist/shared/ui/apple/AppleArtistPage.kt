@@ -10,6 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
@@ -84,12 +87,17 @@ internal fun AppleArtistPage(
     LaunchedEffect(collapsed) { onAppBarVisibleChange(collapsed) }
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
         val baseHeroHeight = maxWidth
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+        val density = LocalDensity.current
+        val stretch = rememberArtistHeroStretch(listState, with(density) { baseHeroHeight.toPx() })
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(stretch.connection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
             item(key = "modern_artist_hero") {
-                Box(Modifier.fillMaxWidth().height(baseHeroHeight).clipToBounds()) {
+                Box(Modifier.fillMaxWidth().height(baseHeroHeight + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
                     if (media?.bitmap != null || videoUrl != null) {
-                        AppleArtistPhoto(media?.bitmap, Modifier.fillMaxSize(),
+                        AppleArtistPhoto(media?.bitmap, Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = stretch.zoom; scaleY = stretch.zoom
+                        },
                             videoLayer = if (videoUrl != null) { { videoModifier ->
                                 modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
                                     videoFailed = true
