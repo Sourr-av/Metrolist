@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -21,14 +20,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -42,7 +36,6 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
-import com.metrolist.shared.ui.utils.pixelsToImageBitmap
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.sizedArtworkUrl
 import kotlin.math.ceil
@@ -54,7 +47,7 @@ import kotlinx.coroutines.withContext
 
 private const val MaxSplitBlurRadiusPx = 110f
 private val ArtworkFade = 28.dp
-private val ArtworkTopFade = 32.dp
+private val ArtworkTopFade = 64.dp
 
 /** 90caa0c's full-width presentation, with the requested independent blurred lower extension. */
 @Composable
@@ -73,20 +66,9 @@ internal fun AppleSplitArtworkBackground(
     LaunchedEffect(tint, lyricsVisible) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
             "colourOverlay=${if (lyricsVisible) "lyricsGlass" else "glassDistanceTint"} tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
-            "tintStartDp=$SplitTintStartDp tintEndDp=$SplitTintEndDp tintMaxAlpha=$SplitTintMaxAlpha neutral=$neutral " +
-            "backdropBlurPath=$splitBackdropBlurPath blurProfile=${if (lyricsVisible) "uniform90px" else "progressive8_45_110px"} saturation=${if (neutral) 0f else 1f} " +
+            "tintStartDp=$SplitTintStartDp tintEndDp=$SplitTintEndDp tintMaxAlpha=$SplitTintMaxAlpha neutralGlass=$neutral " +
+            "backdropBlurPath=$splitBackdropBlurPath blurProfile=${if (lyricsVisible) "uniform90px" else "progressive8_45_110px"} reflectionColour=unaltered dither=off " +
             "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
-    }
-    val noise = remember {
-        // Deterministic procedural 32px tile: 3% black/white, no asset or per-frame random work.
-        var state = 73421
-        val pixels = IntArray(32 * 32) {
-            state = state xor (state shl 13)
-            state = state xor (state ushr 17)
-            state = state xor (state shl 5)
-            if (state and 1 == 0) 0x08FFFFFF else 0x08000000
-        }
-        ShaderBrush(ImageShader(pixelsToImageBitmap(pixels, 32, 32), TileMode.Repeated, TileMode.Repeated))
     }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
         val progress = { if (nextArtworkUrl == null) 0f else artworkCrossfadeProgress().coerceIn(0f, 1f) }
@@ -107,10 +89,10 @@ internal fun AppleSplitArtworkBackground(
             val mask = if (lyricsVisible) Modifier else Modifier.splitBlurDistanceMask(geometry, stage)
             Box(Modifier.fillMaxSize().then(mask)
                 .splitBackdropBlur(if (lyricsVisible) 90f else stage.radiusPx)) {
-                SplitBackdropImage(currentLevels?.get(index), neutral, geometry,
+                SplitBackdropImage(currentLevels?.get(index), geometry,
                     Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
                 if (nextArtworkUrl != null) {
-                    SplitBackdropImage(nextLevels?.get(index), neutral, geometry,
+                    SplitBackdropImage(nextLevels?.get(index), geometry,
                         Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
                 }
             }
@@ -134,16 +116,10 @@ internal fun AppleSplitArtworkBackground(
                         .drawWithCache {
                             val top = (ArtworkTopFade.toPx() / size.height).coerceIn(0f, 0.4f)
                             val bottom = (1f - ArtworkFade.toPx() / size.height).coerceIn(0.6f, 1f)
-                            val mask = Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                top * 0.3f to Color.White.copy(alpha = 0.15f),
-                                top * 0.7f to Color.White.copy(alpha = 0.85f),
-                                top to Color.White,
-                                bottom to Color.White,
-                                (bottom + (1f - bottom) * 0.3f) to Color.White.copy(alpha = 0.85f),
-                                (bottom + (1f - bottom) * 0.7f) to Color.White.copy(alpha = 0.15f),
-                                1f to Color.Transparent,
-                            )
+                            // Dense smoothstep stops avoid the old short, three-segment top ramp.
+                            val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(top, bottom).map { (y, alpha) ->
+                                y to Color.White.copy(alpha = alpha)
+                            }.toTypedArray())
                             onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
                         },
                 )
@@ -188,7 +164,6 @@ internal fun AppleSplitArtworkBackground(
                     drawRect(fill)
                     drawRect(dark)
                     drawRect(glassTint)
-                    drawRect(noise)
                 }
             })
     }
@@ -248,10 +223,9 @@ private fun rememberSplitBackdropLevels(url: String?): List<ImageBitmap>? {
 }
 
 @Composable
-private fun SplitBackdropImage(image: ImageBitmap?, neutral: Boolean, geometry: SplitArtworkGeometry, modifier: Modifier) {
-    val desaturate = remember(neutral) {
-        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(if (neutral) 0f else 1f) })
-    }
+private fun SplitBackdropImage(image: ImageBitmap?, geometry: SplitArtworkGeometry, modifier: Modifier) {
+    // Tint classification controls the glass only. A dark/neutral seed must never desaturate
+    // an otherwise coloured source image (including while the asynchronous sampler is pending).
     val density = LocalDensity.current.density
     Box(modifier.drawWithCache {
         val tileSize = geometry.size * density
@@ -271,7 +245,7 @@ private fun SplitBackdropImage(image: ImageBitmap?, neutral: Boolean, geometry: 
                         drawImage(image, srcOffset = sourceOffset, srcSize = IntSize(sourceSide, sourceSide),
                             dstOffset = IntOffset(tileLeft.roundToInt(), y.roundToInt()),
                             dstSize = IntSize(tileSize.roundToInt().coerceAtLeast(1), tileSize.roundToInt().coerceAtLeast(1)),
-                            colorFilter = desaturate, filterQuality = FilterQuality.High)
+                            filterQuality = FilterQuality.High)
                     }
                 }
             }
