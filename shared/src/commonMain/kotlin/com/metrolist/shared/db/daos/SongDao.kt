@@ -501,6 +501,11 @@ interface SongDao {
             AlbumSortType.PLAY_TIME -> albumsByPlayTimeAsc()
         }.map { it.reversed(descending) }
 
+    /** All stored album metadata, including albums downloaded without bookmarking. */
+    @Transaction
+    @Query("SELECT * FROM album ORDER BY lastUpdateTime DESC")
+    fun storedAlbums(): Flow<List<Album>>
+
     @Transaction
     @Query("SELECT * FROM album WHERE id = :id")
     fun album(id: String): Flow<Album?>

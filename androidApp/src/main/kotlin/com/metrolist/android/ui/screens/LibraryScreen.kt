@@ -187,6 +187,18 @@ fun LibraryScreen(
     scrollToTopEvents: Flow<Long> = emptyFlow(),
     viewModel: LibraryViewModel = koinViewModel(),
 ) {
+    val rootActive = LocalRootContentActive.current
+    val modernOfflineLibrary = Settings.shared.modernLayout && !LocalIsTv.current &&
+        !com.metrolist.shared.ui.navigation.LocalUseDesktopUi.current &&
+        LocalConfiguration.current.screenWidthDp < 600 &&
+        LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+    var showOfflineAlbums by rememberSaveable { mutableStateOf(true) }
+    BackHandler(enabled = rootActive && modernOfflineLibrary && !showOfflineAlbums) { showOfflineAlbums = true }
+    if (modernOfflineLibrary && showOfflineAlbums) {
+        DownloadedAlbumLibrary(onNavigateToAlbum, LocalMiniPlayerBottomInset.current, scrollToTopEvents,
+            onShowLibrary = { showOfflineAlbums = false })
+        return
+    }
     val shareAlbumText = stringResource(Res.string.share_album)
     val shareArtistText = stringResource(Res.string.share_artist)
     val sharePlaylistText = stringResource(Res.string.share_playlist)
@@ -198,7 +210,6 @@ fun LibraryScreen(
     val isGuestPlaybackLocked by AndroidListenTogetherManager.isGuestPlaybackLockedFlow.collectAsStateWithLifecycle()
     val currentSong by playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val isPlaying by playerConnection?.isPlaying?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
-    val rootActive = LocalRootContentActive.current
     val currentRootActive by rememberUpdatedState(rootActive)
     val navigationScope = key(rootActive) { rememberCoroutineScope() }
     val context = LocalContext.current

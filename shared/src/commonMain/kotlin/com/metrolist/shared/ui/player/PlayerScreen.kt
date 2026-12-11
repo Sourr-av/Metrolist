@@ -920,6 +920,10 @@ fun PlayerScreen(
                 )
 
             fun openQueueSheet() {
+                if (useModernPlayer && !useLandscapeLayout) {
+                    viewModel.setQueueVisible(!uiState.isQueueVisible)
+                    return
+                }
                 if (!useLandscapeLayout && uiState.isLyricsExpanded) {
                     viewModel.setLyricsVisible(false)
                 }
@@ -1269,6 +1273,20 @@ fun PlayerScreen(
                         // Presentation-only hook: legacy and video layouts remain below.
                         if (useModernPlayer) {
                             ApplePlayerAdapter(
+                                queueVisible = !useLandscapeLayout && uiState.isQueueVisible,
+                                queueContent = {
+                                    CompositionLocalProvider(LocalAppleQueueInline provides true) {
+                                        com.metrolist.shared.ui.apple.AppleArtistNeutralTheme {
+                                            QueueScreen(session = queueSession, viewModel = viewModel,
+                                                onClose = { viewModel.setQueueVisible(false) },
+                                                onShowSleepTimer = { showSleepTimerDialog = true },
+                                                onNavigateToAlbum = { viewModel.setQueueVisible(false); onNavigateToAlbum(it) },
+                                                onNavigateToArtist = { viewModel.setQueueVisible(false); onNavigateToArtist(it) },
+                                                onNavigateToListenTogether = onNavigateToListenTogether,
+                                                modifier = Modifier.fillMaxSize(), backHandlerEnabled = isPlayerBackHandlerEnabled)
+                                        }
+                                    }
+                                },
                                 viewModel = viewModel,
                                 song = currentSong,
                                 uiState = uiState,
@@ -2367,7 +2385,7 @@ fun PlayerScreen(
                         }
                     }
 
-                    if (!useLandscapeLayout) {
+                    if (!useLandscapeLayout && !useModernPlayer) {
                         playerControlsTransition.AnimatedVisibility(
                             visible = { (_, minimalUi) -> !minimalUi },
                             enter =

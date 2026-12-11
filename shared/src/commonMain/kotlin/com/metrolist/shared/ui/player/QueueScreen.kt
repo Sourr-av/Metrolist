@@ -394,6 +394,7 @@ fun QueueScreen(
     isDesktopPanel: Boolean = false,
     headerActions: @Composable RowScope.() -> Unit = {},
 ) {
+    val modernInline = LocalAppleQueueInline.current
     val lazyListState = session?.listState ?: rememberLazyListState()
     val hapticManager = rememberMetrolistHaptics()
     val hasSelection = state.selectedEntryKeys.isNotEmpty()
@@ -458,7 +459,7 @@ fun QueueScreen(
             emptyList()
         }
     var hasScrolledToCurrent by remember { mutableStateOf(false) }
-    val queueHeadingCount = if (!isDesktopPanel && state.tracks.isNotEmpty()) 1 else 0
+    val queueHeadingCount = if (!modernInline && !isDesktopPanel && state.tracks.isNotEmpty()) 1 else 0
     var tvScrollTarget by remember { mutableStateOf<TvReorderScrollTarget?>(null) }
     val trackKeys = remember(state.tracks) { state.tracks.map(QueueTrack::uniqueKey) }
     LaunchedEffect(tvScrollTarget, trackKeys, queueHeadingCount) {
@@ -534,46 +535,50 @@ fun QueueScreen(
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
 
-                PlaylistHeader(
-                    playlist = state.playlist,
-                    shape =
-                        if (isDesktopPanel) {
-                            RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
-                        } else {
-                            queueItemShape
+                if (modernInline && !hasSelection) {
+                    AppleQueueHeader(state, onEvent)
+                } else {
+                    PlaylistHeader(
+                        playlist = state.playlist,
+                        shape =
+                            if (isDesktopPanel) {
+                                RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
+                            } else {
+                                queueItemShape
+                            },
+                        isQueueLoading = state.isQueueLoading,
+                        selectedCount = state.selectedEntryKeys.size,
+                        allSelected =
+                            state.tracks.map { it.entryKey }.filter { it >= 0 }.let { keys ->
+                                keys.isNotEmpty() && state.selectedEntryKeys.containsAll(keys)
+                            },
+                        onClearSelection = {
+                            tvSelecting = false
+                            onEvent(QueueEvent.ClearSelection)
                         },
-                    isQueueLoading = state.isQueueLoading,
-                    selectedCount = state.selectedEntryKeys.size,
-                    allSelected =
-                        state.tracks.map { it.entryKey }.filter { it >= 0 }.let { keys ->
-                            keys.isNotEmpty() && state.selectedEntryKeys.containsAll(keys)
+                        onSelectAll = { onEvent(QueueEvent.SelectAll) },
+                        isUnlocked = isUnlocked,
+                        onUnlockedChange = { unlocked ->
+                            if (!unlocked) onEvent(QueueEvent.ClearSelection)
+                            Settings.shared.isQueueLocked = !unlocked
                         },
-                    onClearSelection = {
-                        tvSelecting = false
-                        onEvent(QueueEvent.ClearSelection)
-                    },
-                    onSelectAll = { onEvent(QueueEvent.SelectAll) },
-                    isUnlocked = isUnlocked,
-                    onUnlockedChange = { unlocked ->
-                        if (!unlocked) onEvent(QueueEvent.ClearSelection)
-                        Settings.shared.isQueueLocked = !unlocked
-                    },
-                    actions = {
-                        headerActions()
-                        if (isTv) {
-                            IconButton(
-                                onClick = {
-                                    tvMenuEntryKey = null
-                                    tvMenuOpen = true
-                                },
-                                modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(MetrolistIcons.Rounded.MoreVert, stringResource(Res.string.more_options))
+                        actions = {
+                            headerActions()
+                            if (isTv) {
+                                IconButton(
+                                    onClick = {
+                                        tvMenuEntryKey = null
+                                        tvMenuOpen = true
+                                    },
+                                    modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
+                                    Icon(MetrolistIcons.Rounded.MoreVert, stringResource(Res.string.more_options))
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
 
                 if (isTv && (tvMovement.enabled || tvSelecting)) {
                     Text(
@@ -583,7 +588,7 @@ fun QueueScreen(
                     )
                 }
 
-                if (state.chips.isNotEmpty()) {
+                if (!modernInline && state.chips.isNotEmpty()) {
                     ChipShelf(
                         options = state.chips,
                         selectedOption = state.chips.firstOrNull(RadioQueueChip::isSelected),
@@ -646,7 +651,7 @@ fun QueueScreen(
                     val listModifier =
                         baseListModifier.queueVerticalBlur(
                             blurHeight = 95.dp + navigationBarBottomPadding,
-                            enabled = !isTv && !hasSelection,
+                            enabled = !modernInline && !isTv && !hasSelection,
                         )
 
                     DragScrollableColumn(
@@ -669,7 +674,7 @@ fun QueueScreen(
                         verticalArrangement = Arrangement.spacedBy(queueItemGap),
                         contentPadding =
                             PaddingValues(
-                                bottom = if (isTv) 8.dp else 90.dp + navigationBarBottomPadding,
+                                bottom = if (modernInline && !hasSelection) 12.dp else if (isTv) 8.dp else 90.dp + navigationBarBottomPadding,
                             ),
                     ) {
                         if (queueHeadingCount > 0) {
@@ -801,7 +806,7 @@ fun QueueScreen(
                                                     } else {
                                                         tvMovement
                                                     }
-                                            } else if (if (isTv) tvSelecting else isUnlocked) {
+                                            } else if (if (isTv) tvSelecting else if (modernInline) hasSelection else isUnlocked) {
                                                 onEvent(
                                                     if (isSelected) {
                                                         QueueEvent.DeselectTrack(track.entryKey)
@@ -907,7 +912,7 @@ fun QueueScreen(
             )
         }
 
-        if (!isTv && (hasSelection || canControlPlayback)) {
+        if (!isTv && (hasSelection || (!modernInline && canControlPlayback))) {
             QueueBottomToolbar(
                 isShuffleOn = state.isShuffleOn,
                 repeatMode = state.repeatMode,
@@ -1336,6 +1341,11 @@ private fun TrackItem(
     onMoveToTop: (() -> Unit)? = null,
     onMoveToBottom: (() -> Unit)? = null,
 ) {
+    if (LocalAppleQueueInline.current) {
+        AppleQueueTrackRow(track, isActive, isPlaying, isSelected, isReorderable,
+            onEvent, onClick, modifier, dragHandleModifier)
+        return
+    }
     val hapticManager = rememberMetrolistHaptics()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -1659,6 +1669,7 @@ fun QueueScreen(
     backHandlerEnabled: Boolean = true,
     handleDismissalBack: Boolean = true,
 ) {
+    val modernInline = LocalAppleQueueInline.current
     val uiState by viewModel.uiState.collectAsState()
     var selectedEntryKeys by session::selectedEntryKeys
     var reorderableTracks by session::reorderableTracks
@@ -1945,6 +1956,7 @@ fun QueueScreen(
         backHandlerEnabled = backHandlerEnabled,
         handleDismissalBack = handleDismissalBack,
         reorderEnabled = !awaitingReorder,
+        session = session.takeIf { modernInline },
         snackbarHostState = snackbarHostState,
     )
 

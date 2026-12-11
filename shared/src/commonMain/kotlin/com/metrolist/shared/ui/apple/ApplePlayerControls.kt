@@ -107,6 +107,7 @@ internal fun ApplePlayerControls(
     onLyricsMenu: () -> Unit,
     onOutput: () -> Unit,
     onQueue: () -> Unit,
+    queueVisible: Boolean = false,
 ) {
     val volumeLabel = stringResource(Res.string.volume)
     Column {
@@ -191,7 +192,8 @@ internal fun ApplePlayerControls(
                 AppleIconButton(AppleIcons.Output, stringResource(Res.string.output_device), onOutput,
                     selected = isCasting, size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
                 AppleIconButton(AppleIcons.Queue, stringResource(Res.string.queue), onQueue,
-                    size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
+                    selected = queueVisible, size = 40.dp, glyphSize = 22.dp,
+                    tint = Color.White.copy(alpha = if (queueVisible) 1f else 0.6f))
             }
         }
     }

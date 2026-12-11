@@ -117,7 +117,7 @@ fun BrowseContent(
     isSongLiked: ((String) -> Boolean)? = null,
     onLikeSong: ((SongItem) -> Unit)? = null,
 ) {
-    if (artistStyle && com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()) {
+    if (com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()) {
         com.metrolist.shared.ui.apple.AppleStyleTheme {
             com.metrolist.shared.ui.apple.AppleArtistNeutralTheme {
                 com.metrolist.shared.ui.apple.AppleArtistBrowsePage(
@@ -128,7 +128,7 @@ fun BrowseContent(
                     contentPadding = contentPadding, currentSongId = currentSongId.value, isPlaying = isPlaying.value,
                     isItemEnabled = isItemEnabled, songContainer = songContainer,
                     onPlayAll = onPlayAll, onShuffleAll = onShuffleAll, isSongLiked = isSongLiked, onLikeSong = onLikeSong,
-                    modifier = modifier,
+                    modifier = modifier, headerContent = headerContent,
                 )
             }
         }

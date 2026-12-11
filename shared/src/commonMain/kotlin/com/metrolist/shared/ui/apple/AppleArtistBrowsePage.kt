@@ -42,6 +42,7 @@ internal fun AppleArtistBrowsePage(
     onPlayAll: (() -> Unit)?, onShuffleAll: (() -> Unit)?,
     isSongLiked: ((String) -> Boolean)?, onLikeSong: ((SongItem) -> Unit)?,
     modifier: Modifier = Modifier,
+    headerContent: (@Composable () -> Unit)? = null,
 ) {
     AppleButtonGlassScope {
         Box(modifier.fillMaxSize()) {
@@ -61,7 +62,7 @@ internal fun AppleArtistBrowsePage(
                     }
                     if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
                         AppleArtistBrowseActions(onPlayAll, onShuffleAll)
-                    }
+                    } else if (headerContent != null) item(key = "browse_custom_header") { headerContent() }
                     if (isLoading && page.sections.all { it.items.isEmpty() }) item(key = "artist_browse_loading") {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             ContainedLoadingIndicator()

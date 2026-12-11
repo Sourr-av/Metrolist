@@ -48,6 +48,8 @@ internal fun ApplePlayerAdapter(
     onTogglePlay: () -> Unit,
     feedback: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    queueVisible: Boolean = false,
+    queueContent: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberMetrolistHaptics()
     fun press(action: () -> Unit) {
@@ -62,6 +64,8 @@ internal fun ApplePlayerAdapter(
                 artistName = song?.artists?.joinToString { it.displayName },
                 albumTitle = song?.album,
             ),
+        queueVisible = queueVisible,
+        queueContent = queueContent,
         title = song?.title ?: stringResource(Res.string.unknown),
         isExplicit = song?.isExplicit == true,
         artist = {

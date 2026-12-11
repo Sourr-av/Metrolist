@@ -161,6 +161,8 @@ fun HomeSectionScreen(
         onAlbumClick = onNavigateToAlbum,
         onAlbumPlay = { playerConnection?.playAlbum(it.id, it.title) },
         isItemEnabled = isItemEnabled,
+        onPlayAll = if (showSongActions) ({ playerConnection?.playQueue(songs, queueTitle = title, startVideo = false); Unit }) else null,
+        onShuffleAll = if (showSongActions) ({ playerConnection?.shuffleQueue(songs, queueTitle = title); Unit }) else null,
         headerContent =
             if (showSongActions) {
                 {

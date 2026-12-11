@@ -71,6 +71,8 @@ fun ApplePlayerContent(
     feedback: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     isExplicit: Boolean = false,
+    queueVisible: Boolean = false,
+    queueContent: (@Composable () -> Unit)? = null,
 ) {
     val artwork = LocalArtworkProvider.current.artwork(artworkRequest)
     val layoutLog = rememberModernPlayerLayoutLog()
@@ -79,7 +81,7 @@ fun ApplePlayerContent(
             CompositionLocalProvider(LocalModernPlayerLayoutLog provides layoutLog) {
                 Box(modifier.fillMaxSize().then(modernPlayerMeasuredRow("playerViewport"))) {
                     AppleSplitArtworkBackground(
-                        artwork = artwork, lyricsVisible = lyricsVisible,
+                        artwork = artwork, lyricsVisible = lyricsVisible || queueVisible,
                         nextArtworkUrl = nextArtworkUrl, artworkCrossfadeProgress = artworkCrossfadeProgress,
                         active = active, artworkModifier = artworkModifier, feedback = feedback,
                     )
@@ -93,13 +95,15 @@ fun ApplePlayerContent(
                     }
                     Column(
                         Modifier.align(Alignment.BottomCenter)
-                            .then(if (lyricsVisible) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                            .then(if (lyricsVisible || queueVisible) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                             .navigationBarsPadding().padding(horizontal = ApplePlayerMetrics.ColumnInset)
                             .padding(bottom = ApplePlayerMetrics.BottomPadding)
                             .then(modernPlayerMeasuredRow("bottomBlock")),
                         verticalArrangement = Arrangement.Bottom,
                     ) {
-                        if (lyricsVisible) {
+                        if (queueVisible && queueContent != null) {
+                            Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(top = 40.dp)) { queueContent() }
+                        } else if (lyricsVisible) {
                             AppleLyricsContent(
                                 artworkUrl = artwork.albumSquareUrl, title = title, artist = artist, onMore = onMore,
                                 modifier = Modifier.weight(1f).statusBarsPadding().padding(top = 40.dp), lyrics = lyrics,
@@ -147,6 +151,7 @@ fun ApplePlayerContent(
                         ApplePlayerControls(
                             isPlaying = isPlaying, isLoading = isLoading, canControlPlayback = canControlPlayback,
                             volume = volume, lyricsVisible = lyricsVisible, isCasting = isCasting,
+                            queueVisible = queueVisible,
                             playPauseModifier = playPauseModifier, onPrevious = onPrevious, onTogglePlay = onTogglePlay,
                             onNext = onNext, onVolumeChange = onVolumeChange, onToggleLyrics = onToggleLyrics,
                             onLyricsMenu = onLyricsMenu, onOutput = onOutput, onQueue = onQueue,
