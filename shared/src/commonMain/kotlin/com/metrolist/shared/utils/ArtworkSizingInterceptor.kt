@@ -40,10 +40,9 @@ class ArtworkSizingInterceptor(
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val request = chain.request
         val url = request.data as? String ?: return chain.proceed()
-        // PHASE 3A diagnostic only. Like modern-full, preserve the explicit URL/size/key,
-        // but never report a smaller cache/video fallback as a measured artist hero.
-        // Normal Coil caching of this exact URL is allowed; this is not a forced download.
-        if (request.memoryCacheKey?.startsWith("modern-artist:") == true) {
+        // Modern Apple artist stills preserve the resolver's largest advertised URL/size.
+        // Exact-URL caching is allowed, but never list/mini/video fallback or rebucketing.
+        if (request.memoryCacheKey?.startsWith("modern-artist-apple:") == true) {
             return if (isNetworkConnected()) chain.proceed() else chain.withRequest(
                 request.newBuilder().networkCachePolicy(CachePolicy.DISABLED).build(),
             ).proceed()

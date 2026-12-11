@@ -3,11 +3,13 @@
 package com.metrolist.shared.ui.screens
 
 import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
-import com.metrolist.shared.ui.apple.ArtistHeroStatus
+import com.metrolist.shared.api.artwork.ArtistArtworkResult
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.apple.AppleArtistPhoto
+import com.metrolist.shared.ui.apple.rememberAppleArtistPhoto
 import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.ui.apple.AppleStyleGlass
 import com.metrolist.shared.ui.apple.appleGlass
-import com.metrolist.shared.ui.apple.AppleArtistHeroDiagnostic
 import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
@@ -254,6 +256,7 @@ fun ArtistScreen(
     aboutImageUrl: String? = artist?.banner ?: artist?.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
+    modernArtistPhotoLoader: suspend (String) -> ArtistArtworkResult? = { null },
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -308,6 +311,7 @@ fun ArtistScreen(
                 aboutImageUrl = aboutImageUrl,
                 onAboutClick = onAboutClick,
                 headerVideoLayer = headerVideoLayer,
+                modernArtistPhotoLoader = modernArtistPhotoLoader,
                 onAppBarVisibleChange = onAppBarVisibleChange,
             )
         }
@@ -442,6 +446,7 @@ private fun ArtistScreenContent(
     aboutImageUrl: String? = artist.banner ?: artist.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
+    modernArtistPhotoLoader: suspend (String) -> ArtistArtworkResult? = { null },
     onAppBarVisibleChange: (Boolean) -> Unit = {},
 ) {
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
@@ -473,13 +478,16 @@ private fun ArtistScreenContent(
         val titleBottom = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val surface = MaterialTheme.colorScheme.surface
         val headerTop = contentPadding.calculateTopPadding()
-        // PHASE 3A-1 only: classify YouTube artwork before exposing the photo.
+        // Apple-only modern source. No YouTube fallback or pixel classification.
         val modernArtist = modernCollectionLayoutEnabled()
-        val heroUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail
-        val heroStatus = if (modernArtist && !isPlaceholder) key(artist.id, artist.title, heroUrl) {
-            AppleArtistHeroDiagnostic(artistId = artist.id, artistName = artist.title, originalUrl = heroUrl)
-        } else ArtistHeroStatus.Loading
-        val noHero = modernArtist && heroStatus != ArtistHeroStatus.Photo
+        val applePhoto = if (modernArtist && !isPlaceholder) key(
+            artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
+            Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage,
+        ) {
+            rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
+                modernArtistPhotoLoader)
+        } else null
+        val noHero = modernArtist && applePhoto == null
         // The picture stays put while the list scrolls; the page content slides up over it.
         if (noHero) {
             AppleArtistNoHeroHeader(
@@ -487,6 +495,8 @@ private fun ArtistScreenContent(
                 modifier = Modifier.padding(top = headerTop).fillMaxWidth().height(headerImageHeight),
                 titleModifier = Modifier.onGloballyPositioned { titleBottom.floatValue = it.boundsInWindow().bottom },
             )
+        } else if (modernArtist && applePhoto != null) {
+            AppleArtistPhoto(applePhoto, Modifier.padding(top = headerTop).fillMaxWidth().height(headerImageHeight).clipToBounds())
         } else ArtistHeaderImage(
             imageUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail,
             square = squareHeader,

@@ -359,6 +359,27 @@ class AnimatedArtworkService internal constructor(
         }
     }
 
+    /** Modern still-photo lookup only; never consumes legacy cache entries lacking Apple identity. */
+    suspend fun fetchModernArtistPhoto(artist: String): ArtistArtworkResult? {
+        if (!Settings.shared.enableAppleMusicArtistImages || artist.isBlank()) return null
+        val country = Settings.shared.lastResolvedContentCountry.lowercase().takeIf(String::isNotBlank) ?: return null
+        val language = Settings.shared.lastResolvedContentLanguage.lowercase()
+        return try {
+            val id = resolveArtistId(artist, preserveFullName = true, country = country,
+                propagateFailures = true, modernNameMatch = true) ?: return null
+            val token = getDevToken(country) ?: return null
+            fetchArtistAssets(id, token, country, language, includeImage = true, includeVideo = false,
+                videoResolution = Settings.shared.appleMusicArtistVideoResolution, retainIdentity = true)
+        } catch (_: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun fetchArtistArtwork(artist: String): ArtistArtworkFetchResult {
         val includeImage = Settings.shared.enableAppleMusicArtistImages
         val includeVideo = Settings.shared.enableAppleMusicArtistVideos && Settings.shared.isAnimatedArtworkAllowedOnNetwork()
@@ -847,6 +868,7 @@ class AnimatedArtworkService internal constructor(
         preserveFullName: Boolean = false,
         country: String = Settings.shared.lastResolvedContentCountry,
         propagateFailures: Boolean = false,
+        modernNameMatch: Boolean = false,
     ): Long? {
         try {
             val response =
@@ -867,12 +889,14 @@ class AnimatedArtworkService internal constructor(
                 return null
             }
             val parsed = json.decodeFromString<AniTunesArtistSearchResponse>(body)
-            val targetName = if (preserveFullName) normalizeArtistProfileName(artistName) else artistName
+            val targetName = if (modernNameMatch) modernAppleArtistName(artistName)
+                else if (preserveFullName) normalizeArtistProfileName(artistName) else artistName
             val matches =
                 parsed.results
                     .filter { result ->
                         val resultName =
-                            if (preserveFullName) normalizeArtistProfileName(result.artistName) else normalizeArtist(result.artistName)
+                            if (modernNameMatch) modernAppleArtistName(result.artistName)
+                            else if (preserveFullName) normalizeArtistProfileName(result.artistName) else normalizeArtist(result.artistName)
                         resultName == targetName && result.artistId > 0L
                     }.distinctBy { it.artistId }
             if (matches.size > 1) {
@@ -1081,6 +1105,7 @@ class AnimatedArtworkService internal constructor(
         includeImage: Boolean,
         includeVideo: Boolean,
         videoResolution: AnimatedCoverResolution,
+        retainIdentity: Boolean = false,
     ): ArtistArtworkResult? {
         val response =
             withTimeout(15_000.milliseconds) {
@@ -1131,7 +1156,13 @@ class AnimatedArtworkService internal constructor(
                 }
         val masterUrl = (videoAsset?.get("video") as? JsonPrimitive)?.content
         val videoUrl = masterUrl?.let { resolveBestVariant(it, videoResolution) }
-        return if (imageUrl != null || videoUrl != null) ArtistArtworkResult(imageUrl, videoUrl) else null
+        return if (imageUrl != null || videoUrl != null || retainIdentity) ArtistArtworkResult(
+            imageUrl, videoUrl,
+            appleArtistId = artistId,
+            appleArtistName = (attributes["name"] as? JsonPrimitive)?.content,
+            imageWidth = (artwork?.get("width") as? JsonPrimitive)?.content?.toIntOrNull(),
+            imageHeight = (artwork?.get("height") as? JsonPrimitive)?.content?.toIntOrNull(),
+        ) else null
     }
 
     private fun resolveArtistImageUrl(artwork: JsonObject): String? {
@@ -1456,6 +1487,10 @@ private class MotionVideos(
 data class ArtistArtworkResult(
     val imageUrl: String?,
     val videoUrl: String?,
+    val appleArtistId: Long? = null,
+    val appleArtistName: String? = null,
+    val imageWidth: Int? = null,
+    val imageHeight: Int? = null,
 )
 
 sealed interface ArtistArtworkFetchResult {

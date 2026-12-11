@@ -184,9 +184,10 @@ fun ArtistScreenHost(
     ArtistScreen(
         listState = listState,
         onItemsVisible = viewModel.shared::loadItemMetadata,
-        // PHASE 3A-1: modern artist heroes use YouTube only, never Apple replacements.
+        // Modern header resolves its own verified Apple still photo; retain original artist metadata.
         artist = if (modernArtistHeader) info else displayArtist,
         artistId = artistId,
+        modernArtistPhotoLoader = viewModel.shared::loadModernArtistPhoto,
         currentSongId = currentSong?.id,
         isPlaying = isPlaying,
         sections = sections,
