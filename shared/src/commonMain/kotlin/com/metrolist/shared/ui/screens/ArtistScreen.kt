@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.apple.AppleArtistHeroDiagnostic
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -466,6 +468,14 @@ private fun ArtistScreenContent(
         val titleBottom = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val surface = MaterialTheme.colorScheme.surface
         val headerTop = contentPadding.calculateTopPadding()
+        // PHASE 3A measurement gate only: no modern layout or displayed-image changes.
+        if (modernCollectionLayoutEnabled() && !isPlaceholder) {
+            AppleArtistHeroDiagnostic(
+                artistId = artist.id,
+                artistName = artist.title,
+                originalUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail,
+            )
+        }
         // The picture stays put while the list scrolls; the page content slides up over it.
         ArtistHeaderImage(
             imageUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail,
