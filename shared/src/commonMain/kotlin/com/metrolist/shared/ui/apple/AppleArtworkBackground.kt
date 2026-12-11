@@ -72,7 +72,7 @@ internal fun AppleSplitArtworkBackground(
     val distanceTint = splitBackdropTintColor(tint)
     LaunchedEffect(tint) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
-            "colourOverlay=distanceTint tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
+            "colourOverlay=glassDistanceTint tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
             "tintStartDp=$SplitTintStartDp tintEndDp=$SplitTintEndDp tintMaxAlpha=$SplitTintMaxAlpha neutral=$neutral " +
             "backdropBlurPath=$splitBackdropBlurPath radiiPx=8,45,110 progressiveDistanceDp=0..260 saturation=${if (neutral) 0f else 1f} " +
             "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
@@ -112,31 +112,8 @@ internal fun AppleSplitArtworkBackground(
                 }
             }
         }
-        // Keep the join's natural colours; progressively quiet the reflected shapes farther away.
-        // Neutral artwork shares the same mild base dimming: its darkening must also build
-        // with distance, not crush the blurred whites immediately at the sharp image's edge.
-        val dim = listOf(0.06f, 0.10f, 0.24f)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(dim.map { Color.Black.copy(alpha = it) }))
-            .drawWithCache {
-                val heightDp = (size.height / this.density).coerceAtLeast(1f)
-                val positions = buildList {
-                    add(0f)
-                    add(heightDp)
-                    for (i in 0..16) {
-                        val distance = SplitTintStartDp + (SplitTintEndDp - SplitTintStartDp) * i / 16f
-                        add((geometry.top - distance).coerceIn(0f, heightDp))
-                        add((geometry.bottom + distance).coerceIn(0f, heightDp))
-                    }
-                }.distinct().sorted()
-                val tintBrush = Brush.verticalGradient(*positions.map { y ->
-                    val distance = maxOf(geometry.top - y, y - geometry.bottom, 0f)
-                    (y / heightDp) to distanceTint.copy(alpha = splitBackdropTintAlpha(distance))
-                }.toTypedArray())
-                onDrawBehind {
-                    drawRect(tintBrush)
-                    drawRect(noise)
-                }
-            })
+        // The image layers above remain untinted. All readability/tint paint belongs to the
+        // lower glass surface below, not a full-screen wash behind the sharp artwork.
 
         if (!lyricsVisible) {
             // Move the square down, rather than stretching/cropping it to the marked lower edge.
@@ -178,9 +155,32 @@ internal fun AppleSplitArtworkBackground(
                 val blendEnd = ArtworkFade.toPx().coerceAtMost(size.height).coerceAtLeast(1f)
                 val fill = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.04f)), endY = blendEnd)
                 val dark = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f)), endY = blendEnd)
+                val heightDp = (size.height / this.density).coerceAtLeast(1f)
+                val fadeFraction = (blendEnd / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val glassDim = Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    fadeFraction to Color.Black.copy(alpha = 0.10f),
+                    1f to Color.Black.copy(alpha = 0.24f),
+                )
+                val positions = buildList {
+                    add(0f)
+                    add(heightDp)
+                    for (i in 0..16) {
+                        val distance = SplitTintStartDp + (SplitTintEndDp - SplitTintStartDp) * i / 16f
+                        add((geometry.bottom + distance - panelTop.value).coerceIn(0f, heightDp))
+                    }
+                }.distinct().sorted()
+                val glassTint = Brush.verticalGradient(*positions.map { y ->
+                    // y is panel-local; tint distance is measured below the artwork's lower edge.
+                    val distance = (panelTop.value + y - geometry.bottom).coerceAtLeast(0f)
+                    (y / heightDp) to distanceTint.copy(alpha = splitBackdropTintAlpha(distance))
+                }.toTypedArray())
                 onDrawBehind {
+                    drawRect(glassDim)
                     drawRect(fill)
                     drawRect(dark)
+                    drawRect(glassTint)
+                    drawRect(noise)
                 }
             })
     }
