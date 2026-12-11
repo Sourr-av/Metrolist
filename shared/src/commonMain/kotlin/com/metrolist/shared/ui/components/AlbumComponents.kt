@@ -69,6 +69,7 @@ fun AlbumHeader(
             metadata = listOfNotNull(songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) }, album.year)
                 .filter(String::isNotBlank).joinToString(" · "),
             artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it) },
+            albumArtworkFraming = true,
             modifier = modifier,
             titleModifier = titleModifier,
             actions = actions,

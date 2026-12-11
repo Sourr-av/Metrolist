@@ -38,7 +38,11 @@ import com.metrolist.shared.model.albumTotalDuration
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Artwork remains square, edge-to-edge, behind status/navigation chrome. */
+// Modern album-only framing; playlist defaults and artwork request sizing remain unchanged.
+private val AlbumArtworkTopInset = 16.dp
+private val AlbumArtworkTitleOverlap = 16.dp
+
+/** Square, edge-to-edge artwork; albums can opt into a lower, less-obscured cover. */
 @Composable
 internal fun AppleCollectionHeader(
     title: String,
@@ -49,15 +53,17 @@ internal fun AppleCollectionHeader(
     modifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,
+    albumArtworkFraming: Boolean = false,
 ) {
     val background = LocalModernCollectionBackground.current ?: return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy((-36).dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+    val titleOverlap = if (albumArtworkFraming) AlbumArtworkTitleOverlap else 36.dp
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
+        Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).aspectRatio(1f)) {
             artwork(Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to Color.Black.copy(alpha = 0.12f),
-                0.50f to Color.Transparent,
-                0.80f to background.copy(alpha = 0.75f),
+                (if (albumArtworkFraming) 0.65f else 0.50f) to Color.Transparent,
+                (if (albumArtworkFraming) 0.90f else 0.80f) to background.copy(alpha = if (albumArtworkFraming) 0.45f else 0.75f),
                 1f to background,
             )))
         }
