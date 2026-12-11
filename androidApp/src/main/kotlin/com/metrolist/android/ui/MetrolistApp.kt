@@ -806,6 +806,8 @@ fun MetrolistApp(
         val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
         val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
         val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
+        val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
+        val activeDockGlass = if (modernSearchDock) searchGlass else dockGlass
         var modernSearchRowHeight by remember { mutableStateOf(66.dp) }
         val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
@@ -1421,6 +1423,7 @@ fun MetrolistApp(
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalImmersiveContent provides immersiveContent,
                             com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass.takeIf { useModernNavigationDock },
+                            com.metrolist.shared.ui.apple.LocalAppleSearchGlassBackdrop provides searchGlass.takeIf { useModernNavigationDock },
                             com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout provides
                                 if (modernSearchDock) com.metrolist.shared.ui.apple.AppleSearchDockLayout(
                                     bottomInset = if (isImeVisible) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else safeBottomPadding,
@@ -1896,7 +1899,7 @@ fun MetrolistApp(
                             morphCollapsedContainer = true,
                             collapsedContent = {
                                 if (shouldRenderMiniPlayer) {
-                                    CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass.takeIf { useModernNavigationDock }) {
+                                    CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides activeDockGlass.takeIf { useModernNavigationDock }) {
                                     MiniPlayer(
                                         useDesktopLayout = useDesktopMiniPlayer,
                                         useModernLayout = useModernLayout,
@@ -1987,7 +1990,7 @@ fun MetrolistApp(
                     if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && !contentObscured &&
                         !isPlayerExpandedOrExpanding && (!hasMedia || (!modernSearchDock && playerBottomSheetState.isCollapsed))
                     ) {
-                        CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass) {
+                        CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides activeDockGlass) {
                         com.metrolist.shared.ui.apple.AppleNavigationDock(
                             route = currentRoute as? Screen,
                             hasMedia = hasMedia,

@@ -74,6 +74,8 @@ internal fun AppleSearchScreen(
     showSearchBar: Boolean, contentPadding: PaddingValues, modifier: Modifier = Modifier,
 ) {
     val dockLayout = LocalAppleSearchDockLayout.current
+    val standaloneSearchGlass = rememberAppleGlassBackdrop()
+    val searchGlass = LocalAppleSearchGlassBackdrop.current ?: standaloneSearchGlass
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -102,17 +104,18 @@ internal fun AppleSearchScreen(
                     total > 0 && last != null && last >= total - 3) onLoadMore()
             }
     }
+    CompositionLocalProvider(LocalAppleGlassBackdrop provides searchGlass) {
     AppleStyleTheme {
         AppleArtistNeutralTheme {
             Box(modifier.fillMaxSize().background(Color.Black)) {
                 // Scene extends behind the floating footer; only the list is captured for glass.
-                val glassSource = LocalAppleGlassBackdrop.current
+                val glassSource = searchGlass
                 val footerHeight = remember { mutableStateOf(0.dp) }
                 Column(Modifier.fillMaxSize()) {
                 if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
                 LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()
-                        .then(if (glassSource != null) Modifier.appleGlassSource(glassSource) else Modifier),
+                        .appleGlassSource(glassSource),
                     contentPadding = PaddingValues(bottom = footerHeight.value + 16.dp)) {
                     if (idle) {
                         if (state.searchHistory.isNotEmpty()) {
@@ -214,6 +217,7 @@ internal fun AppleSearchScreen(
                     })
             }
         }
+    }
     }
 }
 

@@ -62,3 +62,7 @@ Search, Home, Library, Voice and placeholder music icons now use original rounde
 The compact music pill gets the same sampled glass surface, but **its artwork source/blur treatment is not changed**: the user clarified that the reflected artwork problem belongs to the full-screen player. No mini artwork request or playback behavior was replaced.
 
 Static syntax/resources/protected-source/diff checks only. Replaced corner fixtures with capsule/budget/morph-outline tests; not run. Device checks must include busy light/dark content under the footer, pill contrast while scrolling, no dark rectangular bar, capture alignment after navigation/rotation, recursion/flicker, pre-31 fallback, keyboard/Voice/Home, and player expansion/morph. No build, compilation, GPU/frame timing or phone rendering validation was performed.
+
+## Liquid library replaces custom glass sampling
+
+The user supplied FletchMcKee/liquid. `AppleGlassSurface` now uses pinned Liquid **1.1.1** (`rememberLiquidState` / `liquefiable` / `liquid`) rather than the previous custom recording/scale approximation. Search uses its own stable source/effect state, separate from the main navigation dock, including while pages are retained during transitions. Existing rounded pills/icons, Home/Voice actions, transparent footer, black status region and player artwork fixes remain. See `apple-liquid-glass.md` for the source graph, shader parameters, upstream API/fallback support and required device checks. No dependency resolution, build, tests or phone rendering were run here.

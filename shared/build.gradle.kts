@@ -335,6 +335,7 @@ kotlin {
                 api(libs.material3.adaptive.navigation.suite)
                 api(libs.components.resources)
                 implementation(libs.ui.tooling.preview)
+                implementation(libs.liquid)
                 implementation(libs.compose.reorderable)
                 implementation(libs.swipe)
                 api(libs.markdown.renderer)

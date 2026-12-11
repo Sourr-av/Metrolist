@@ -1,4 +1,5 @@
 [versions]
+liquid = "1.1.1"
 androidGradlePlugin = "9.5.1"
 androidNdk = "30.0.16248370"
 androidxCore = "1.19.1"
@@ -53,6 +54,7 @@ jmdns = "3.6.5"
 ktlintGradle = "14.2.0"
 
 [libraries]
+liquid = { module = "io.github.fletchmckee.liquid:liquid", version.ref = "liquid" }
 kotlin-annotations-jvm = { module = "org.jetbrains.kotlin:kotlin-annotations-jvm", version.ref = "kotlin" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }

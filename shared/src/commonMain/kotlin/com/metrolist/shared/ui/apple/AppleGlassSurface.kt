@@ -6,67 +6,67 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import io.github.fletchmckee.liquid.LiquidState
+import io.github.fletchmckee.liquid.liquefiable
+import io.github.fletchmckee.liquid.liquid
+import io.github.fletchmckee.liquid.rememberLiquidState
 
-class AppleGlassBackdrop internal constructor(internal val layer: GraphicsLayer) {
-    internal var origin by mutableStateOf(Offset.Zero)
-    internal var recording = false
-    internal var ready = false
-}
+/** Wrapper keeps the third-party state out of Android host signatures. */
+@Stable
+class AppleGlassBackdrop internal constructor(internal val state: LiquidState)
 val LocalAppleGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
+// Search always uses its own state, even while an outgoing Search page is retained inside
+// the main navigation scene. Liquid cannot sample an ancestor using the same LiquidState.
+val LocalAppleSearchGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
+
 @Composable
 fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { AppleGlassBackdrop(layer) }
+    val state = rememberLiquidState()
+    return remember(state) { AppleGlassBackdrop(state) }
 }
 
-/** Record scene pixels only. The recursion guard excludes glass sampling during transition captures. */
-fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier =
-    onGloballyPositioned { source.origin = it.positionInRoot() }.drawWithContent {
-        source.recording = true
-        try { source.layer.record { this@drawWithContent.drawContent() } }
-        finally { source.recording = false }
-        source.ready = true
-        drawLayer(source.layer)
-    }
+/** Only scene nodes are sources. Glass controls are sibling effect nodes, never descendants. */
+fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier = liquefiable(source.state)
 
-/** Actual scene sampling/blur lives behind, never on, the foreground text and icons. */
+internal object AppleLiquidGlassStyle {
+    val Frost = 18.dp
+    const val Refraction = 0.10f
+    const val Curve = 0.18f
+    const val Dispersion = 0.025f
+    const val Edge = 0.045f
+}
+
+/** Liquid renders the sampled shader material behind unmodified foreground text/icons. */
 @Composable
 internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = AppleContinuousPillShape,
     content: @Composable BoxScope.() -> Unit) {
     val source = LocalAppleGlassBackdrop.current
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    val blur = with(LocalDensity.current) { 24.dp.toPx() }
-    val hardwareBlur = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
-    Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }.clip(shape)) {
-        if (source != null && hardwareBlur) {
-            Box(Modifier.matchParentSize().splitBackdropBlur(blur).drawWithContent {
-                if (source.ready && !source.recording) {
-                    // Mild lens magnification, not a claim of Apple's optical/refraction shader.
-                    val offset = source.origin - origin
-                    val magnification = 1.025f
-                    withTransform({ scale(magnification, magnification, pivot = center) }) {
-                        translate(offset.x, offset.y + 1.5.dp.toPx()) { drawLayer(source.layer) }
-                    }
-                }
+    val surfaceShape = shape
+    // Library provides its own platform fallback. Extra contrast remains important on old
+    // Android where frost is unavailable; never substitute an unblurred custom scene copy.
+    val hasFrost = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
+    Box(modifier.clip(shape)) {
+        if (source != null) {
+            Box(Modifier.matchParentSize().liquid(source.state) {
+                this.shape = surfaceShape
+                frost = AppleLiquidGlassStyle.Frost
+                refraction = AppleLiquidGlassStyle.Refraction
+                curve = AppleLiquidGlassStyle.Curve
+                dispersion = AppleLiquidGlassStyle.Dispersion
+                edge = AppleLiquidGlassStyle.Edge
+                saturation = 1f
+                contrast = 1.05f
+                tint = Color.Black.copy(alpha = if (hasFrost) 0.40f else 0.86f)
             })
+        } else {
+            Box(Modifier.matchParentSize().background(Color(0xEE181818)))
         }
-        Box(Modifier.matchParentSize().background(if (hardwareBlur && source != null) Color.Black.copy(alpha = 0.58f) else Color(0xEE181818)))
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.025f), Color.Black.copy(alpha = 0.10f)))))
+            Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.015f), Color.Black.copy(alpha = 0.08f)))))
         Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = 0.46f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.22f))), shape))
+            Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.18f))), shape))
         content()
     }
 }
