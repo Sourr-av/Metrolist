@@ -115,11 +115,9 @@ internal fun AppleCollectionNavigation(
                                 modifier = Modifier.navigationPopupSource())
                         } else {
                             Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
-                                CompositionLocalProvider(LocalAppleButtonGlassBackdrop provides null) {
-                                    AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
-                                    AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
-                                        modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
-                                }
+                                AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
+                                AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
+                                    modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
                             }
                         }
                     }
@@ -146,15 +144,15 @@ internal fun AppleCollectionActions(
         if (showPlayback) {
             AppleRoundButton(AppleIcons.Shuffle, shuffleLabel, onShuffle)
             Row(
-                Modifier.width(132.dp).height(40.dp).appleGlass(AppleContinuousPillShape)
+                Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, AppleContinuousPillShape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                         role = Role.Button, onClick = onPlayAll),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.White)
+                Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
                 Spacer(Modifier.size(6.dp))
-                Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.White, maxLines = 1)
+                Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
             }
         }
         if (onFavorite != null) {

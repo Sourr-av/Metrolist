@@ -121,12 +121,13 @@ private fun AppleArtistBrowseActions(play: () -> Unit, shuffle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.width(132.dp).height(40.dp).appleGlass(AppleContinuousPillShape)
+        Row(Modifier.width(132.dp).height(40.dp).clip(AppleContinuousPillShape)
+            .background(AppleStyleColors.Text)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = play),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.White)
+            Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.White, maxLines = 1)
+            Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
         }
         AppleRoundButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle)
     }

@@ -68,3 +68,15 @@ User reported excessive white rims, weak refraction and a transient shape/text b
 - This addresses the library's no-overlap early return retaining previously recorded pixels. **It does not confirm that the user's artifact was that cache issue**; a rendering capture/device check is still required. Actual content showing through glass is intentionally retained, not hidden by another opaque footer slab.
 
 Added pure shader-outline/overlap/hairline policy fixtures and static guards; no build, Kotlin test execution or phone/GPU verification. Check first Search entry, immediate history/result changes, IME open/close, mini-player track changes, player expand/collapse, navigating away/back, rotation and background/foreground; verify no transient retained shape and a single thin outline. Confirm actual lens displacement against scrolling textured content on API 33+ and the documented older-device fallback.
+
+## Scope correction: only previously frosted controls
+
+The user clarified that “every button” meant **every button that already had the frosted treatment**, not adding glass to previously plain controls. This supersedes the broad rollout description above:
+
+- `AppleIconButton` once again uses glass **only** when explicitly passed `glass = true` (including `AppleRoundButton`). Having a page-local sampling state no longer opts every icon button in.
+- Album/playlist, artist and expanded-shelf Play pills return to their original opaque white fill / black foreground. Their exact pre-rollout action implementations are restored.
+- Plain full-player previous/play/next, Lyrics/Output/Queue, row menus/likes and other unflagged icon controls return to their original plain styling. Their callbacks, selected states, long press and dimensions are unchanged.
+- Previously frosted Back/Share/More, Shuffle/library/subscribe circles, grouped Share/More pill, full-player explicitly frosted More/Like and existing Search/dock glass surfaces keep Liquid.
+- Keep page-local passive source scopes, 4dp frost, 0.25 refraction/curve, shader capsule correction, subtle hairline and stale-sample guards. Typography, Search alignment, artwork and playback loading fixes are not reverted.
+
+Static checks compare restored action/control implementations with `ae73911` (before the broad rollout), plus Kotlin syntax/resource/diff checks. No build, Kotlin tests or phone rendering run.
