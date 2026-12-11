@@ -10,14 +10,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.metrolist.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AppleArtistActions(
     subscribed: Boolean, showSubscribe: Boolean, blocked: Boolean,
-    play: () -> Unit, shuffle: () -> Unit, subscribe: () -> Unit, mix: () -> Unit,
-    unblock: () -> Unit, refresh: () -> Unit,
+    play: () -> Unit, shuffle: () -> Unit, subscribe: () -> Unit,
+    unblock: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -31,12 +32,13 @@ internal fun AppleArtistActions(
                 modifier = Modifier.appleGlass(CircleShape).clickable(onClick = subscribe).padding(horizontal = 18.dp, vertical = 14.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text(stringResource(Res.string.mix), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                modifier = Modifier.clickable(onClick = mix).padding(vertical = 8.dp))
-            Text(stringResource(Res.string.refresh), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                modifier = Modifier.clickable(onClick = refresh).padding(vertical = 8.dp))
             if (blocked) Text(stringResource(Res.string.unblock), style = AppleStyleTypography.caption, color = Color.White,
                 modifier = Modifier.clickable(onClick = unblock).padding(vertical = 8.dp))
+            else {
+                // Keep the removed action row's measured height; do not pull the shelves upward.
+                Text(" ", style = AppleStyleTypography.caption, modifier = Modifier.padding(vertical = 8.dp)
+                    .clearAndSetSemantics {})
+            }
         }
     }
 }

@@ -308,8 +308,6 @@ fun ArtistScreen(
                         onMenuClick = onMenuClick,
                         onPlayAllClick = onPlayAllClick,
                         onShuffleClick = onShuffleClick,
-                        onMixClick = onMixClick,
-                        onRefreshClick = onRefreshClick,
                         listState = state,
                         contentPadding = contentPadding,
                         headerWindowInsets = headerWindowInsets,

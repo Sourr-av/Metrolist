@@ -23,6 +23,7 @@ import com.metrolist.shared.model.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.utils.Logger
+import com.metrolist.shared.utils.monthlyAudienceText
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -56,8 +57,6 @@ internal fun AppleArtistPage(
     onMenuClick: (() -> Unit)?,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
-    onMixClick: () -> Unit,
-    onRefreshClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -83,6 +82,10 @@ internal fun AppleArtistPage(
     } else null
     var videoFailed by remember(media?.videoUrl) { mutableStateOf(false) }
     val videoUrl = media?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
+    val monthlyMillions = remember(artist.monthlyListeners) { artistMonthlyListenersInMillions(artist.monthlyListeners) }
+    val monthlyListeners = if (monthlyMillions != null)
+        stringResource(Res.string.modern_artist_monthly_listeners_millions, monthlyMillions)
+    else monthlyAudienceText(artist.monthlyListeners, stringResource(Res.string.modern_artist_monthly_listeners))
     val collapsed by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     LaunchedEffect(collapsed) { onAppBarVisibleChange(collapsed) }
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
@@ -111,19 +114,25 @@ internal fun AppleArtistPage(
                         0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
                     Text(artist.title, style = AppleStyleTypography.largeTitle, color = Color.White,
                         modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 24.dp))
+                    // Overlay only in the existing 24dp below the title; hero/title/actions do not move.
+                    monthlyListeners?.let { listeners ->
+                        Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 4.dp))
+                    }
                 }
             }
             if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
                 Column(Modifier.padding(20.dp)) {
                     Text(if (isLoading) stringResource(Res.string.loading) else errorMessage.orEmpty(),
                         color = Color.White, style = AppleStyleTypography.row)
-                    Text(stringResource(Res.string.refresh), color = Color.White, style = AppleStyleTypography.button,
+                    Text(stringResource(Res.string.retry), color = Color.White, style = AppleStyleTypography.button,
                         modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp))
                 }
             }
             item(key = "modern_artist_actions") {
                 AppleArtistActions(isSubscribed, showSubscribe, artist.isBlocked, onPlayAllClick, onShuffleClick,
-                    onSubscribeClick, onMixClick, onUnblockClick, onRefreshClick ?: onRefresh)
+                    onSubscribeClick, onUnblockClick)
             }
             val topKey = page.topTracksSection
             if (topKey != null) item(key = "modern_artist_top_songs") {

@@ -8,8 +8,8 @@ This is an Android/mobile, non-TV modern-toggle implementation using the supplie
 
 1. `ecf1066` — full-bleed square hero slot, existing matched Apple media, neutral fallback and glass back/star/more navigation. Concert badge omitted: there is no concert feed in the current artist model.
 2. `35a9ff3` — custom top-only pull stretch. Raw unconsumed downward motion maps 1:1 into extra height, capped at 40%; scale is 1.0–1.10. One return spring drives height and scale. Damping 0.65, stiffness 700, approximately 300ms visual target (not measured). The final integration adds arithmetic helpers/tests. No fixed Nord 4 geometry.
-3. `db7db8a` — white SF Display large-title token over a black lower hero gradient, including no-photo fallback.
-4. `04297d7` — circular neutral Play/Shuffle, Subscribe pill, and retained Mix/Refresh/Unblock routes. Neutral controls intentionally replace Apple's red. Refresh is explicit because the modern downward overscroll gesture is now used for stretch rather than the legacy pull-to-refresh container.
+3. `db7db8a` — white SF Display large-title token over a black lower hero gradient, including no-photo fallback. Subsequent refinement overlays the real monthly-listener count in the existing gap beneath the title without changing the title or hero geometry. Recognized counts display in millions; unfamiliar localized units retain their source text rather than guessing a magnitude.
+4. `04297d7` — circular neutral Play/Shuffle, Subscribe pill, and retained Mix/Refresh/Unblock routes. Neutral controls intentionally replace Apple's red. Subsequent refinement removes Mix/Refresh from modern actions, retaining their old row height to avoid shifting other sections; an error/loading retry remains available.
 5. `31a2f98` — Top Songs: horizontally paged two-column preview, 52dp covers, real explicit flags, current-song semantics, like/more/long-press and existing swipe container. Up to eight preview tracks when a full browse route exists; otherwise all supplied tracks remain accessible across two columns. Queue callbacks retain the original server section key and complete host queue. The final integration adds unavailable-item dimming and explicit-badge accessibility.
 6. `10eb0be` — Latest Release card, full-size artwork, real year only, plus/check library toggle through existing AlbumLikeState and real loaded album songs, play/menu and album artwork navigation. No new database schema or reset. Save is a user-triggered operation; no phone data has been changed by the agent.
 7. `ea4e15c` — album/single shelves, response-provided headings, same AppleFullArtwork 1600 request/key, album artwork transition sources and pagination.
@@ -23,7 +23,8 @@ Under `shared/src/commonMain/kotlin/com/metrolist/shared/`:
 - `ui/screens/ArtistScreen.kt`: marked modern dispatch; legacy body and old layout call retained byte-for-byte. Adds optional artist-release save inputs for the modern branch.
 - `ui/apple/AppleArtistPage.kt`: modern page assembly/order, media loading and video callbacks, lazy scrolling, top glass navigation and supplied shelf/browse/continuation wiring.
 - `ui/apple/AppleArtistHeroStretch.kt`: named motion constants, top-only nested scrolling and one spring; no normal-scroll consumption when not stretched.
-- `ui/apple/AppleArtistActions.kt`: neutral actions and existing callback wiring.
+- `ui/apple/AppleArtistActions.kt`: neutral actions and existing callback wiring; Mix/Refresh removed without collapsing the row space.
+- `ui/apple/AppleArtistAudience.kt`: conservative monthly-listener count formatting in millions; no subscriber/listener substitution.
 - `ui/apple/AppleArtistSongs.kt`: two-column song presentation and row callbacks/status/explicit semantics.
 - `ui/apple/AppleArtistLatestRelease.kt`: latest release card, existing real year and library/play/menu buttons.
 - `ui/apple/AppleArtistAlbums.kt`: full-artwork horizontal album/single shelves with artwork navigation sources.
@@ -35,8 +36,9 @@ Under `shared/src/commonMain/kotlin/com/metrolist/shared/`:
 Other files:
 
 - Android `ui/screens/ArtistScreenHost.kt`: observe latest saved state only in modern mode; plus/check delegates to existing AlbumLikeState after loading actual album songs, with error and in-flight handling. Existing playback/download/menu wiring is unchanged.
-- `shared/src/commonMain/composeResources/values/strings.xml`: new “Top Songs” resource only. Existing labels reused elsewhere; no translation catalogs edited.
+- `shared/src/commonMain/composeResources/values/strings.xml`: new “Top Songs” and monthly-listener resources. Existing labels reused elsewhere; no translation catalogs edited.
 - `shared/src/commonTest/kotlin/com/metrolist/shared/ui/apple/AppleArtistHeroStretchTest.kt`: cap, 1:1 pull and zoom-bound regression cases; added, not executed.
+- `shared/src/commonTest/kotlin/com/metrolist/shared/ui/apple/AppleArtistAudienceTest.kt`: whole/compact count, missing/unknown input and small-count cases; added, not executed.
 - This report.
 
 ## Data and limitations
