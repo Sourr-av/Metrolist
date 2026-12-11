@@ -70,7 +70,7 @@ internal fun appleLiquidLensShape(shape: Shape): Shape =
     if (shape === AppleContinuousPillShape) RoundedCornerShape(50) else shape
 
 internal object AppleLiquidGlassStyle {
-    // User's Liquid demo preset with a light readability frost.
+    // Reference-inspired milky glass, retaining the user's light frost/lens preset.
     val Frost = 4.dp
     val Corner = 30.dp
     val Shape = RoundedCornerShape(Corner)
@@ -82,7 +82,20 @@ internal object AppleLiquidGlassStyle {
     val OutlineWidth = 0.5.dp
     val OutlineColor = Color.White.copy(alpha = 0.16f)
     const val Saturation = 1f
+    // A pale neutral veil lets scene colours carry the material instead of a smoked fill.
+    val Tint = Color.White.copy(alpha = 0.14f)
+    val Fallback = Color(0xEE181818)
+    val Sheen = Brush.verticalGradient(listOf(
+        Color.White.copy(alpha = 0.06f),
+        Color.White.copy(alpha = 0.01f),
+        Color.White.copy(alpha = 0.035f),
+    ))
 }
+
+/** Paint only the material, before foreground content; never blur/tint the glyphs. */
+internal fun Modifier.appleGlassFinish(shape: Shape): Modifier =
+    background(AppleLiquidGlassStyle.Sheen)
+        .border(AppleLiquidGlassStyle.OutlineWidth, AppleLiquidGlassStyle.OutlineColor, shape)
 
 // Button material uses a page-local scene, never the enclosing navigation/dock source.
 // A source may contain effects for OTHER states, but must never contain its own effects.
@@ -111,7 +124,7 @@ internal fun LiquidScope.appleLiquidMaterial(surfaceShape: Shape) {
     saturation = AppleLiquidGlassStyle.Saturation
     contrast = 1f
     val hasRenderEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
-    tint = Color.Black.copy(alpha = if (hasRenderEffects) 0.12f else 0.86f)
+    tint = if (hasRenderEffects) AppleLiquidGlassStyle.Tint else AppleLiquidGlassStyle.Fallback
 }
 
 /** Liquid renders the sampled shader material behind unmodified foreground text/icons. */
@@ -134,10 +147,9 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                 })
             }
         } else {
-            Box(Modifier.matchParentSize().background(Color(0xEE181818)))
+            Box(Modifier.matchParentSize().background(AppleLiquidGlassStyle.Fallback))
         }
-        Box(Modifier.matchParentSize().border(AppleLiquidGlassStyle.OutlineWidth,
-            AppleLiquidGlassStyle.OutlineColor, shape))
+        Box(Modifier.matchParentSize().appleGlassFinish(shape))
         content()
     }
 }

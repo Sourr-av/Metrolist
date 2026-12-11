@@ -226,7 +226,7 @@ internal fun Modifier.appleGlass(shape: Shape, fill: Color = AppleStyleGlass.Pla
     return if (scene != null) {
         val surfaceShape = shape
         clip(shape).liquid(scene.state) { appleLiquidMaterial(surfaceShape) }
-            .border(AppleLiquidGlassStyle.OutlineWidth, AppleLiquidGlassStyle.OutlineColor, shape)
+            .appleGlassFinish(shape)
     } else {
         clip(shape).background(fill, shape).border(AppleLiquidGlassStyle.OutlineWidth, AppleStyleGlass.Border, shape)
     }

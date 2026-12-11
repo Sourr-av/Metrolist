@@ -20,7 +20,7 @@ import kotlin.test.assertIs
 
 class AppleLiquidGlassStyleTest {
     @Test
-    fun keepsDemoLensAndLightFrostWithHairlineInsteadOfShaderRim() {
+    fun milkyMaterialKeepsDemoLensLightFrostAndHairline() {
         assertEquals(4.dp, AppleLiquidGlassStyle.Frost)
         assertEquals(30.dp, AppleLiquidGlassStyle.Corner)
         assertEquals(0.25f, AppleLiquidGlassStyle.Refraction)
@@ -30,6 +30,10 @@ class AppleLiquidGlassStyleTest {
         assertEquals(0.16f, AppleLiquidGlassStyle.OutlineColor.alpha, 0.001f)
         assertEquals(1f, AppleLiquidGlassStyle.Saturation)
         assertEquals(0f, AppleLiquidGlassStyle.Dispersion)
+        assertEquals(0.14f, AppleLiquidGlassStyle.Tint.alpha, 0.001f)
+        assertEquals(1f, AppleLiquidGlassStyle.Tint.red)
+        assertEquals(1f, AppleLiquidGlassStyle.Tint.green)
+        assertEquals(1f, AppleLiquidGlassStyle.Tint.blue)
     }
 
     @Test

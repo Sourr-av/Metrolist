@@ -80,3 +80,15 @@ The user clarified that “every button” meant **every button that already had
 - Keep page-local passive source scopes, 4dp frost, 0.25 refraction/curve, shader capsule correction, subtle hairline and stale-sample guards. Typography, Search alignment, artwork and playback loading fixes are not reverted.
 
 Static checks compare restored action/control implementations with `ae73911` (before the broad rollout), plus Kotlin syntax/resource/diff checks. No build, Kotlin tests or phone rendering run.
+
+## Milky-glass visual reference (`image-20.png`)
+
+The supplied reference shows translucent, softly frosted glass carrying the background's colours, a light veil and a thin edge—not smoked/dark bubbles or a broad white bevel. The existing material is tuned in that direction:
+
+- Replace the hardware glass's 12%-black tint with a **14%-white neutral veil**. Do not paint the reference's green: actual underlying content still provides colour.
+- Add a very restrained vertical material sheen (white alpha 6% / 1% / 3.5%), applied **before** foreground content. Shared page buttons and Search/dock surfaces use the same finish, rather than different materials.
+- Keep **4dp frost, 0.25 refraction, 0.25 curve**, saturation/contrast 1, dispersion 0, shader rim disabled and the **0.5dp / 16%-white hairline**. No additional wide bevel/glow/shadow is introduced.
+- Retain existing shapes, white/grey app foreground, solid primary Play pills, plain buttons, callbacks and dimensions. The reference's dark glyphs on a bright scene are not imposed on this predominantly dark UI. Legacy/fallback material remains contrast-filled when sampling/effects are unavailable; no fake refraction is substituted.
+- Keep source-overlap/cache guards, capsule lens mapping and Search background/field work unchanged. This styling pass does not claim to resolve the previously reported transient artifact.
+
+Updated material policy fixture plus static syntax/resource/diff checks only. No build, test execution, phone/GPU rendering or pixel-perfect/native-Apple optics claim. On-device comparison is needed against dark history/results, bright album/artist artwork, video, empty backgrounds and larger text to check the lighter veil's contrast. Only previously frosted controls receive Liquid.
