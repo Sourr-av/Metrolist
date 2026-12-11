@@ -33,6 +33,14 @@ import kotlin.math.roundToInt
 // 32dp total puts the name and following sections 16dp below the previous layout.
 internal val ArtistHeroContentExtension = 32.dp
 internal const val ArtistBackdropBlurRadiusPx = 180f
+internal const val ArtistHeroScrollBlurRadiusPx = 80f
+internal const val ArtistHeroBlurScrollFraction = 0.55f
+
+internal fun artistHeroScrollBlurProgress(scrollPx: Float, heroPx: Float): Float {
+    val t = (scrollPx.coerceAtLeast(0f) / (heroPx * ArtistHeroBlurScrollFraction).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
 private val ArtistHeroBottomBlend = 112.dp
 
 /** No top fade: keep the hero clear, blending only its lower edge into the backdrop. */

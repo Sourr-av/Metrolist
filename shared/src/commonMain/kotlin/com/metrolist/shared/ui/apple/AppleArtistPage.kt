@@ -103,13 +103,15 @@ internal fun AppleArtistPage(
             overscrollEffect = null,
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
             item(key = "modern_artist_hero") {
+                val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
                 Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
                     if (media?.bitmap != null || videoUrl != null) {
                         AppleArtistHeroArtwork(media?.bitmap, Modifier.fillMaxWidth()
                             .height(baseHeroHeight + with(density) { stretch.extraPx.toDp() })
                             .artistHeroEdgeFade().graphicsLayer {
                                 scaleX = stretch.zoom; scaleY = stretch.zoom
-                            },
+                                alpha = if (backdrop != null) 1f - blurProgress else 1f
+                            }.then(if (blurProgress > 0f) Modifier.splitBackdropBlur(ArtistHeroScrollBlurRadiusPx * blurProgress) else Modifier),
                             videoLayer = if (videoUrl != null) { { videoModifier ->
                                 modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
                                     videoFailed = true

@@ -54,7 +54,7 @@ internal fun AppleArtistBrowsePage(
             top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
             item(key = "artist_browse_title") {
                 Text(title.orEmpty().ifBlank { stringResource(Res.string.browse) }, style = AppleStyleTypography.largeTitle,
-                    color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp))
+                    color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
             }
             if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
                 AppleArtistBrowseActions(onPlayAll, onShuffleAll)
@@ -109,11 +109,12 @@ internal fun AppleArtistBrowsePage(
 }
 
 
-/** Two-button group: no invisible subscribe slot shifting the apparent center. */
+/** Left-aligned two-button group, with equal 20dp layout gaps above and below for song lists. */
 @Composable
 private fun AppleArtistBrowseActions(play: () -> Unit, shuffle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+    // Title bottom 12 + action top 8 = 20; action bottom 13 + song-row top 7 = 20.
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
         verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.width(132.dp).height(40.dp).clip(CircleShape)
             .background(AppleStyleColors.Text)

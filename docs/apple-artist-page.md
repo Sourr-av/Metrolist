@@ -168,3 +168,9 @@ Validation: static Kotlin syntax, framing/source guards and `git diff --check` o
 - Expanded-list actions use a dedicated centered two-button row: Play pill on the left, Shuffle circle on the right, both 40dp tall and vertically centered with a 12dp gap. There is no invisible subscription placeholder. Main artist-page actions retain their existing order/behavior.
 - Artist hero no longer blurs/crossfades to the backdrop on scroll, nor fades into blur at its top edge. The lower smooth artwork fade and persistent blurred background behind shelves remain. Content-only downward spacing and hero-bound Back/Share are unchanged. The former scroll-ramp tests are replaced with source-only lower-mask tests.
 - Static syntax/diff and source guards only; no compilation, test execution or device rendering checks. Home, search, library, mini-player and tabs are deferred and untouched.
+
+### Correction: retain scroll blur; left-aligned expanded actions and balanced gaps
+
+Restored the artist's media-only progressive scroll blur/crossfade (0–80px, full softness at 55% hero scroll) and added back source-only ramp coverage. The upper edge remains opaque at rest: no static top-edge fade into blur. Lower-edge fade and full-page blurred continuation remain unchanged; text/controls are outside the media blur.
+
+Expanded-list Play → Shuffle now starts at the same 20dp leading inset as the title and song artwork instead of centering the group. Top Songs layout gaps are equal at 20dp: title bottom 12 + actions top 8; actions bottom 13 + first song row top 7. This sits between the previous 28dp title-to-buttons and 15dp buttons-to-artwork spacing. The existing song-row padding/queues and main artist action order are unchanged. Static syntax/source/diff checks only; no build, test execution or device rendering verification.
