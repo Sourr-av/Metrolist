@@ -70,11 +70,11 @@ internal fun AppleSplitArtworkBackground(
     val tint = rememberAppleArtworkTint(artwork.albumSquareUrl)
     val neutral = tint == AppleStyleColors.NeutralTint
     val distanceTint = splitBackdropTintColor(tint)
-    LaunchedEffect(tint) {
+    LaunchedEffect(tint, lyricsVisible) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
-            "colourOverlay=glassDistanceTint tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
+            "colourOverlay=${if (lyricsVisible) "lyricsGlass" else "glassDistanceTint"} tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
             "tintStartDp=$SplitTintStartDp tintEndDp=$SplitTintEndDp tintMaxAlpha=$SplitTintMaxAlpha neutral=$neutral " +
-            "backdropBlurPath=$splitBackdropBlurPath radiiPx=8,45,110 progressiveDistanceDp=0..260 saturation=${if (neutral) 0f else 1f} " +
+            "backdropBlurPath=$splitBackdropBlurPath blurProfile=${if (lyricsVisible) "uniform90px" else "progressive8_45_110px"} saturation=${if (neutral) 0f else 1f} " +
             "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
     }
     val noise = remember {
@@ -100,10 +100,13 @@ internal fun AppleSplitArtworkBackground(
         // Decode once per source, then reuse the bitmap across three real blur levels.
         val currentLevels = rememberSplitBackdropLevels(artwork.albumSquareUrl)
         val nextLevels = rememberSplitBackdropLevels(nextArtworkUrl)
-        for ((index, stage) in SplitBlurStages.withIndex()) {
-            // Each stronger blurred image enters with a smooth distance mask. No control capture.
-            Box(Modifier.fillMaxSize().splitBlurDistanceMask(geometry, stage)
-                .splitBackdropBlur(stage.radiusPx)) {
+        // Lyrics must not inherit the near-sharp centre of the main player's distance profile.
+        val backdropIndices = if (lyricsVisible) listOf(SplitBlurStages.lastIndex) else SplitBlurStages.indices.toList()
+        for (index in backdropIndices) {
+            val stage = SplitBlurStages[index]
+            val mask = if (lyricsVisible) Modifier else Modifier.splitBlurDistanceMask(geometry, stage)
+            Box(Modifier.fillMaxSize().then(mask)
+                .splitBackdropBlur(if (lyricsVisible) 90f else stage.radiusPx)) {
                 SplitBackdropImage(currentLevels?.get(index), neutral, geometry,
                     Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
                 if (nextArtworkUrl != null) {
@@ -157,7 +160,9 @@ internal fun AppleSplitArtworkBackground(
                 val dark = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f)), endY = blendEnd)
                 val heightDp = (size.height / this.density).coerceAtLeast(1f)
                 val fadeFraction = (blendEnd / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                val glassDim = Brush.verticalGradient(
+                val glassDim = if (lyricsVisible) {
+                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.25f)))
+                } else Brush.verticalGradient(
                     0f to Color.Transparent,
                     fadeFraction to Color.Black.copy(alpha = 0.10f),
                     1f to Color.Black.copy(alpha = 0.24f),
@@ -170,7 +175,10 @@ internal fun AppleSplitArtworkBackground(
                         add((geometry.bottom + distance - panelTop.value).coerceIn(0f, heightDp))
                     }
                 }.distinct().sorted()
-                val glassTint = Brush.verticalGradient(*positions.map { y ->
+                // Full-height lyrics glass has no imaginary artwork edge or untinted middle.
+                val glassTint = if (lyricsVisible) {
+                    Brush.verticalGradient(listOf(distanceTint.copy(alpha = 0.50f), distanceTint.copy(alpha = 0.65f)))
+                } else Brush.verticalGradient(*positions.map { y ->
                     // y is panel-local; tint distance is measured below the artwork's lower edge.
                     val distance = (panelTop.value + y - geometry.bottom).coerceAtLeast(0f)
                     (y / heightDp) to distanceTint.copy(alpha = splitBackdropTintAlpha(distance))
