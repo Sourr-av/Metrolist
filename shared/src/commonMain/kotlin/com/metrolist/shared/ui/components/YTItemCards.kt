@@ -112,6 +112,9 @@ import com.metrolist.shared.settings.ArtistNameAliases
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayTitle
 import com.metrolist.shared.state.SongMetadataState
+import com.metrolist.shared.ui.apple.AppleCollectionSongRow
+import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
+import com.metrolist.shared.ui.apple.LocalModernTrackNumber
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
@@ -263,6 +266,31 @@ fun SongListItem(
     enabled: Boolean = !song.isUnavailable,
 ) {
     val effectiveSong = SongMetadataState.apply(song)
+    // Modern collection hook; unavailable taps and caller-owned selection/menu behavior are shared.
+    val handleClick: () -> Unit = {
+        if (enabled) onClick() else if (song.isUnavailable) UnavailableSongTaps.tapped()
+    }
+    if (LocalModernCollectionBackground.current != null) {
+        AppleCollectionSongRow(
+            song = effectiveSong,
+            index = index ?: LocalModernTrackNumber.current,
+            isCurrent = isCurrent,
+            isPlaying = isPlaying,
+            isDownloaded = isDownloaded,
+            enabled = enabled,
+            onClick = handleClick,
+            onShowMenu = onShowMenu,
+            onLongClick = if (longClickEnabled) onLongClick ?: onShowMenu else null,
+            onArtistClick = onArtistClick,
+            onAlbumClick = onAlbumClick,
+            clickableMetadata = clickableMetadata,
+            showAlbum = showAlbum,
+            modifier = modifier,
+            leadingContent = leadingContent,
+            trailingContent = trailingContent,
+        )
+        return
+    }
     val hasArtwork = song.thumbnail != null && (isCurrent || showThumbnail || leadingContent != null || index == null)
     val colors = animateCurrentSongColors(isCurrent)
     val contentColor = colors.content
@@ -282,13 +310,7 @@ fun SongListItem(
                 .focusOutline(if (isCurrent) CircleShape else RoundedCornerShape(8.dp))
                 .currentSongSemantics(isCurrent, isPlaying)
                 .combinedClickable(
-                    onClick = {
-                        if (enabled) {
-                            onClick()
-                        } else if (song.isUnavailable) {
-                            UnavailableSongTaps.tapped()
-                        }
-                    },
+                    onClick = handleClick,
                     onLongClick = if (longClickEnabled) onLongClick ?: onShowMenu else null,
                 ).onSecondaryClick(onShowMenu)
                 .padding(horizontal = 8.dp, vertical = 8.dp),

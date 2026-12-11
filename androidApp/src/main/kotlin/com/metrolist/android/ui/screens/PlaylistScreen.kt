@@ -136,6 +136,8 @@ import com.metrolist.shared.settings.SavedPlaylistSongSorting
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.AddSongSheetContent
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
@@ -192,6 +194,8 @@ fun PlaylistScreen(
 
     val playlistInfo by viewModel.playlistInfo
     val preview = remember(playlistId) { CollectionPreviews.playlist(playlistId) }
+    // Modern collection hook: loading/error and TV keep their existing toolbars.
+    val useModernLayout = modernCollectionLayoutEnabled() && (playlistInfo != null || preview != null)
     val songs by viewModel.songs
     val durationSongs by viewModel.durationSongs
     val hasCompleteStoredSnapshot by viewModel.hasCompleteStoredSnapshot
@@ -589,7 +593,7 @@ fun PlaylistScreen(
         topBar = {
             if (selection.active) {
                 selectionBar()
-            } else {
+            } else if (!useModernLayout) {
                 TopAppBar(
                     title = {
                         if (isTopBarCollapsed) {
@@ -644,6 +648,9 @@ fun PlaylistScreen(
                 }
             } else {
                 PlaylistContent(
+                    // Modern collection: reuse this host's existing playback/menu/selection callbacks.
+                    modernLayout = useModernLayout,
+                    onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                     selectionActive = selection.active,
                     playlist = playlistInfo ?: preview,
                     loadingHeader =
@@ -818,7 +825,7 @@ fun PlaylistScreen(
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(
-                                        MetrolistIcons.Default.MoreVert,
+                                        if (useModernLayout) AppleIcons.More else MetrolistIcons.Default.MoreVert,
                                         contentDescription = stringResource(Res.string.more),
                                     )
                                 }

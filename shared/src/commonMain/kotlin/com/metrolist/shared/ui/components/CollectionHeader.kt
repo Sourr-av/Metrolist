@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.ui.apple.AppleCollectionNavigation
+import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.uiEnhanced
@@ -131,6 +133,11 @@ fun CollectionHeaderNavigation(
     selectionControls: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    // Modern collection hook: overlay navigation rather than reserving an opaque top row.
+    if (LocalModernCollectionBackground.current != null) {
+        AppleCollectionNavigation(onBackClick, onMoreOptions, selectionControls, content)
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         if (selectionControls != null) {
             Column(Modifier.fillMaxSize()) {

@@ -82,6 +82,8 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.withDownloadsPlayable
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.CollectionSongsLoadingPlaceholder
@@ -133,6 +135,8 @@ fun AlbumScreen(
     val albumPage by viewModel.albumPage
     val albumInfo = albumPage?.album
     val preview = remember(albumId) { CollectionPreviews.album(albumId) }
+    // Modern collection hook: loading/error and TV keep their existing toolbars.
+    val useModernLayout = modernCollectionLayoutEnabled() && (albumInfo != null || preview != null)
     val isLoading by viewModel.isLoading
     val isLoadingMore by viewModel.isLoadingMore
     val error by viewModel.errorMessage
@@ -255,7 +259,7 @@ fun AlbumScreen(
         topBar = {
             if (selection.active) {
                 selectionBar()
-            } else {
+            } else if (!useModernLayout) {
                 TopAppBar(
                     title = {
                         Text(
@@ -335,6 +339,9 @@ fun AlbumScreen(
                 else -> {
                     (albumInfo ?: preview)?.let { info ->
                         AlbumContent(
+                            // Modern collection: reuse this host's existing playback/menu/selection callbacks.
+                            modernLayout = useModernLayout,
+                            onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                             album = info,
                             songs = songs,
                             text = albumContentText(),
@@ -381,7 +388,7 @@ fun AlbumScreen(
                                             onClick = { selectedMenuSong = song },
                                             shapes = IconButtonDefaults.shapes(),
                                         ) {
-                                            Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                            Icon(if (useModernLayout) AppleIcons.More else MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
                                         }
                                     }
                                 }
@@ -405,7 +412,7 @@ fun AlbumScreen(
                             onAlbumArtworkClick = onAlbumArtworkClick,
                             contentPadding =
                                 PaddingValues(
-                                    top = paddingValues.calculateTopPadding() + 16.dp,
+                                    top = paddingValues.calculateTopPadding() + if (useModernLayout) 0.dp else 16.dp,
                                     bottom = miniPlayerInset,
                                 ),
                             trackContainer = { song, content ->

@@ -63,6 +63,8 @@ import com.metrolist.shared.model.playlistSearchIndices
 import com.metrolist.shared.model.playlistTotalDuration
 import com.metrolist.shared.model.withLocalArtwork
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.AppleCollectionFooter
+import com.metrolist.shared.ui.apple.AppleCollectionLayout
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -172,6 +174,7 @@ fun PlaylistContent(
     onMoreOptions: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     onAddSong: (() -> Unit)? = null,
+    modernLayout: Boolean = false,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val currentQueueItemIdState = rememberUpdatedState(currentQueueItemId)
@@ -208,6 +211,7 @@ fun PlaylistContent(
     // YouTube's own text is only a fallback until every song has loaded and the total is known.
     val durationText = duration?.let { totalDurationText(it) } ?: playlist?.durationText?.takeIf(String::isNotBlank)
     val songCountLabel = listOfNotNull(playlist?.viewCount, songCountWithHidden, durationText).joinToString(" • ")
+    val modernSongCountLabel = listOfNotNull(songCountWithHidden, durationText).joinToString(" · ")
 
     var internalSearchOpen by remember(playlist?.id) { mutableStateOf(searchQuery.isNotBlank()) }
     val isSearchOpen = searchOpen ?: internalSearchOpen
@@ -278,6 +282,12 @@ fun PlaylistContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
+    // Modern collection presentation; all state, gestures and callbacks below remain shared.
+    AppleCollectionLayout(
+        enabled = modernLayout,
+        searchOpen = isSearchOpen,
+        artworkUrl = headerPlaylist?.customThumbnail ?: headerPlaylist?.thumbnail ?: headerPlaylist?.artworkThumbnails?.firstOrNull(),
+    ) {
     Box(modifier.fillMaxSize()) {
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
@@ -417,7 +427,7 @@ fun PlaylistContent(
                                         cover = cover,
                                         previewThumbnail = previewThumbnail,
                                         isWide = true,
-                                        songCountLabel = songCountLabel,
+                                        songCountLabel = if (modernLayout) modernSongCountLabel else songCountLabel,
                                         onAuthorClick = onArtistClick,
                                         fallbackIcon = fallbackIcon,
                                         actions =
@@ -515,6 +525,9 @@ fun PlaylistContent(
                                                 )
                                             }
 
+                                            if (modernLayout && effectiveQuery.isBlank()) {
+                                                item(key = "modern_collection_footer") { AppleCollectionFooter(modernSongCountLabel) }
+                                            }
                                             if (paginationContent != null) {
                                                 item(key = "pagination") { paginationContent() }
                                             }
@@ -611,7 +624,7 @@ fun PlaylistContent(
                                             cover = cover,
                                             previewThumbnail = previewThumbnail,
                                             isWide = false,
-                                            songCountLabel = songCountLabel,
+                                            songCountLabel = if (modernLayout) modernSongCountLabel else songCountLabel,
                                             onAuthorClick = onArtistClick,
                                             fallbackIcon = fallbackIcon,
                                             isMedium = isMedium,
@@ -708,6 +721,9 @@ fun PlaylistContent(
                                 }
                             }
 
+                            if (modernLayout && effectiveQuery.isBlank()) {
+                                item(key = "modern_collection_footer") { AppleCollectionFooter(modernSongCountLabel) }
+                            }
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }
                             }
@@ -781,6 +797,7 @@ fun PlaylistContent(
             )
         }
     }
+    } // Modern collection scope.
 }
 
 @Composable

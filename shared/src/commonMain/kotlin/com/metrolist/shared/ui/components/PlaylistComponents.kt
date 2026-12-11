@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.model.PlaylistItem
+import com.metrolist.shared.ui.apple.AppleCollectionHeader
+import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -72,6 +75,23 @@ fun PlaylistHeader(
     titleModifier: Modifier = Modifier,
     actions: @Composable (() -> Unit)? = null,
 ) {
+    // Modern playlist hook: use the existing cover resolver, including local collages.
+    if (LocalModernCollectionBackground.current != null) {
+        AppleCollectionHeader(
+            title = playlist?.title.orEmpty(),
+            subtitle = AnnotatedString(playlist?.author.orEmpty()),
+            onSubtitleClick = playlist?.authorId?.let { id -> onAuthorClick?.let { { it(id) } } },
+            metadata = songCountLabel,
+            description = playlist?.description,
+            artwork = {
+                PlaylistHeaderArtwork(playlist, cover ?: playlist?.let(::libraryCover), previewThumbnail, fallbackIcon, it)
+            },
+            modifier = modifier,
+            titleModifier = titleModifier,
+            actions = actions,
+        )
+        return
+    }
     CollectionHeader(
         isWide = isWide,
         isMedium = isMedium,

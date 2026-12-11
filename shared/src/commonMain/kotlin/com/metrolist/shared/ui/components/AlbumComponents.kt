@@ -34,6 +34,8 @@ import com.metrolist.shared.generated.resources.n_song
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
+import com.metrolist.shared.ui.apple.AppleCollectionHeader
+import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.menu.artistLinksText
 import com.metrolist.shared.ui.navigation.AlbumArtworkRole
@@ -57,6 +59,21 @@ fun AlbumHeader(
     actions: @Composable (() -> Unit)? = null,
     titleModifier: Modifier = Modifier,
 ) {
+    // Modern album hook; keep the legacy header below untouched.
+    if (LocalModernCollectionBackground.current != null) {
+        AppleCollectionHeader(
+            title = album.title,
+            subtitle = artistLinksText(album.artists, onArtistClick),
+            metadata = listOfNotNull(songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) }, album.year)
+                .filter(String::isNotBlank).joinToString(" · "),
+            description = description,
+            artwork = { AlbumHeaderArtwork(album, it, 0.dp) },
+            modifier = modifier,
+            titleModifier = titleModifier,
+            actions = actions,
+        )
+        return
+    }
     CollectionHeader(
         isWide = isWide,
         isMedium = isMedium,

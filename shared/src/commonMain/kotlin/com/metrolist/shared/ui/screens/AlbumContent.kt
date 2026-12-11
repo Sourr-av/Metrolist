@@ -55,6 +55,8 @@ import com.metrolist.shared.model.filterForPlaylistSearch
 import com.metrolist.shared.model.indexOfPlaylistOccurrence
 import com.metrolist.shared.model.sortedForPlaylist
 import com.metrolist.shared.state.SongMetadataState
+import com.metrolist.shared.ui.apple.AppleAlbumFooter
+import com.metrolist.shared.ui.apple.AppleCollectionLayout
 import com.metrolist.shared.ui.components.AlbumHeader
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
@@ -130,6 +132,7 @@ fun AlbumContent(
     selectionControls: @Composable (() -> Unit)? = null,
     trackTrailingContent: @Composable ((SongItem, Int) -> Unit)? = null,
     isTrackSelected: (SongItem) -> Boolean = { false },
+    modernLayout: Boolean = false,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -187,6 +190,8 @@ fun AlbumContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
+    // Modern collection presentation; all state, gestures and callbacks below remain shared.
+    AppleCollectionLayout(enabled = modernLayout, searchOpen = isSearchOpen, artworkUrl = album.thumbnail) {
     Box(modifier.fillMaxSize()) {
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
@@ -380,6 +385,9 @@ fun AlbumContent(
                                             }
                                         }
 
+                                        if (modernLayout && effectiveQuery.isBlank()) {
+                                            item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs) }
+                                        }
                                         if (paginationContent != null) {
                                             item(key = "pagination") { paginationContent() }
                                         }
@@ -545,6 +553,9 @@ fun AlbumContent(
                                 }
                             }
 
+                            if (modernLayout && effectiveQuery.isBlank()) {
+                                item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs) }
+                            }
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }
                             }
@@ -596,4 +607,5 @@ fun AlbumContent(
             }
         }
     }
+    } // Modern collection scope.
 }

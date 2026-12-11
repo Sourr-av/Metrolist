@@ -10,6 +10,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.apple.AppleCollectionTrackContainer
+import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 
 @Composable
 fun GroupedListItem(
@@ -20,6 +22,11 @@ fun GroupedListItem(
     isCurrent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    // Modern collections use dividers instead of stacked cards.
+    if (LocalModernCollectionBackground.current != null) {
+        AppleCollectionTrackContainer(index, isSelected, modifier, content)
+        return
+    }
     val topRadius = if (index == 0) 16.dp else 4.dp
     val bottomRadius = if (index == count - 1) 16.dp else 4.dp
 
