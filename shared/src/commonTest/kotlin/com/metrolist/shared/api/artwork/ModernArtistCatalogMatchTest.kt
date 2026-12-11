@@ -23,12 +23,29 @@ class ModernArtistCatalogMatchTest {
     }
 
     @Test
-    fun rejectsBothTiesAndMultipleQualifiersEvenWithUnequalScores() {
-        for (other in listOf(listOf("First Song", "Second Song"), references)) {
-            val result = selectModernArtistByCatalog(references, ids,
-                mapOf(11L to references.take(2), 22L to other, 33L to emptyList()))
-            assertNull(result.artistId)
-            assertEquals("catalog_ambiguous", result.reason)
+    fun rejectsEqualTopScores() {
+        val result = selectModernArtistByCatalog(references, ids,
+            mapOf(11L to references.take(2), 22L to references.take(2), 33L to emptyList()))
+        assertNull(result.artistId)
+        assertEquals("catalog_ambiguous", result.reason)
+    }
+
+    @Test
+    fun choosesUniqueHighestScoreEvenWhenOtherCandidatesQualify() {
+        // Synthetic titles reproduce the reported 9-versus-4 score pattern, not downloaded catalogs.
+        val tracks = (1..21).map { "Track $it" }
+        val candidateIds = listOf(11L, 22L, 33L, 44L, 55L, 66L)
+        val catalogs = candidateIds.associateWith { id -> when (id) {
+            11L -> tracks.take(9)
+            55L -> tracks.take(4)
+            else -> emptyList()
+        } }
+        for (order in listOf(candidateIds, candidateIds.reversed())) {
+            val result = selectModernArtistByCatalog(tracks, order, catalogs)
+            assertEquals(11L, result.artistId)
+            assertEquals("catalog_top_match", result.reason)
+            assertEquals(9, result.scores[11L])
+            assertEquals(4, result.scores[55L])
         }
     }
 

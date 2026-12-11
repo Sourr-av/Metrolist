@@ -18,7 +18,7 @@ internal fun modernArtistTrackTitle(title: String): String = modernAppleArtistNa
 
 internal data class ModernArtistCatalogDecision(val artistId: Long?, val reason: String, val scores: Map<Long, Int>)
 
-/** No rank/popularity/first-result fallback. Every candidate must have a successfully fetched catalog. */
+/** Prefer the unique highest catalog score, never popularity/search order. All catalogs must be loaded. */
 internal fun selectModernArtistByCatalog(
     referenceTitles: List<String>,
     candidateIds: List<Long>,
@@ -35,10 +35,14 @@ internal fun selectModernArtistByCatalog(
     val scores = ids.associateWith { id ->
         catalogs.getValue(id).map(::modernArtistTrackTitle).toSet().intersect(references).size
     }
-    val confirmed = scores.filterValues { it >= ModernArtistMinimumTrackMatches }.keys
-    return when (confirmed.size) {
-        1 -> ModernArtistCatalogDecision(confirmed.single(), "catalog_unique_match", scores)
-        0 -> ModernArtistCatalogDecision(null, "catalog_no_match", scores)
-        else -> ModernArtistCatalogDecision(null, "catalog_ambiguous", scores)
+    val qualified = scores.filterValues { it >= ModernArtistMinimumTrackMatches }
+    val topScore = qualified.values.maxOrNull()
+        ?: return ModernArtistCatalogDecision(null, "catalog_no_match", scores)
+    val leaders = qualified.filterValues { it == topScore }.keys
+    return if (leaders.size == 1) {
+        ModernArtistCatalogDecision(leaders.single(),
+            if (qualified.size == 1) "catalog_unique_match" else "catalog_top_match", scores)
+    } else {
+        ModernArtistCatalogDecision(null, "catalog_ambiguous", scores)
     }
 }
