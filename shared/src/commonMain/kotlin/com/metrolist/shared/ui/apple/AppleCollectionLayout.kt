@@ -159,7 +159,7 @@ internal fun AppleCollectionActions(
                 ) {
                     Icon(icon, null, Modifier.size(20.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text(label, maxLines = 1)
+                    Text(label, style = AppleStyleTypography.button, maxLines = 1)
                 }
             }
         } else {

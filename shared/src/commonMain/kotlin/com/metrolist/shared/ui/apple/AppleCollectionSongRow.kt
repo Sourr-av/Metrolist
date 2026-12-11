@@ -87,7 +87,7 @@ internal fun AppleCollectionSongRow(
                     "${index + 1}",
                     color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppleStyleTypography.row,
                 )
             }
         }
@@ -95,6 +95,7 @@ internal fun AppleCollectionSongRow(
             ListItemTitle(
                 text = song.title,
                 isExplicit = false,
+                style = AppleStyleTypography.row,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                 color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.White,
             )
@@ -105,7 +106,7 @@ internal fun AppleCollectionSongRow(
                     onArtistClick = onArtistClick,
                     modifier = Modifier.weight(1f, fill = false),
                     clickable = clickableMetadata,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppleStyleTypography.caption,
                 )
             }
             if (showAlbum && song.album != null) {
@@ -114,7 +115,7 @@ internal fun AppleCollectionSongRow(
                     id = song.album.id,
                     onClick = onAlbumClick,
                     enabled = clickableMetadata,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppleStyleTypography.caption,
                 )
             }
             if (song.isPodcast) EpisodePlayedIndicator(song.id, song.duration)

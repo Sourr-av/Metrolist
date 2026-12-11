@@ -2,27 +2,158 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.sf_pro_display_bold
+import com.metrolist.shared.generated.resources.sf_pro_display_medium
+import com.metrolist.shared.generated.resources.sf_pro_display_regular
+import com.metrolist.shared.generated.resources.sf_pro_display_semibold
+import com.metrolist.shared.generated.resources.sf_pro_text_bold
+import com.metrolist.shared.generated.resources.sf_pro_text_medium
+import com.metrolist.shared.generated.resources.sf_pro_text_regular
+import com.metrolist.shared.generated.resources.sf_pro_text_semibold
+import org.jetbrains.compose.resources.Font
 
-// Replace only this font family when the licensed Inter resources are available.
+/** The only font-family and size policy for the opt-in modern layouts. */
 object AppleStyleTypography {
-    val fontFamily: FontFamily = FontFamily.Default
+    private fun usesDisplay(sizeSp: Float): Boolean = sizeSp >= 20f
+
+    val AppleTextFamily: FontFamily
+        @Composable get() = FontFamily(
+            Font(Res.font.sf_pro_text_regular, FontWeight.Normal),
+            Font(Res.font.sf_pro_text_medium, FontWeight.Medium),
+            Font(Res.font.sf_pro_text_semibold, FontWeight.SemiBold),
+            Font(Res.font.sf_pro_text_bold, FontWeight.Bold),
+        )
+
+    val AppleDisplayFamily: FontFamily
+        @Composable get() = FontFamily(
+            Font(Res.font.sf_pro_display_regular, FontWeight.Normal),
+            Font(Res.font.sf_pro_display_medium, FontWeight.Medium),
+            Font(Res.font.sf_pro_display_semibold, FontWeight.SemiBold),
+            Font(Res.font.sf_pro_display_bold, FontWeight.Bold),
+        )
+
+    internal data class Styles(
+        val largeTitle: TextStyle,
+        val sectionTitle: TextStyle,
+        val title: TextStyle,
+        val subtitle: TextStyle,
+        val row: TextStyle,
+        val miniTitle: TextStyle,
+        val caption: TextStyle,
+        val button: TextStyle,
+        val lyrics: TextStyle,
+    )
+
+    private fun styles(text: FontFamily, display: FontFamily): Styles {
+        fun style(size: Int, weight: FontWeight): TextStyle = TextStyle(
+            fontFamily = if (usesDisplay(size.toFloat())) display else text,
+            fontSize = size.sp,
+            lineHeight = (size * 1.25f).sp,
+            fontWeight = weight,
+            letterSpacing = if (usesDisplay(size.toFloat())) (-0.3).sp else 0.sp,
+        )
+        return Styles(
+            largeTitle = style(34, FontWeight.Bold),
+            sectionTitle = style(28, FontWeight.Bold),
+            title = style(22, FontWeight.Bold),
+            subtitle = style(17, FontWeight.Medium),
+            row = style(17, FontWeight.Medium),
+            miniTitle = style(15, FontWeight.SemiBold),
+            caption = style(13, FontWeight.Normal),
+            button = style(16, FontWeight.SemiBold),
+            lyrics = style(32, FontWeight.Bold),
+        )
+    }
+
+    internal val LocalStyles = staticCompositionLocalOf { styles(FontFamily.Default, FontFamily.Default) }
+
+    @Composable
+    internal fun rememberStyles(): Styles {
+        val text = AppleTextFamily
+        val display = AppleDisplayFamily
+        return remember(text, display) { styles(text, display) }
+    }
+
+    // Dynamic lyric sizes reuse the same threshold rather than inheriting a family's old size.
+    @Composable
+    internal fun forSize(style: TextStyle): TextStyle {
+        val displaySize = usesDisplay(style.fontSize.value)
+        return style.copy(
+            fontFamily = if (displaySize) LocalStyles.current.title.fontFamily else LocalStyles.current.row.fontFamily,
+            letterSpacing = if (displaySize) (-0.3).sp else 0.sp,
+        )
+    }
+
+    val largeTitle: TextStyle @Composable get() = LocalStyles.current.largeTitle
+    val sectionTitle: TextStyle @Composable get() = LocalStyles.current.sectionTitle
+    val title: TextStyle @Composable get() = LocalStyles.current.title
+    val subtitle: TextStyle @Composable get() = LocalStyles.current.subtitle
+    val row: TextStyle @Composable get() = LocalStyles.current.row
+    val miniTitle: TextStyle @Composable get() = LocalStyles.current.miniTitle
+    val caption: TextStyle @Composable get() = LocalStyles.current.caption
+    val button: TextStyle @Composable get() = LocalStyles.current.button
+    val lyrics: TextStyle @Composable get() = LocalStyles.current.lyrics
 }
 
 internal val LocalModernLyrics = staticCompositionLocalOf { false }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppleStyleTheme(content: @Composable () -> Unit) {
-    val typography = remember { Typography(fontFamily = AppleStyleTypography.fontFamily) }
-    MaterialTheme(typography = typography, content = content)
+    val styles = AppleStyleTypography.rememberStyles()
+    // Scoped only to this modern subtree, including reused text/lyrics components.
+    val typography = remember(styles) {
+        Typography(
+            displayLarge = styles.largeTitle,
+            displayMedium = styles.largeTitle,
+            displaySmall = styles.lyrics,
+            headlineLarge = styles.largeTitle,
+            headlineMedium = styles.sectionTitle,
+            headlineSmall = styles.title,
+            titleLarge = styles.title,
+            titleMedium = styles.subtitle,
+            titleSmall = styles.miniTitle,
+            bodyLarge = styles.row,
+            bodyMedium = styles.row,
+            bodySmall = styles.caption,
+            labelLarge = styles.button,
+            labelMedium = styles.caption,
+            labelSmall = styles.caption,
+            displayLargeEmphasized = styles.largeTitle.copy(fontWeight = FontWeight.Bold),
+            displayMediumEmphasized = styles.largeTitle.copy(fontWeight = FontWeight.Bold),
+            displaySmallEmphasized = styles.lyrics.copy(fontWeight = FontWeight.Bold),
+            headlineLargeEmphasized = styles.largeTitle.copy(fontWeight = FontWeight.Bold),
+            headlineMediumEmphasized = styles.sectionTitle.copy(fontWeight = FontWeight.Bold),
+            headlineSmallEmphasized = styles.title.copy(fontWeight = FontWeight.Bold),
+            titleLargeEmphasized = styles.title.copy(fontWeight = FontWeight.Bold),
+            titleMediumEmphasized = styles.subtitle.copy(fontWeight = FontWeight.Bold),
+            titleSmallEmphasized = styles.miniTitle.copy(fontWeight = FontWeight.Bold),
+            bodyLargeEmphasized = styles.row.copy(fontWeight = FontWeight.Bold),
+            bodyMediumEmphasized = styles.row.copy(fontWeight = FontWeight.Bold),
+            bodySmallEmphasized = styles.caption.copy(fontWeight = FontWeight.Bold),
+            labelLargeEmphasized = styles.button.copy(fontWeight = FontWeight.Bold),
+            labelMediumEmphasized = styles.caption.copy(fontWeight = FontWeight.Bold),
+            labelSmallEmphasized = styles.caption.copy(fontWeight = FontWeight.Bold),
+        )
+    }
+    CompositionLocalProvider(AppleStyleTypography.LocalStyles provides styles) {
+        MaterialTheme(typography = typography, content = content)
+    }
 }
 
 // Shared by the artwork and its fade. Set PausedArtworkScale to 1f to disable shrinking.

@@ -72,7 +72,7 @@ internal fun AppleCollectionHeader(
             Text(
                 title,
                 modifier = titleModifier.fillMaxWidth(),
-                style = MaterialTheme.typography.headlineMedium,
+                style = AppleStyleTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -81,7 +81,7 @@ internal fun AppleCollectionHeader(
                 Text(
                     subtitle,
                     modifier = if (onSubtitleClick != null) Modifier.clickable(onClick = onSubtitleClick) else Modifier,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppleStyleTypography.subtitle,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                 )
@@ -89,7 +89,7 @@ internal fun AppleCollectionHeader(
             if (!metadata.isNullOrBlank()) {
                 Text(
                     metadata,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppleStyleTypography.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -117,7 +117,7 @@ internal fun AppleCollectionFooter(text: String) {
     Text(
         text,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
-        style = MaterialTheme.typography.bodySmall,
+        style = AppleStyleTypography.caption,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

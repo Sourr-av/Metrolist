@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.apple
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,7 +67,7 @@ internal fun ApplePlayerAdapter(
             PlayerArtistLine(
                 artists = song?.artists,
                 onNavigateToArtist = onNavigateToArtist,
-                style = MaterialTheme.typography.titleMedium,
+                style = AppleStyleTypography.subtitle,
                 color = Color.White.copy(alpha = 0.6f),
                 iterations = if (active) 1 else 0,
             )
@@ -117,6 +116,7 @@ internal fun ApplePlayerAdapter(
                 progressColor = Color.White.copy(alpha = 0.7f),
                 isLive = uiState.isLive,
                 modernLayout = true,
+                timerTextStyle = AppleStyleTypography.caption,
             )
         },
         lyrics = {

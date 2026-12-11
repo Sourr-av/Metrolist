@@ -71,6 +71,8 @@ import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.WordTimestamp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.ui.apple.LocalModernLyrics
 import com.metrolist.shared.ui.components.lyrics.words.FixedMotionDurationScale
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
 import com.metrolist.shared.ui.components.lyrics.words.WordLevelLyrics
@@ -934,6 +936,7 @@ internal fun InlineLyricsLine(
             else -> TextAlign.Left
         }
 
+    // Modern-only typography hooks below re-evaluate the family at each lyric text size.
     val bodyFontFamily = MaterialTheme.typography.bodyLarge.fontFamily
     val mainStyle =
         remember(lyricsTextSize, lyricsLineSpacing, hasJoiningScript, visualAlignment, isRtlContent, bodyFontFamily) {
@@ -953,7 +956,7 @@ internal fun InlineLyricsLine(
                         trim = LineHeightStyle.Trim.Both,
                     ),
             )
-        }
+        }.let { if (LocalModernLyrics.current) AppleStyleTypography.forSize(it) else it }
 
     val bgStyle =
         remember(mainStyle, lyricsTextSize, lyricsLineSpacing) {
@@ -961,7 +964,7 @@ internal fun InlineLyricsLine(
                 fontSize = (lyricsTextSize * 0.62f).sp,
                 lineHeight = (lyricsTextSize * 0.62f * lyricsLineSpacing).sp,
             )
-        }
+        }.let { if (LocalModernLyrics.current) AppleStyleTypography.forSize(it) else it }
 
     val romanBgStyle =
         remember(bgStyle, lyricsTextSize, lyricsLineSpacing) {
@@ -969,7 +972,7 @@ internal fun InlineLyricsLine(
                 fontSize = (lyricsTextSize * 0.48f).sp,
                 lineHeight = (lyricsTextSize * 0.48f * lyricsLineSpacing).sp,
             )
-        }
+        }.let { if (LocalModernLyrics.current) AppleStyleTypography.forSize(it) else it }
 
     val bgText =
         remember(rawBgWordsForText, entry.backgroundText) {

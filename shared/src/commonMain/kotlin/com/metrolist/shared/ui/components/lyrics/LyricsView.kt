@@ -128,6 +128,7 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
+import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.ui.apple.LocalModernLyrics
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.expressiveEntrance
@@ -1242,10 +1243,11 @@ fun LyricsView(
                                         text = displayText,
                                         style =
                                             if (modernLayout) {
-                                                MaterialTheme.typography.bodyLarge.copy(
-                                                    fontSize = (Settings.shared.lyricsTextSize * textSizeMultiplier).sp,
-                                                    lineHeight = (Settings.shared.lyricsTextSize * textSizeMultiplier * Settings.shared.lyricsLineSpacing).sp,
-                                                    fontWeight = FontWeight.Bold,
+                                                AppleStyleTypography.forSize(
+                                                    AppleStyleTypography.lyrics.copy(
+                                                        fontSize = (Settings.shared.lyricsTextSize * textSizeMultiplier).sp,
+                                                        lineHeight = (Settings.shared.lyricsTextSize * textSizeMultiplier * Settings.shared.lyricsLineSpacing).sp,
+                                                    ),
                                                 )
                                             } else {
                                                 LocalTextStyle.current
