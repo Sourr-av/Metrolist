@@ -147,13 +147,23 @@ internal fun AppleArtistPage(
                     menu = { onItemLongClick(latest) }, save = onSaveArtistRelease?.let { { it(latest) } },
                     play = onPlayItem?.let { { it(latest) } })
             }
-            // SECTION 7: albums and singles.
+            sections.filter { (title, items) -> title != "latest_release" && items.isNotEmpty() && items.all { it is AlbumItem } }
+                .forEach { (title, items) -> item(key = "modern_artist_albums:$title") {
+                    val target = sectionBrowseIds[title]
+                    val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
+                        { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
+                    AppleArtistAlbums(title, items.filterIsInstance<AlbumItem>(), browse, artist.id,
+                        open = { album, token -> onAlbumArtworkClick?.invoke(album, token) ?: onItemClick(title, album) },
+                        menu = onItemLongClick,
+                        continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
+                } }
+
             // SECTION 8: related artists.
             // SECTION 9: about.
             renderArtistSections(
                 artistId = artist.id, topTracksSection = page.topTracksSection, videoSections = page.videoSections,
                 librarySection = page.librarySection, currentSongId = currentSongId, isPlaying = isPlaying,
-                onItemsVisible = onItemsVisible, sections = sections.filterKeys { it != page.topTracksSection && it != "latest_release" }, sectionBrowseIds = sectionBrowseIds,
+                onItemsVisible = onItemsVisible, sections = sections.filter { (title, items) -> title != page.topTracksSection && title != "latest_release" && !items.all { it is AlbumItem } }, sectionBrowseIds = sectionBrowseIds,
                 loadableSections = loadableSections, sectionContinuation = sectionContinuation,
                 onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onAlbumArtworkClick = onAlbumArtworkClick,
                 onItemLongClick = onItemLongClick, songContainer = songContainer, onSectionClick = onSectionClick,
