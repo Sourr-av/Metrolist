@@ -1,0 +1,72 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
+package com.metrolist.shared.ui.apple
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.Screen
+import org.jetbrains.compose.resources.stringResource
+
+val ModernDockSideInset = 68.dp // 12dp outside + 48dp circle + 8dp gap on each side
+fun modernNavigationDockHeight(density: Density): Dp = with(density) {
+    maxOf(56.dp, 18.75.sp.toDp() + 16.25.sp.toDp() + 12.dp)
+}
+
+internal fun modernDockLeftDestination(route: Screen?): Screen = when (route) {
+    Screen.Home, is Screen.Album, is Screen.Artist -> Screen.Library
+    else -> Screen.Home
+}
+
+/** Sibling of the morphing player sheet: side circles must not be clipped to the centre pill. */
+@Composable
+fun AppleNavigationDock(
+    route: Screen?, hasMedia: Boolean, onNavigate: (Screen) -> Unit,
+    onRecognize: () -> Unit, modifier: Modifier = Modifier,
+) {
+    val destination = modernDockLeftDestination(route)
+    val recognizeLabel = stringResource(Res.string.recognize_music)
+    AppleStyleTheme {
+        Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(48.dp).appleGlass(CircleShape)
+                .combinedClickable(role = Role.Button, onClick = { onNavigate(destination) }), contentAlignment = Alignment.Center) {
+                Icon(if (destination == Screen.Library) MetrolistIcons.Outlined.LibraryMusic else MetrolistIcons.Filled.Home,
+                    stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
+                    Modifier.size(26.dp), tint = Color.White)
+            }
+            if (hasMedia) Spacer(Modifier.weight(1f))
+            else Row(Modifier.weight(1f).fillMaxHeight().appleGlass(CircleShape).padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(MetrolistIcons.Outlined.LibraryMusic, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
+                Text(stringResource(Res.string.modern_dock_not_playing), style = AppleStyleTypography.miniTitle,
+                    color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f))
+                // No media means no fake playback/expand action.
+                Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = AppleStyleColors.Muted)
+            }
+            Box(Modifier.size(48.dp).appleGlass(CircleShape)
+                .semantics { customActions = listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) }
+                .combinedClickable(role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
+                contentAlignment = Alignment.Center) {
+                Icon(MetrolistIcons.Default.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
+            }
+        }
+    }
+}

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ fun AppleMiniPlayer(
     modifier: Modifier = Modifier,
     marqueeModifier: Modifier = Modifier,
     artwork: (@Composable () -> Unit)? = null,
+    compactDock: Boolean = false,
 ) {
     val resolvedArtwork = LocalArtworkProvider.current.artwork(
         ArtworkRequest(youtubeId = youtubeId, albumSquareUrl = artworkUrl, artistName = artist, albumTitle = albumTitle),
@@ -65,11 +67,11 @@ fun AppleMiniPlayer(
             onClick = null,
         ) {
             Row(
-                Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                Modifier.fillMaxSize().padding(horizontal = if (compactDock) 8.dp else 10.dp, vertical = if (compactDock) 4.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compactDock) 8.dp else 10.dp),
             ) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))) {
+                Box(Modifier.size(if (compactDock) 36.dp else 44.dp).clip(RoundedCornerShape(8.dp))) {
                     if (artwork != null) {
                         artwork()
                     } else {
@@ -106,12 +108,13 @@ fun AppleMiniPlayer(
                 }
                 if (isLoading) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
+                        if (compactDock) CircularProgressIndicator(Modifier.size(24.dp), color = AppleStyleColors.Text, strokeWidth = 2.dp)
+                        else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     }
                 } else {
                     AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = 28.dp)
                 }
-                AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
+                if (!compactDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
                     enabled = canSkipNext, glyphSize = 28.dp)
             }
         }

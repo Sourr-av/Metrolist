@@ -1,0 +1,37 @@
+# Modern mobile bottom navigation dock
+
+The requested dock replaces the separate bottom tabs + full-width mini-player stack on opted-in modern **bottom-navigation touch layouts**. It uses a left navigation circle, compact centre music pill and right search circle. Foreground controls remain neutral white/grey; no red selection tint is introduced. Desktop, TV/automotive, navigation-rail layouts and explicitly desktop-style tablet mini-players keep their existing UI. Modern OFF keeps the previous bottom navigation/mini-player paths.
+
+## Route policy
+
+The left icon describes its **destination**, not the currently selected screen:
+
+| Current route | Left button opens |
+| --- | --- |
+| Home | Library |
+| Library | Home |
+| Album | Library |
+| Artist | Library |
+| Anything else (including expanded artist shelves and Search) | Home |
+
+This uses the actual visible route, not the originating tab. Navigation calls `navigateToRoot` so Library/Home buttons land on those root pages rather than a retained album/artist in that stack. Search opens the real Search root. Long-pressing Search retains a recognition shortcut and exposes the same action to accessibility. Existing More/settings routes remain accessible through their existing screen controls; optional extra tab buttons are not duplicated into the new three-part dock.
+
+## Layout and player behavior
+
+- Shared `ui/apple/AppleNavigationDock.kt`: 48dp side circles, 12dp outside margins and 8dp clearance from the player. The centre player reserves 68dp on each side. Dock height starts at 56dp and scales with the two SF text lines.
+- Shared `AppleMiniPlayer`: `compactDock` defaults OFF. The dock variant uses 36dp artwork, compact spacing, Play/Pause (or the existing listen-together guest mute/unmute action) and a round loading spinner. It omits the visible Next button to preserve title space, matching the reference. Next/previous by swipe stay wired in the existing Android gesture host. Full-width/non-dock mini-player behavior is unchanged.
+- Android `MiniPlayer`: optional dock sizing passes through to the existing Apple card, without replacing playback, artwork/video source, queue logic, live state, casting/listen-together controls, stop accessibility action or the player-sheet expand callback.
+- The side circles are a sibling overlay outside the player's morph clip. Only the centre PlayerSheetSurface registers the compact bounds and expands into the existing full player. No fullscreen-player transport/layout/tint code was changed. Side circles disappear during full-player expansion/while expanded.
+- Without media, the dock still offers navigation and a neutral **Not Playing** centre placeholder. Its play glyph is decorative, not a fake enabled action. No session is loaded or playback started by the placeholder.
+
+## Insets and visibility
+
+The host suppresses its former bottom/floating navigation when the dock is active and removes that old navigation inset. It reserves the compact dock height, existing 6dp modern bottom spacing and safe system-bottom inset both with media and without media. No separate old tab row is left below it. Horizontal safe bars are applied by the host once; the compact mini-player skips its old extra inner horizontal inset.
+
+The dock hides for the IME, full-player expansion, immersive content, PiP or obscured content. Modern Search's bottom text field then remains above the keyboard, rather than a music dock floating over the keys. With the keyboard closed it honors the updated dock occupied inset. Hiding for the IME may briefly animate the existing player-sheet collapse anchor; this needs device verification, especially opening/closing the keyboard repeatedly.
+
+## Validation
+
+Added source-only `AppleNavigationDockTest` fixtures for Home/Library/Album/Artist/other-route destination policy and density/font-scaled dock metrics. They have **not been executed**. Static Kotlin syntax, XML resources, protected-source/wiring guards and `git diff --check` were used; no Gradle build, Kotlin compilation or device rendering/gesture test was run.
+
+Device checks: Home→Library→Home; open album/artist from either tab and verify Library action; open playlist/browse/settings and verify Home action; Search and long-press recognition; no-media placeholder before first playback and after stop; long titles and large system font size; play/pause/loading/live/listen-together guest controls; next/previous swipe on the centre only; expand/drag/back/dismiss sheet with unclipped side circles; keyboard open/close with and without media; safe gesture/three-button nav insets; rotation/rail/desktop mini-player setting; PiP and immersive video; modern OFF. This is reference-inspired geometry, not a claim of native Apple glass or pixel-perfect rendering.

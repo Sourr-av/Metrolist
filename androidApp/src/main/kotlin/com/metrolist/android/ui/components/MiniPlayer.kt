@@ -145,6 +145,7 @@ import com.metrolist.shared.state.toggleArtistSubscription
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleMiniPlayer
+import com.metrolist.shared.ui.apple.modernNavigationDockHeight
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -192,6 +193,7 @@ fun MiniPlayer(
     bottomSheetState: BottomSheetState? = null,
     cardFocusRequester: FocusRequester? = null,
     useModernLayout: Boolean = false,
+    useNavigationDock: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
 
@@ -344,7 +346,9 @@ fun MiniPlayer(
             modifier
                 .fillMaxWidth()
                 .height(
-                    if (useDesktopLayout) {
+                    if (useNavigationDock) {
+                        modernNavigationDockHeight(LocalDensity.current)
+                    } else if (useDesktopLayout) {
                         DesktopMiniPlayerHeight
                     } else if (isExpressiveMiniPlayer) {
                         ExpressiveMiniPlayerHeight
@@ -354,7 +358,9 @@ fun MiniPlayer(
                         MiniPlayerHeight
                     },
                 ).then(
-                    if (isModern || isExpressiveMiniPlayer) {
+                    if (useNavigationDock) {
+                        Modifier // Dock host already supplies safe horizontal insets and side-circle clearance.
+                    } else if (isModern || isExpressiveMiniPlayer) {
                         Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .padding(horizontal = ModernMiniPlayerHorizontalPadding)
@@ -471,6 +477,7 @@ fun MiniPlayer(
         MiniPlayerCard(
             useDesktopLayout = useDesktopLayout,
             useModernLayout = useModernLayout,
+            useNavigationDock = useNavigationDock,
             currentSong = song,
             isLive = isLive,
             modifier = Modifier.onSizeChanged { progressWidthPx = it.width },
@@ -636,6 +643,7 @@ internal fun MiniPlayerCard(
     showVideo: Boolean,
     focusRequester: FocusRequester?,
     useModernLayout: Boolean = false,
+    useNavigationDock: Boolean = false,
 ) {
     val miniPlayerBlurRadiusPx = with(LocalDensity.current) { 60.dp.toPx() }
     val previousLabel = stringResource(Res.string.previous)
@@ -645,6 +653,7 @@ internal fun MiniPlayerCard(
     // Keep the gesture host and PlayerSheetSurface morph; replace only the card.
     if (useModernLayout && !useDesktopLayout && !isTv) {
         AppleMiniPlayer(
+            compactDock = useNavigationDock,
             youtubeId = currentSong.id,
             title = currentSong.title,
             artist = currentSong.artists.joinToString { it.displayName },
@@ -672,7 +681,7 @@ internal fun MiniPlayerCard(
             onExpand = onExpand,
             onTogglePlay = onTogglePlayPause,
             onNext = onSkipNext,
-            modifier = modifier.fillMaxWidth().height(modernMiniPlayerHeight(LocalDensity.current))
+            modifier = modifier.fillMaxWidth().height(if (useNavigationDock) modernNavigationDockHeight(LocalDensity.current) else modernMiniPlayerHeight(LocalDensity.current))
                 .graphicsLayer { translationX = dragOffset.value.x }
                 .testTag("mini_player_card"),
             marqueeModifier = marqueeModifier,

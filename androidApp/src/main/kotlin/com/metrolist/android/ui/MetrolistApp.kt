@@ -780,7 +780,7 @@ fun MetrolistApp(
         val captionHeight = WindowInsets.captionBar.getTop(LocalDensity.current)
         val statusBarHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
         val hasDesktopCaption = shouldUseDesktopCaption(Build.VERSION.SDK_INT, captionHeight, useDesktopLayout, statusBarHeight)
-        val shouldShowNavigationBar =
+        val legacyShouldShowNavigationBar =
             (useDesktopUi || currentRoute in topLevelRoutes) &&
                 !(currentRoute == Screen.Search && searchResultsVisible)
         val usesDirectionalNavigation = isAndroidTv || isAutomotive
@@ -802,15 +802,18 @@ fun MetrolistApp(
                 }
             }
         val useNavigationRail = !navigationSuiteType.isNavigationBar
+        val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
+        val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
         val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
+            Settings.shared.floatingNavBar && !useModernNavigationDock && !useDesktopUi && !usesDirectionalNavigation &&
                 navigationSuiteType.isNavigationBar
         val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
         val shouldHideMiniPlayerForIme = isLandscape && isImeVisible
         val shouldShowMiniPlayer = hasMedia
         val immersiveContent = remember { mutableStateOf(false) }
-        val shouldRenderMiniPlayer = shouldShowMiniPlayer && !shouldHideMiniPlayerForIme
+        val shouldReserveModernDock = useModernNavigationDock && !isImeVisible
+        val shouldRenderMiniPlayer = shouldShowMiniPlayer && !shouldHideMiniPlayerForIme && (!useModernNavigationDock || !isImeVisible)
 
         val topLevelScreens = remember { setOf(Screen.Home, Screen.Library, Screen.EasterEgg) }
         val shouldShowTopBar =
@@ -871,13 +874,16 @@ fun MetrolistApp(
         val hiddenMiniPlayerBottomOffset = safeBottomPadding + miniPlayerBottomSpacing
         val navigationBottomInset =
             when {
+                useModernNavigationDock -> 0.dp
                 !hasBottomNavigation -> 0.dp
                 useFloatingNavBar -> floatingNavBarHeight
                 else -> navigationBarContentInset
             }
-        val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar
+        val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar && !useModernNavigationDock
         val miniPlayerHeight =
-            if (useDesktopMiniPlayer) {
+            if (useModernNavigationDock) {
+                com.metrolist.shared.ui.apple.modernNavigationDockHeight(LocalDensity.current)
+            } else if (useDesktopMiniPlayer) {
                 DesktopMiniPlayerHeight
             } else if (isExpressiveMiniPlayer) {
                 ExpressiveMiniPlayerHeight
@@ -888,11 +894,11 @@ fun MetrolistApp(
             }
         val miniPlayerInsets =
             calculateMiniPlayerInsets(
-                systemBottomInset = if (shouldRenderMiniPlayer) safeBottomPadding else navigationBarBottomPadding,
+                systemBottomInset = if (shouldRenderMiniPlayer || shouldReserveModernDock) safeBottomPadding else navigationBarBottomPadding,
                 navigationBottomInset = navigationBottomInset,
                 navigationConsumesSpace = navigationConsumesSpace,
-                playerHeight = if (shouldRenderMiniPlayer) miniPlayerHeight else 0.dp,
-                playerBottomSpacing = if (shouldRenderMiniPlayer) miniPlayerBottomSpacing else 0.dp,
+                playerHeight = if (shouldRenderMiniPlayer || shouldReserveModernDock) miniPlayerHeight else 0.dp,
+                playerBottomSpacing = if (shouldRenderMiniPlayer || shouldReserveModernDock) miniPlayerBottomSpacing else 0.dp,
             )
         val miniPlayerCollapsedBound =
             if (!shouldRenderMiniPlayer) {
@@ -902,14 +908,14 @@ fun MetrolistApp(
             }
 
         val hiddenMiniPlayerContentInset =
-            if (shouldRenderMiniPlayer) {
+            if (shouldRenderMiniPlayer || shouldReserveModernDock) {
                 miniPlayerHeight + hiddenMiniPlayerBottomOffset
             } else {
                 navigationBarBottomPadding
             }
         val floatingContentInset = if (useFloatingNavBar && shouldShowNavigationBar) floatingNavBarHeight else 0.dp
         val visibleMiniPlayerContentInset =
-            (if (shouldRenderMiniPlayer) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp) + floatingContentInset
+            (if (shouldRenderMiniPlayer || shouldReserveModernDock) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp) + floatingContentInset
         val miniPlayerContentInset = {
             val animatedInset =
                 if (hasBottomNavigation) {
@@ -1879,6 +1885,7 @@ fun MetrolistApp(
                                     MiniPlayer(
                                         useDesktopLayout = useDesktopMiniPlayer,
                                         useModernLayout = useModernLayout,
+                                        useNavigationDock = useModernNavigationDock,
                                         onExpand = {
                                             focusManager.clearFocus(force = true)
                                             keyboardController?.hide()
@@ -1896,6 +1903,7 @@ fun MetrolistApp(
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
+                                                .then(if (useModernNavigationDock) Modifier.padding(horizontal = com.metrolist.shared.ui.apple.ModernDockSideInset) else Modifier)
                                                 .semantics {
                                                     customActions =
                                                         listOf(
@@ -1956,6 +1964,30 @@ fun MetrolistApp(
                                 },
                             )
                         }
+                    }
+
+                    // Keep navigation outside the player's morph clip: only the middle pill expands.
+                    if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && !contentObscured &&
+                        !isPlayerExpandedOrExpanding && (!hasMedia || playerBottomSheetState.isCollapsed)
+                    ) {
+                        com.metrolist.shared.ui.apple.AppleNavigationDock(
+                            route = currentRoute as? Screen,
+                            hasMedia = hasMedia,
+                            onNavigate = { destination ->
+                                hapticManager.perform(HapticEvent.PRESS)
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
+                                navigator.navigateToRoot(destination)
+                            },
+                            onRecognize = {
+                                hapticManager.perform(HapticEvent.LONG_PRESS)
+                                navigator.navigate(Screen.Recognition)
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
+                                .padding(bottom = hiddenMiniPlayerBottomOffset)
+                                .height(miniPlayerHeight).zIndex(2f),
+                        )
                     }
 
                     SnackbarHost(
