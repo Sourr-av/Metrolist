@@ -4,6 +4,7 @@ package com.metrolist.shared.ui.screens
 
 import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
+import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.apple.AppleArtistPhoto
 import com.metrolist.shared.ui.apple.rememberAppleArtistPhoto
@@ -256,7 +257,7 @@ fun ArtistScreen(
     aboutImageUrl: String? = artist?.banner ?: artist?.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistPhotoLoader: suspend (String) -> ModernArtistPhotoLookup = { ModernArtistPhotoLookup() },
+    modernArtistPhotoLoader: suspend (String, List<String>) -> ModernArtistPhotoLookup = { _, _ -> ModernArtistPhotoLookup() },
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -446,7 +447,7 @@ private fun ArtistScreenContent(
     aboutImageUrl: String? = artist.banner ?: artist.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistPhotoLoader: suspend (String) -> ModernArtistPhotoLookup = { ModernArtistPhotoLookup() },
+    modernArtistPhotoLoader: suspend (String, List<String>) -> ModernArtistPhotoLookup = { _, _ -> ModernArtistPhotoLookup() },
     onAppBarVisibleChange: (Boolean) -> Unit = {},
 ) {
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
@@ -480,12 +481,13 @@ private fun ArtistScreenContent(
         val headerTop = contentPadding.calculateTopPadding()
         // Apple-only modern source. No YouTube fallback or pixel classification.
         val modernArtist = modernCollectionLayoutEnabled()
+        val referenceTitles = if (modernArtist) remember(artist.id, sections) { modernArtistReferenceTitles(artist.id, sections) } else emptyList()
         val applePhoto = if (modernArtist && !isPlaceholder) key(
-            artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
+            artist.id, artist.title, referenceTitles, Settings.shared.enableAppleMusicArtistImages,
             Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage,
         ) {
             rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
-                modernArtistPhotoLoader)
+                referenceTitles, modernArtistPhotoLoader)
         } else null
         val noHero = modernArtist && applePhoto == null
         // The picture stays put while the list scrolls; the page content slides up over it.

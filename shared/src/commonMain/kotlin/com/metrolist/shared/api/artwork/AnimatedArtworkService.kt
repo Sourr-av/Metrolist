@@ -19,6 +19,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -360,7 +365,7 @@ class AnimatedArtworkService internal constructor(
     }
 
     /** Modern still-photo lookup only; never consumes legacy cache entries lacking Apple identity. */
-    suspend fun fetchModernArtistPhoto(artist: String): ModernArtistPhotoLookup {
+    suspend fun fetchModernArtistPhoto(artist: String, referenceTitles: List<String> = emptyList()): ModernArtistPhotoLookup {
         if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         if (artist.isBlank()) return ModernArtistPhotoLookup(stage = "input", reason = "empty_artist_name")
         val country = Settings.shared.lastResolvedContentCountry.lowercase().takeIf(String::isNotBlank)
@@ -368,29 +373,72 @@ class AnimatedArtworkService internal constructor(
         val language = Settings.shared.lastResolvedContentLanguage.lowercase()
         var stage = "artist_search"
         var id: Long? = null
+        var candidateIds = emptyList<Long>()
+        var catalogScores = emptyMap<Long, Int>()
+        val referenceCount = referenceTitles.map(::modernArtistTrackTitle).filter(String::isNotBlank).toSet().size
+        var resolution = "unresolved"
+        fun result(reason: String, artwork: ArtistArtworkResult? = null, httpStatus: Int? = null) =
+            ModernArtistPhotoLookup(artwork, stage, reason, httpStatus, id, country,
+                candidateCount = candidateIds.size, referenceTrackCount = referenceCount,
+                catalogScores = catalogScores, resolution = resolution)
         return try {
-            val resolvedId = resolveArtistId(artist, preserveFullName = true, country = country,
-                propagateFailures = true, modernNameMatch = true)
-                ?: return ModernArtistPhotoLookup(stage = stage, reason = "no_unique_name_match", storefront = country)
-            id = resolvedId
+            var resolvedId = resolveArtistId(artist, preserveFullName = true, country = country,
+                propagateFailures = true, modernNameMatch = true, onModernCandidates = { candidateIds = it })
+            if (resolvedId == null && candidateIds.size > 1) {
+                stage = "catalog_disambiguation"
+                if (referenceCount < ModernArtistMinimumTrackMatches) return result("insufficient_reference_tracks")
+                if (candidateIds.size > ModernArtistMaxCatalogCandidates) return result("too_many_candidates")
+                // Bounded parallel requests. Any timeout/error rejects the incomplete comparison.
+                val catalogs = withTimeout(25_000.milliseconds) {
+                    coroutineScope {
+                        val permits = Semaphore(3)
+                        candidateIds.map { candidate -> async {
+                            permits.withPermit { candidate to fetchModernArtistCatalog(candidate, country) }
+                        } }.awaitAll().toMap()
+                    }
+                }
+                val decision = selectModernArtistByCatalog(referenceTitles, candidateIds, catalogs)
+                catalogScores = decision.scores
+                resolvedId = decision.artistId
+                resolution = decision.reason
+                if (resolvedId == null) return result(decision.reason)
+            } else if (resolvedId != null) {
+                resolution = "unique_name"
+            }
+            val confirmedId = resolvedId ?: return result("no_unique_name_match")
+            id = confirmedId
             stage = "web_token"
-            val token = getDevToken(country) ?: return ModernArtistPhotoLookup(
-                stage = stage, reason = "token_unavailable", appleArtistId = id, storefront = country)
+            val token = getDevToken(country) ?: return result("token_unavailable")
             stage = "artist_metadata"
-            val artwork = fetchArtistAssets(resolvedId, token, country, language, includeImage = true, includeVideo = false,
+            val artwork = fetchArtistAssets(confirmedId, token, country, language, includeImage = true, includeVideo = false,
                 videoResolution = Settings.shared.appleMusicArtistVideoResolution, retainIdentity = true)
-            ModernArtistPhotoLookup(artwork, stage, if (artwork == null) "missing_artist_attributes" else "metadata_loaded",
-                appleArtistId = id, storefront = country)
+            result(if (artwork == null) "missing_artist_attributes" else "metadata_loaded", artwork)
         } catch (_: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            ModernArtistPhotoLookup(stage = stage, reason = "timeout", appleArtistId = id, storefront = country)
+            result("timeout")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             val status = (error as? ArtistArtworkFetchException)?.httpStatus
-            ModernArtistPhotoLookup(stage = stage, reason = if (status != null && status !in 200..299)
-                "http_error" else "request_or_parse_error", httpStatus = status, appleArtistId = id, storefront = country)
+            result(if (status != null && status !in 200..299) "http_error" else "request_or_parse_error", httpStatus = status)
         }
+    }
+
+    /** Only used for modern same-name disambiguation; never changes the legacy/player resolver. */
+    private suspend fun fetchModernArtistCatalog(artistId: Long, country: String): List<String> {
+        val response = withTimeout(10_000.milliseconds) {
+            httpClient.prepareGet("https://itunes.apple.com/lookup") {
+                parameter("id", artistId)
+                parameter("entity", "song")
+                parameter("limit", 200)
+                parameter("country", country)
+            }.readTextLimited(MAX_JSON_RESPONSE_BYTES)
+        }
+        if (!response.status.isSuccess()) throw ArtistArtworkFetchException("Catalog lookup failed", response.status.value)
+        val body = response.body ?: throw ArtistArtworkFetchException("Catalog body unavailable")
+        return json.decodeFromString<ModernArtistCatalogResponse>(body).results
+            .filter { it.kind == "song" && it.artistId == artistId }
+            .map { it.trackName }.filter(String::isNotBlank)
     }
 
     suspend fun fetchArtistArtwork(artist: String): ArtistArtworkFetchResult {
@@ -882,6 +930,7 @@ class AnimatedArtworkService internal constructor(
         country: String = Settings.shared.lastResolvedContentCountry,
         propagateFailures: Boolean = false,
         modernNameMatch: Boolean = false,
+        onModernCandidates: ((List<Long>) -> Unit)? = null,
     ): Long? {
         try {
             val response =
@@ -912,8 +961,9 @@ class AnimatedArtworkService internal constructor(
                             else if (preserveFullName) normalizeArtistProfileName(result.artistName) else normalizeArtist(result.artistName)
                         resultName == targetName && result.artistId > 0L
                     }.distinctBy { it.artistId }
+            if (modernNameMatch) onModernCandidates?.invoke(matches.map { it.artistId })
             if (matches.size > 1) {
-                YtLogger.w(TAG, "Artist ID lookup is ambiguous (${matches.size} exact matches)")
+                if (!modernNameMatch) YtLogger.w(TAG, "Artist ID lookup is ambiguous (${matches.size} exact matches)")
                 return null
             }
             return matches.firstOrNull()?.artistId
@@ -1581,4 +1631,14 @@ private data class AniTunesArtistSearchResponse(
 private data class AniTunesArtistResult(
     val artistName: String = "",
     val artistId: Long = 0,
+)
+
+@Serializable
+private data class ModernArtistCatalogResponse(val results: List<ModernArtistCatalogItem>)
+
+@Serializable
+private data class ModernArtistCatalogItem(
+    val artistId: Long = 0,
+    val trackName: String = "",
+    val kind: String = "",
 )

@@ -1,0 +1,44 @@
+package com.metrolist.shared.api.artwork
+
+import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.model.YTItem
+
+internal const val ModernArtistMinimumTrackMatches = 2
+internal const val ModernArtistMaxCatalogCandidates = 8
+
+/** Only existing songs explicitly linked to this YouTube artist, not related-artist shelves. */
+internal fun modernArtistReferenceTitles(artistId: String, sections: Map<String, List<YTItem>>): List<String> =
+    sections.values.flatten().filterIsInstance<SongItem>()
+        .filter { song -> song.artists.any { it.id == artistId } }
+        .map { it.canonicalTitle?.takeIf(String::isNotBlank) ?: it.title }
+        .filter(String::isNotBlank).distinct().sorted()
+
+internal fun modernArtistTrackTitle(title: String): String = modernAppleArtistName(title)
+    .replace(Regex("\\s+"), " ")
+
+internal data class ModernArtistCatalogDecision(val artistId: Long?, val reason: String, val scores: Map<Long, Int>)
+
+/** No rank/popularity/first-result fallback. Every candidate must have a successfully fetched catalog. */
+internal fun selectModernArtistByCatalog(
+    referenceTitles: List<String>,
+    candidateIds: List<Long>,
+    catalogs: Map<Long, List<String>>,
+): ModernArtistCatalogDecision {
+    val references = referenceTitles.map(::modernArtistTrackTitle).filter(String::isNotBlank).toSet()
+    val ids = candidateIds.distinct()
+    if (references.size < ModernArtistMinimumTrackMatches)
+        return ModernArtistCatalogDecision(null, "insufficient_reference_tracks", emptyMap())
+    if (ids.size > ModernArtistMaxCatalogCandidates)
+        return ModernArtistCatalogDecision(null, "too_many_candidates", emptyMap())
+    if (ids.any { it !in catalogs })
+        return ModernArtistCatalogDecision(null, "incomplete_candidate_catalogs", emptyMap())
+    val scores = ids.associateWith { id ->
+        catalogs.getValue(id).map(::modernArtistTrackTitle).toSet().intersect(references).size
+    }
+    val confirmed = scores.filterValues { it >= ModernArtistMinimumTrackMatches }.keys
+    return when (confirmed.size) {
+        1 -> ModernArtistCatalogDecision(confirmed.single(), "catalog_unique_match", scores)
+        0 -> ModernArtistCatalogDecision(null, "catalog_no_match", scores)
+        else -> ModernArtistCatalogDecision(null, "catalog_ambiguous", scores)
+    }
+}

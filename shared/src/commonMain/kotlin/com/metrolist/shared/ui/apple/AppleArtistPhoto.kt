@@ -35,11 +35,12 @@ internal fun rememberAppleArtistPhoto(
     artistId: String,
     artistName: String,
     enabled: Boolean,
-    load: suspend (String) -> ModernArtistPhotoLookup,
+    referenceTitles: List<String>,
+    load: suspend (String, List<String>) -> ModernArtistPhotoLookup,
 ): ImageBitmap? {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
-    val bitmap by produceState<ImageBitmap?>(null, context, artistId, artistName, enabled) {
+    val bitmap by produceState<ImageBitmap?>(null, context, artistId, artistName, enabled, referenceTitles) {
         value = null
         var lookup = ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         var nameMatch = false
@@ -53,7 +54,7 @@ internal fun rememberAppleArtistPhoto(
             if (enabled) {
                 stage = "lookup"
                 reason = "loader_error"
-                lookup = withContext(Dispatchers.IO) { loader(artistName) }
+                lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles) }
                 stage = lookup.stage
                 reason = lookup.reason
                 val candidate = lookup.artwork
@@ -114,7 +115,9 @@ internal fun rememberAppleArtistPhoto(
             "appleArtistName=${quoted(lookup.artwork?.appleArtistName)} nameMatch=$nameMatch nameMatchChecked=$nameMatchChecked " +
             "displayedUrl=${quoted(loggedUrl)} decodedWxH=${decoded?.let { "${it.width}x${it.height}" } ?: "none"} " +
             "overrideEnabled=$enabled stage=$stage reason=$reason httpStatus=${lookup.httpStatus ?: "none"} " +
-            "storefront=${quoted(lookup.storefront)} imageError=${quoted(imageError)}")
+            "storefront=${quoted(lookup.storefront)} imageError=${quoted(imageError)} " +
+            "candidateCount=${lookup.candidateCount} referenceTrackCount=${lookup.referenceTrackCount} " +
+            "resolution=${lookup.resolution} catalogScores=${quoted(lookup.catalogScores.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })}")
     }
     return bitmap
 }

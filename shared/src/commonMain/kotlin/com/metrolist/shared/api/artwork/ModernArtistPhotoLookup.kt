@@ -8,4 +8,8 @@ data class ModernArtistPhotoLookup(
     val httpStatus: Int? = null,
     val appleArtistId: Long? = artwork?.appleArtistId,
     val storefront: String? = null,
+    val candidateCount: Int = 0,
+    val referenceTrackCount: Int = 0,
+    val catalogScores: Map<Long, Int> = emptyMap(),
+    val resolution: String = "unresolved",
 )

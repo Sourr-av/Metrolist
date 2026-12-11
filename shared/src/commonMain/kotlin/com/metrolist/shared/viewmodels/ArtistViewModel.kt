@@ -181,7 +181,8 @@ class ArtistViewModel(
     }
 
     // Modern header only; legacy lookup/state/callbacks remain untouched.
-    suspend fun loadModernArtistPhoto(artistName: String) = animatedArtworkService.fetchModernArtistPhoto(artistName)
+    suspend fun loadModernArtistPhoto(artistName: String, referenceTitles: List<String>) =
+        animatedArtworkService.fetchModernArtistPhoto(artistName, referenceTitles)
 
     private fun fetchAppleMusicArtwork(artistName: String) {
         val requestKey =
