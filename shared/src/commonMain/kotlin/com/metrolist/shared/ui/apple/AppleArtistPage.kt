@@ -88,127 +88,129 @@ internal fun AppleArtistPage(
     else monthlyAudienceText(artist.monthlyListeners, stringResource(Res.string.modern_artist_monthly_listeners))
     val heroGone by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     LaunchedEffect(heroGone) { onAppBarVisibleChange(heroGone) }
-    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
-        val baseHeroHeight = maxWidth
-        val density = LocalDensity.current
-        val baseHeroPx = with(density) { baseHeroHeight.toPx() }
-        val stretch = rememberArtistHeroStretch(listState, baseHeroPx)
-        val heroScrollPx = {
-            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat()
-            else baseHeroPx + with(density) { ArtistHeroContentExtension.toPx() }
-        }
-        AppleArtistBackdrop(backdrop, heroHeightPx = { baseHeroPx + stretch.extraPx }, heroScrollPx = heroScrollPx,
-            modifier = Modifier.fillMaxSize())
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(stretch.connection),
-            overscrollEffect = null,
-            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
-            item(key = "modern_artist_hero") {
-                val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
-                Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
-                    if (media?.bitmap != null || videoUrl != null) {
-                        AppleArtistHeroArtwork(media?.bitmap, Modifier.fillMaxWidth()
-                            .height(baseHeroHeight + with(density) { stretch.extraPx.toDp() })
-                            .artistHeroEdgeFade().graphicsLayer {
-                                scaleX = stretch.zoom; scaleY = stretch.zoom
-                                alpha = if (backdrop != null) 1f - blurProgress else 1f
-                            }.then(if (blurProgress > 0f) Modifier.splitBackdropBlur(ArtistHeroScrollBlurRadiusPx * blurProgress) else Modifier),
-                            videoLayer = if (videoUrl != null) { { videoModifier ->
-                                modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
-                                    videoFailed = true
-                                    Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=error fallback=photo_or_neutral")
-                                }, { ready -> if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame") })
-                            } } else null)
-                    }
-                    // The edge mask reveals the continuous backdrop, rather than a black lower band.
-                    // Both controls belong to the scrolling hero, not a viewport-pinned toolbar.
-                    Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                        .windowInsetsPadding(headerWindowInsets).padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack,
-                            stringResource(Res.string.back), onBackClick)
-                        else Spacer(Modifier.size(40.dp))
-                        if (onShareClick != null) AppleRoundButton(AppleIcons.Share,
-                            stringResource(Res.string.share_artist), onShareClick)
-                    }
-                    AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
-                    // Name/listeners sit lower independently of the top-aligned artwork frame.
-                    monthlyListeners?.let { listeners ->
-                        Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
+    AppleButtonGlassScope {
+        BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
+            val baseHeroHeight = maxWidth
+            val density = LocalDensity.current
+            val baseHeroPx = with(density) { baseHeroHeight.toPx() }
+            val stretch = rememberArtistHeroStretch(listState, baseHeroPx)
+            val heroScrollPx = {
+                if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat()
+                else baseHeroPx + with(density) { ArtistHeroContentExtension.toPx() }
+            }
+            AppleArtistBackdrop(backdrop, heroHeightPx = { baseHeroPx + stretch.extraPx }, heroScrollPx = heroScrollPx,
+                modifier = Modifier.fillMaxSize().appleButtonGlassSource())
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(stretch.connection),
+                overscrollEffect = null,
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+                item(key = "modern_artist_hero") {
+                    val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
+                    Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
+                        if (media?.bitmap != null || videoUrl != null) {
+                            AppleArtistHeroArtwork(media?.bitmap, Modifier.appleButtonGlassSource().fillMaxWidth()
+                                .height(baseHeroHeight + with(density) { stretch.extraPx.toDp() })
+                                .artistHeroEdgeFade().graphicsLayer {
+                                    scaleX = stretch.zoom; scaleY = stretch.zoom
+                                    alpha = if (backdrop != null) 1f - blurProgress else 1f
+                                }.then(if (blurProgress > 0f) Modifier.splitBackdropBlur(ArtistHeroScrollBlurRadiusPx * blurProgress) else Modifier),
+                                videoLayer = if (videoUrl != null) { { videoModifier ->
+                                    modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
+                                        videoFailed = true
+                                        Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=error fallback=photo_or_neutral")
+                                    }, { ready -> if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame") })
+                                } } else null)
+                        }
+                        // The edge mask reveals the continuous backdrop, rather than a black lower band.
+                        // Both controls belong to the scrolling hero, not a viewport-pinned toolbar.
+                        Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                            .windowInsetsPadding(headerWindowInsets).padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack,
+                                stringResource(Res.string.back), onBackClick)
+                            else Spacer(Modifier.size(40.dp))
+                            if (onShareClick != null) AppleRoundButton(AppleIcons.Share,
+                                stringResource(Res.string.share_artist), onShareClick)
+                        }
+                        AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
+                        // Name/listeners sit lower independently of the top-aligned artwork frame.
+                        monthlyListeners?.let { listeners ->
+                            Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
+                        }
                     }
                 }
-            }
-            if (!description.isNullOrBlank()) item(key = "modern_artist_bio") {
-                AppleArtistBio(artist.id, description)
-            }
-            if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
-                Column(Modifier.padding(20.dp)) {
-                    Text(if (isLoading) stringResource(Res.string.loading) else errorMessage.orEmpty(),
-                        color = Color.White, style = AppleStyleTypography.row)
-                    Text(stringResource(Res.string.retry), color = Color.White, style = AppleStyleTypography.button,
-                        modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp))
+                if (!description.isNullOrBlank()) item(key = "modern_artist_bio") {
+                    AppleArtistBio(artist.id, description)
                 }
-            }
-            item(key = "modern_artist_actions") {
-                AppleArtistActions(isSubscribed, showSubscribe, artist.isBlocked, onPlayAllClick, onShuffleClick,
-                    onSubscribeClick, onUnblockClick)
-            }
-            val topKey = page.topTracksSection
-            if (topKey != null) item(key = "modern_artist_top_songs") {
-                val target = sectionBrowseIds[topKey]
-                val topSongsLabel = stringResource(Res.string.modern_artist_top_songs)
-                val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
-                    { { onSectionClick(requireNotNull(target.first), target.second, topSongsLabel) } } else null
-                AppleArtistSongs(sections[topKey].orEmpty().filterIsInstance<SongItem>(), browse, currentSongId, isPlaying,
-                    onItemsVisible, { onItemClick(topKey, it) }, onItemLongClick, songContainer, isSongLiked, onLikeSong)
-                if (topKey in loadableSections) sectionContinuation?.invoke(topKey)
-            }
-            val latest = sections["latest_release"].orEmpty().filterIsInstance<AlbumItem>().firstOrNull()
-            if (latest != null) item(key = "modern_artist_latest") {
-                val token = "artist:${artist.id}:latest:${latest.id}"
-                AppleArtistLatestRelease(latest, token, artistReleaseSaved, artistReleaseSaving,
-                    onOpen = { onAlbumArtworkClick?.invoke(latest, token) ?: onItemClick("latest_release", latest) },
-                    menu = { onItemLongClick(latest) }, save = onSaveArtistRelease?.let { { it(latest) } },
-                    play = onPlayItem?.let { { it(latest) } })
-            }
-            sections.filter { (title, items) -> title != "latest_release" && items.isNotEmpty() && items.all { it is AlbumItem } }
-                .forEach { (title, items) -> item(key = "modern_artist_albums:$title") {
-                    val target = sectionBrowseIds[title]
+                if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
+                    Column(Modifier.padding(20.dp)) {
+                        Text(if (isLoading) stringResource(Res.string.loading) else errorMessage.orEmpty(),
+                            color = Color.White, style = AppleStyleTypography.row)
+                        Text(stringResource(Res.string.retry), color = Color.White, style = AppleStyleTypography.button,
+                            modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp))
+                    }
+                }
+                item(key = "modern_artist_actions") {
+                    AppleArtistActions(isSubscribed, showSubscribe, artist.isBlocked, onPlayAllClick, onShuffleClick,
+                        onSubscribeClick, onUnblockClick)
+                }
+                val topKey = page.topTracksSection
+                if (topKey != null) item(key = "modern_artist_top_songs") {
+                    val target = sectionBrowseIds[topKey]
+                    val topSongsLabel = stringResource(Res.string.modern_artist_top_songs)
                     val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
-                        { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
-                    AppleArtistAlbums(title, items.filterIsInstance<AlbumItem>(), browse, artist.id,
-                        onOpen = { album, token -> onAlbumArtworkClick?.invoke(album, token) ?: onItemClick(title, album) },
-                        menu = onItemLongClick,
-                        continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
-                } }
+                        { { onSectionClick(requireNotNull(target.first), target.second, topSongsLabel) } } else null
+                    AppleArtistSongs(sections[topKey].orEmpty().filterIsInstance<SongItem>(), browse, currentSongId, isPlaying,
+                        onItemsVisible, { onItemClick(topKey, it) }, onItemLongClick, songContainer, isSongLiked, onLikeSong)
+                    if (topKey in loadableSections) sectionContinuation?.invoke(topKey)
+                }
+                val latest = sections["latest_release"].orEmpty().filterIsInstance<AlbumItem>().firstOrNull()
+                if (latest != null) item(key = "modern_artist_latest") {
+                    val token = "artist:${artist.id}:latest:${latest.id}"
+                    AppleArtistLatestRelease(latest, token, artistReleaseSaved, artistReleaseSaving,
+                        onOpen = { onAlbumArtworkClick?.invoke(latest, token) ?: onItemClick("latest_release", latest) },
+                        menu = { onItemLongClick(latest) }, save = onSaveArtistRelease?.let { { it(latest) } },
+                        play = onPlayItem?.let { { it(latest) } })
+                }
+                sections.filter { (title, items) -> title != "latest_release" && items.isNotEmpty() && items.all { it is AlbumItem } }
+                    .forEach { (title, items) -> item(key = "modern_artist_albums:$title") {
+                        val target = sectionBrowseIds[title]
+                        val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
+                            { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
+                        AppleArtistAlbums(title, items.filterIsInstance<AlbumItem>(), browse, artist.id,
+                            onOpen = { album, token -> onAlbumArtworkClick?.invoke(album, token) ?: onItemClick(title, album) },
+                            menu = onItemLongClick,
+                            continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
+                    } }
 
-            sections.filter { (title, items) -> title != "header" && items.isNotEmpty() && items.all { it is ArtistItem } }
-                .forEach { (title, items) -> item(key = "modern_artist_related:$title") {
-                    val target = sectionBrowseIds[title]
-                    val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
-                        { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
-                    AppleArtistRelated(title, items.filterIsInstance<ArtistItem>(), browse,
-                        onOpen = { onItemClick(title, it) }, menu = onItemLongClick,
-                        continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
-                } }
+                sections.filter { (title, items) -> title != "header" && items.isNotEmpty() && items.all { it is ArtistItem } }
+                    .forEach { (title, items) -> item(key = "modern_artist_related:$title") {
+                        val target = sectionBrowseIds[title]
+                        val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
+                            { { onSectionClick(requireNotNull(target.first), target.second, title) } } else null
+                        AppleArtistRelated(title, items.filterIsInstance<ArtistItem>(), browse,
+                            onOpen = { onItemClick(title, it) }, menu = onItemLongClick,
+                            continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
+                    } }
 
-            sections.filter { (title, items) -> title != "header" && title != topKey && title != "latest_release" &&
-                items.isNotEmpty() && !items.all { it is AlbumItem } && !items.all { it is ArtistItem } }
-                .forEach { (title, items) -> item(key = "modern_artist_extra:$title") {
-                    val videoShelf = title in page.videoSections || items.isVideoShelf()
-                    val sectionOpen = if (videoShelf) onVideoSectionClick else onSectionClick
-                    val target = sectionBrowseIds[title]
-                    val browse: (() -> Unit)? = if (target?.first != null && sectionOpen != null)
-                        { { sectionOpen(requireNotNull(target.first), target.second, title) } } else null
-                    AppleArtistOtherShelf(title, items, browse, artist.id, onItemsVisible,
-                        onOpen = { if (videoShelf || (it is SongItem && it.isVideoSong)) onVideoItemClick(title, it) else onItemClick(title, it) },
-                        openAlbum = onAlbumArtworkClick, menu = onItemLongClick, songContainer = songContainer,
-                        continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
-                } }
-            item(key = "modern_artist_about") { AppleArtistAbout(artist, null, onAboutClick) }
+                sections.filter { (title, items) -> title != "header" && title != topKey && title != "latest_release" &&
+                    items.isNotEmpty() && !items.all { it is AlbumItem } && !items.all { it is ArtistItem } }
+                    .forEach { (title, items) -> item(key = "modern_artist_extra:$title") {
+                        val videoShelf = title in page.videoSections || items.isVideoShelf()
+                        val sectionOpen = if (videoShelf) onVideoSectionClick else onSectionClick
+                        val target = sectionBrowseIds[title]
+                        val browse: (() -> Unit)? = if (target?.first != null && sectionOpen != null)
+                            { { sectionOpen(requireNotNull(target.first), target.second, title) } } else null
+                        AppleArtistOtherShelf(title, items, browse, artist.id, onItemsVisible,
+                            onOpen = { if (videoShelf || (it is SongItem && it.isVideoSong)) onVideoItemClick(title, it) else onItemClick(title, it) },
+                            openAlbum = onAlbumArtworkClick, menu = onItemLongClick, songContainer = songContainer,
+                            continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
+                    } }
+                item(key = "modern_artist_about") { AppleArtistAbout(artist, null, onAboutClick) }
 
+            }
         }
     }
 }

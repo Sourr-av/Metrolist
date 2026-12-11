@@ -60,10 +60,10 @@ internal fun AppleCollectionHeader(
     val background = LocalModernCollectionBackground.current ?: return
     val titleOverlap = if (albumArtworkFraming) AlbumArtworkTitleOverlap else 36.dp
     Box(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
-        if (albumArtworkFraming) artworkBackdrop?.invoke(Modifier.matchParentSize())
+        if (albumArtworkFraming) artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource())
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
             Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).aspectRatio(1f)) {
-                artwork(Modifier.fillMaxSize().then(if (albumArtworkFraming) Modifier.albumArtworkEdgeFade() else Modifier))
+                artwork(Modifier.fillMaxSize().appleButtonGlassSource().then(if (albumArtworkFraming) Modifier.albumArtworkEdgeFade() else Modifier))
                 if (!albumArtworkFraming) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                     0f to Color.Black.copy(alpha = 0.12f),
                     0.50f to Color.Transparent,

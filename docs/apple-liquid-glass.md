@@ -41,3 +41,18 @@ Added preset and shape-outline test fixtures; **not executed**. Syntax/static ch
 ## Light readability frost
 
 At the user's request, frost increases from 0dp to **4dp**. All other demo-preset parameters, tint, shapes and source/effect wiring remain unchanged. The preset fixture is updated; static checks only, no build, test execution or device rendering verification. Android 11 and earlier still cannot render frost.
+
+## Page-wide modern button rollout
+
+The user's request to apply Liquid to all the frosted circles/buttons now extends the shared `Modifier.appleGlass` and `AppleIconButton` paths, not only Search/dock surfaces:
+
+- Modern album/playlist: Back, Share/More (merged pill retained), Shuffle, library add/check and Play.
+- Modern artist: scrolling hero Back/Share, Shuffle/subscribe, Play, song-row utility buttons, and shared icon actions in expanded shelves.
+- Modern full-screen player: More/Like, transport and utility icon buttons (including long-press Lyrics). Existing sizes, glyphs, labels, selected/disabled states and callbacks stay intact.
+- Primary Play pills now use glass with white foreground instead of opaque white/black foreground. Touch geometry and spacing are unchanged.
+
+`AppleButtonGlassScope` supplies a **separate page-local LiquidState**, independent of main dock/Search state and stable over recomposition. Its only sources are passive background/artwork leaves: collection base/header backdrop/cover; artist backdrop/hero image-video layer; expanded browse black background; full-player blurred artwork layer. Scrolling content or any parent containing buttons is deliberately **not** recorded into the same state. The shared Share/More pill is one effect, with its inner icon buttons opting out of a second effect. Foreground feedback, controls, lyrics and menus are not sources. No extra decode, URL, artwork cache key, blur strength, playback callback, dependency, or platform API was added.
+
+Both the existing Search/dock surfaces and new page buttons now call one `LiquidScope.appleLiquidMaterial` configurator, retaining **4dp frost / 0.25 refraction / 0.25 curve / 0.10 edge / saturation 1 / dispersion 0** and the same neutral tint/fallback. Round controls retain CircleShape; other existing outlines are retained. Text links/list-row hit targets are not turned into giant glass buttons. Glass over plain black (expanded shelves) naturally has little to refract; no new artwork is fabricated. The old paint-only material remains solely as a fallback for callers outside opted-in page scopes (including legacy paths). Mini-player source/blur handling and Search/dock wiring are unchanged.
+
+Verification remains static syntax/resources, wiring/source placement review and diff checks only; **no build, tests or GPU/device rendering run**. In addition to Search navigation checks, verify album/playlist Back/Share/More, shuffle/play/library, selection/search mode, artist hero scroll/stretch/video, subscribe and row menus, expanded shelves, and full-player More/Like/transport/lyrics-long-press/output/queue. Check bright imagery, neutral/missing artwork, disabled states, text contrast and frame pacing with multiple visible effects. Liquid hardware/fallback support is unchanged.

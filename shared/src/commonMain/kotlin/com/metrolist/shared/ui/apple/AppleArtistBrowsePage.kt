@@ -43,65 +43,70 @@ internal fun AppleArtistBrowsePage(
     isSongLiked: ((String) -> Boolean)?, onLikeSong: ((SongItem) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize().background(Color.Black)) {
-        // Opaque chrome has its own layout space: rows never draw through navigation buttons.
-        Row(Modifier.fillMaxWidth().background(Color.Black).windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
-            else Spacer(Modifier.size(40.dp))
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
-            item(key = "artist_browse_title") {
-                Text(title.orEmpty().ifBlank { stringResource(Res.string.browse) }, style = AppleStyleTypography.largeTitle,
-                    color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
-            }
-            if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
-                AppleArtistBrowseActions(onPlayAll, onShuffleAll)
-            }
-            if (isLoading && page.sections.all { it.items.isEmpty() }) item(key = "artist_browse_loading") {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ContainedLoadingIndicator()
-                    Text(stringResource(Res.string.loading), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary)
+    AppleButtonGlassScope {
+        Box(modifier.fillMaxSize()) {
+            Box(Modifier.matchParentSize().appleButtonGlassSource().background(Color.Black))
+            Column(Modifier.fillMaxSize()) {
+                // Opaque chrome has its own layout space: rows never draw through navigation buttons.
+                Row(Modifier.fillMaxWidth().background(Color.Black).windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
+                    else Spacer(Modifier.size(40.dp))
                 }
-            }
-            page.sections.forEachIndexed { sectionIndex, section ->
-                val songs = section.items.toPlayableSongs() // Preserve the existing section queue, not just visible rows.
-                if (section.items.isNotEmpty() && section.title.isNotBlank() &&
-                    !section.title.equals(title.orEmpty().ifBlank { page.title.orEmpty() }, ignoreCase = true) &&
-                    (page.sections.size > 1 || page.title.isNullOrBlank())) {
-                    item(key = "artist_browse_heading:$sectionIndex") { AppleArtistSectionTitle(section.title) }
-                }
-                itemsIndexed(section.items, key = { index, item -> "$sectionIndex:${item.id}:$index" },
-                    contentType = { _, item -> item::class }) { _, item ->
-                    val enabled = !item.isUnavailable && isItemEnabled(item)
-                    val menu = onItemLongClick?.let { callback -> { callback(item) } }
-                    val row: @Composable () -> Unit = {
-                        Box(Modifier.padding(horizontal = 20.dp)) {
-                            if (item is SongItem) AppleArtistSong(SongMetadataState.apply(item), currentSongId == item.id,
-                                isPlaying, { onItemClick(item, songs) }, menu, isSongLiked?.invoke(item.id) == true,
-                                onLikeSong?.let { callback -> { callback(item) } }, enabled = enabled, showDuration = true)
-                            else AppleArtistBrowseItem(item, enabled, { onItemClick(item, songs) }, menu)
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(
+                    top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+                    item(key = "artist_browse_title") {
+                        Text(title.orEmpty().ifBlank { stringResource(Res.string.browse) }, style = AppleStyleTypography.largeTitle,
+                            color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
+                    }
+                    if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
+                        AppleArtistBrowseActions(onPlayAll, onShuffleAll)
+                    }
+                    if (isLoading && page.sections.all { it.items.isEmpty() }) item(key = "artist_browse_loading") {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            ContainedLoadingIndicator()
+                            Text(stringResource(Res.string.loading), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary)
                         }
                     }
-                    if (item is SongItem && enabled) songContainer(item, row) else row()
-                }
-            }
-            if (!isLoading && error == null && page.sections.all { it.items.isEmpty() } && !hasMore && !isLoadingMore) {
-                item(key = "artist_browse_empty") { Text(stringResource(Res.string.nothing_to_show),
-                    style = AppleStyleTypography.row, color = AppleStyleColors.Secondary, modifier = Modifier.padding(24.dp)) }
-            }
-            if (error != null) item(key = "artist_browse_error") {
-                Column(Modifier.padding(20.dp)) {
-                    Text(error, style = AppleStyleTypography.row, color = Color.White)
-                    AppleArtistBrowseRetry(onRetry)
-                }
-            }
-            if (hasMore || isLoadingMore || loadMoreError != null) item(key = "artist_browse_more") {
-                if (hasMore && !isLoading && !isLoadingMore && loadMoreError == null) LaunchedEffect(Unit) { onLoadMore() }
-                Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
-                    if (isLoadingMore) ContainedLoadingIndicator()
-                    else if (loadMoreError != null) AppleArtistBrowseRetry(onLoadMoreRetry)
+                    page.sections.forEachIndexed { sectionIndex, section ->
+                        val songs = section.items.toPlayableSongs() // Preserve the existing section queue, not just visible rows.
+                        if (section.items.isNotEmpty() && section.title.isNotBlank() &&
+                            !section.title.equals(title.orEmpty().ifBlank { page.title.orEmpty() }, ignoreCase = true) &&
+                            (page.sections.size > 1 || page.title.isNullOrBlank())) {
+                            item(key = "artist_browse_heading:$sectionIndex") { AppleArtistSectionTitle(section.title) }
+                        }
+                        itemsIndexed(section.items, key = { index, item -> "$sectionIndex:${item.id}:$index" },
+                            contentType = { _, item -> item::class }) { _, item ->
+                            val enabled = !item.isUnavailable && isItemEnabled(item)
+                            val menu = onItemLongClick?.let { callback -> { callback(item) } }
+                            val row: @Composable () -> Unit = {
+                                Box(Modifier.padding(horizontal = 20.dp)) {
+                                    if (item is SongItem) AppleArtistSong(SongMetadataState.apply(item), currentSongId == item.id,
+                                        isPlaying, { onItemClick(item, songs) }, menu, isSongLiked?.invoke(item.id) == true,
+                                        onLikeSong?.let { callback -> { callback(item) } }, enabled = enabled, showDuration = true)
+                                    else AppleArtistBrowseItem(item, enabled, { onItemClick(item, songs) }, menu)
+                                }
+                            }
+                            if (item is SongItem && enabled) songContainer(item, row) else row()
+                        }
+                    }
+                    if (!isLoading && error == null && page.sections.all { it.items.isEmpty() } && !hasMore && !isLoadingMore) {
+                        item(key = "artist_browse_empty") { Text(stringResource(Res.string.nothing_to_show),
+                            style = AppleStyleTypography.row, color = AppleStyleColors.Secondary, modifier = Modifier.padding(24.dp)) }
+                    }
+                    if (error != null) item(key = "artist_browse_error") {
+                        Column(Modifier.padding(20.dp)) {
+                            Text(error, style = AppleStyleTypography.row, color = Color.White)
+                            AppleArtistBrowseRetry(onRetry)
+                        }
+                    }
+                    if (hasMore || isLoadingMore || loadMoreError != null) item(key = "artist_browse_more") {
+                        if (hasMore && !isLoading && !isLoadingMore && loadMoreError == null) LaunchedEffect(Unit) { onLoadMore() }
+                        Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                            if (isLoadingMore) ContainedLoadingIndicator()
+                            else if (loadMoreError != null) AppleArtistBrowseRetry(onLoadMoreRetry)
+                        }
+                    }
                 }
             }
         }
@@ -116,13 +121,12 @@ private fun AppleArtistBrowseActions(play: () -> Unit, shuffle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.width(132.dp).height(40.dp).clip(AppleContinuousPillShape)
-            .background(AppleStyleColors.Text)
+        Row(Modifier.width(132.dp).height(40.dp).appleGlass(AppleContinuousPillShape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = play),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
+            Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.White)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
+            Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.White, maxLines = 1)
         }
         AppleRoundButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle)
     }

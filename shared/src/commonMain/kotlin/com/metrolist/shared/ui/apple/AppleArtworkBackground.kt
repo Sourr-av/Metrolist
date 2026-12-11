@@ -75,7 +75,7 @@ internal fun AppleSplitArtworkBackground(
                 "sharpSizeDp=${geometry.size} sharpBottomFraction=0.545 zoom=1.04")
         }
         // Strong uniform blur removes the recognizable near-sharp mirrored figures.
-        Box(Modifier.fillMaxSize().splitBackdropBlur(MaxSplitBlurRadiusPx)) {
+        Box(Modifier.fillMaxSize().appleButtonGlassSource().splitBackdropBlur(MaxSplitBlurRadiusPx)) {
             SplitBackdropImage(frame?.backdrop, geometry,
                 Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
             if (nextFrame != null) SplitBackdropImage(nextFrame.backdrop, geometry,

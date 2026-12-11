@@ -28,13 +28,13 @@ internal fun AppleArtistActions(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             AppleRoundButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle)
-            Row(Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, AppleContinuousPillShape)
+            Row(Modifier.width(132.dp).height(40.dp).appleGlass(AppleContinuousPillShape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                     role = Role.Button, onClick = play),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
+                Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.White)
                 Spacer(Modifier.size(6.dp))
-                Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
+                Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.White, maxLines = 1)
             }
             if (showSubscribe) AppleRoundButton(if (subscribed) AppleIcons.StarFilled else AppleIcons.Star,
                 stringResource(if (subscribed) Res.string.subscribed else Res.string.subscribe), subscribe,

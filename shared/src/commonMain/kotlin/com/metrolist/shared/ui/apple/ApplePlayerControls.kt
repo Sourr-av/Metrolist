@@ -65,8 +65,9 @@ internal fun AppleIconButton(
     glyphWidth: Dp = glyphSize,
     glyphHeight: Dp = glyphSize,
 ) {
+    val useGlass = glass || LocalAppleButtonGlassBackdrop.current != null
     Box(
-        modifier.size(size).then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
+        modifier.size(size).then(if (useGlass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
             .semantics { this.selected = selected }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -180,7 +181,7 @@ internal fun ApplePlayerControls(
                 val lyricsLabel = stringResource(Res.string.lyrics)
                 val lyricsMenuLabel = stringResource(Res.string.more_lyrics_options)
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape)
+                    Modifier.size(40.dp).appleGlass(CircleShape)
                         .semantics { selected = lyricsVisible }
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
