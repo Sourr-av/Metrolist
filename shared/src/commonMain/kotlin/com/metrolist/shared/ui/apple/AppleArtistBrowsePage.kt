@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,9 +49,6 @@ internal fun AppleArtistBrowsePage(
             .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
             else Spacer(Modifier.size(40.dp))
-            Text(title.orEmpty().ifBlank { stringResource(Res.string.browse) }, style = AppleStyleTypography.row,
-                color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
@@ -59,7 +57,7 @@ internal fun AppleArtistBrowsePage(
                     color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp))
             }
             if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
-                AppleArtistActions(false, false, false, onPlayAll, onShuffleAll, {}, {})
+                AppleArtistBrowseActions(onPlayAll, onShuffleAll)
             }
             if (isLoading && page.sections.all { it.items.isEmpty() }) item(key = "artist_browse_loading") {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -69,7 +67,9 @@ internal fun AppleArtistBrowsePage(
             }
             page.sections.forEachIndexed { sectionIndex, section ->
                 val songs = section.items.toPlayableSongs() // Preserve the existing section queue, not just visible rows.
-                if (section.items.isNotEmpty() && section.title.isNotBlank() && (page.sections.size > 1 || (page.title.isNullOrBlank() && section.title != title))) {
+                if (section.items.isNotEmpty() && section.title.isNotBlank() &&
+                    !section.title.equals(title.orEmpty().ifBlank { page.title.orEmpty() }, ignoreCase = true) &&
+                    (page.sections.size > 1 || page.title.isNullOrBlank())) {
                     item(key = "artist_browse_heading:$sectionIndex") { AppleArtistSectionTitle(section.title) }
                 }
                 itemsIndexed(section.items, key = { index, item -> "$sectionIndex:${item.id}:$index" },
@@ -105,6 +105,25 @@ internal fun AppleArtistBrowsePage(
                 }
             }
         }
+    }
+}
+
+
+/** Two-button group: no invisible subscribe slot shifting the apparent center. */
+@Composable
+private fun AppleArtistBrowseActions(play: () -> Unit, shuffle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(132.dp).height(40.dp).clip(CircleShape)
+            .background(AppleStyleColors.Text)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = play),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
+        }
+        AppleRoundButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle)
     }
 }
 

@@ -33,14 +33,15 @@ import kotlin.math.roundToInt
 // 32dp total puts the name and following sections 16dp below the previous layout.
 internal val ArtistHeroContentExtension = 32.dp
 internal const val ArtistBackdropBlurRadiusPx = 180f
-internal const val ArtistHeroScrollBlurRadiusPx = 80f
-internal const val ArtistHeroBlurScrollFraction = 0.55f
-private val ArtistHeroTopBlend = 48.dp
 private val ArtistHeroBottomBlend = 112.dp
 
-internal fun artistHeroScrollBlurProgress(scrollPx: Float, heroPx: Float): Float {
-    val t = (scrollPx.coerceAtLeast(0f) / (heroPx * ArtistHeroBlurScrollFraction).coerceAtLeast(1f)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
+/** No top fade: keep the hero clear, blending only its lower edge into the backdrop. */
+internal fun artistHeroBottomMaskStops(bottomFadeStart: Float): List<Pair<Float, Float>> {
+    val bottom = bottomFadeStart.coerceIn(0.6f, 0.9999f)
+    return listOf(0f to 1f) + (0..16).map { step ->
+        val t = step / 16f
+        (bottom + (1f - bottom) * t) to (1f - t * t * (3f - 2f * t))
+    }
 }
 
 /** Independent low-res decode of the verified Apple photo; never changes the native hero request. */
@@ -116,7 +117,6 @@ internal fun Modifier.artistHeroEdgeFade(): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
 }.drawWithCache {
     val height = size.height.coerceAtLeast(1f)
-    val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(ArtistHeroTopBlend.toPx() / height,
-        1f - ArtistHeroBottomBlend.toPx() / height).map { (y, alpha) -> y to Color.White.copy(alpha = alpha) }.toTypedArray())
+    val mask = Brush.verticalGradient(*artistHeroBottomMaskStops(1f - ArtistHeroBottomBlend.toPx() / height).map { (y, alpha) -> y to Color.White.copy(alpha = alpha) }.toTypedArray())
     onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
 }

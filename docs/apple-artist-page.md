@@ -161,3 +161,10 @@ Supersedes the 16dp media inset above: photo/video now start at the original top
 The user's screenshot suggests that some alternate Apple artist images appear after video loops in a battery-saving state. This correction does not change loop counts, video playback lifetime or source/image selection; that observation is reference context, not a verified source contract.
 
 Validation: static Kotlin syntax, framing/source guards and `git diff --check` only. No build, Kotlin test execution or phone rendering verification.
+
+### Expanded list controls and removal of upper hero blur
+
+- Artist-origin expanded lists now show their title once, as the large content heading, not again beside Back. Matching section headings are also suppressed. Back remains accessible in its existing status-bar-safe row.
+- Expanded-list actions use a dedicated centered two-button row: Play pill on the left, Shuffle circle on the right, both 40dp tall and vertically centered with a 12dp gap. There is no invisible subscription placeholder. Main artist-page actions retain their existing order/behavior.
+- Artist hero no longer blurs/crossfades to the backdrop on scroll, nor fades into blur at its top edge. The lower smooth artwork fade and persistent blurred background behind shelves remain. Content-only downward spacing and hero-bound Back/Share are unchanged. The former scroll-ramp tests are replaced with source-only lower-mask tests.
+- Static syntax/diff and source guards only; no compilation, test execution or device rendering checks. Home, search, library, mini-player and tabs are deferred and untouched.
