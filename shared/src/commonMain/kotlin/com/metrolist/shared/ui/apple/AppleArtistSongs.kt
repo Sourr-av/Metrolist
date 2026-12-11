@@ -22,8 +22,11 @@ import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.ui.components.currentSongSemantics
+import com.metrolist.shared.ui.components.UnavailableSongTaps
+import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.menu.onSecondaryClick
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -65,11 +68,12 @@ internal fun AppleArtistSongs(
 }
 
 @Composable
-private fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, click: () -> Unit, menu: () -> Unit,
-    liked: Boolean, like: (() -> Unit)?) {
+internal fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, click: () -> Unit, menu: (() -> Unit)?,
+    liked: Boolean, like: (() -> Unit)?, enabled: Boolean = !song.isUnavailable, showDuration: Boolean = false) {
     val explicitLabel = stringResource(Res.string.explicit)
-    Row(Modifier.fillMaxWidth().alpha(if (song.isUnavailable) 0.38f else 1f).currentSongSemantics(current, current && playing)
-        .combinedClickable(onClick = { if (!song.isUnavailable) click() }, onLongClick = menu).padding(vertical = 7.dp),
+    Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.38f).currentSongSemantics(current, current && playing)
+        .combinedClickable(onClick = { if (enabled) click() else if (song.isUnavailable) UnavailableSongTaps.tapped() }, onLongClick = menu)
+        .onSecondaryClick(menu).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AsyncImage(song.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(5.dp)))
         Column(Modifier.weight(1f)) {
@@ -79,14 +83,17 @@ private fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, 
                 if (song.isExplicit) Text(stringResource(Res.string.modern_explicit_badge), color = AppleStyleColors.Muted,
                     style = AppleStyleTypography.caption, modifier = Modifier.semantics { contentDescription = explicitLabel })
             }
-            val subtitle = song.album?.name ?: song.artists.joinToString(", ") { it.name }
+            val subtitle = if (showDuration) listOfNotNull(
+                song.artists.joinToString(", ") { it.name }.takeIf(String::isNotBlank),
+                song.duration?.let { formatDuration(it * 1000) },
+            ).joinToString(" · ") else song.album?.name ?: song.artists.joinToString(", ") { it.name }
             if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
         }
         if (like != null) AppleIconButton(if (liked) AppleIcons.StarFilled else AppleIcons.Star,
             stringResource(if (liked) Res.string.unlike else Res.string.action_like), like, selected = liked, size = 32.dp, glyphSize = 16.dp)
-        AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), menu,
+        if (menu != null) AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), menu,
             modifier = Modifier.navigationPopupSource(), size = 36.dp, glyphSize = 20.dp)
     }
 }

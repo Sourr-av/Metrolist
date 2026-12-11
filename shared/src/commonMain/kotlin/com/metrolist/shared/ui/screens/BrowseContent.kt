@@ -111,7 +111,29 @@ fun BrowseContent(
     isItemEnabled: (YTItem) -> Boolean = { true },
     headerContent: (@Composable () -> Unit)? = null,
     songContainer: @Composable (SongItem, @Composable () -> Unit) -> Unit = { _, content -> content() },
+    artistStyle: Boolean = false,
+    onPlayAll: (() -> Unit)? = null,
+    onShuffleAll: (() -> Unit)? = null,
+    isSongLiked: ((String) -> Boolean)? = null,
+    onLikeSong: ((SongItem) -> Unit)? = null,
 ) {
+    if (artistStyle && com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()) {
+        com.metrolist.shared.ui.apple.AppleStyleTheme {
+            com.metrolist.shared.ui.apple.AppleArtistNeutralTheme {
+                com.metrolist.shared.ui.apple.AppleArtistBrowsePage(
+                    page = page, title = title, isLoading = isLoading, isLoadingMore = isLoadingMore,
+                    hasMore = hasMore, error = error, onRetry = onRetry, loadMoreError = loadMoreError,
+                    onLoadMore = onLoadMore, onLoadMoreRetry = onLoadMoreRetry,
+                    onBackClick = onBackClick, onItemClick = onItemClick, onItemLongClick = onItemLongClick,
+                    contentPadding = contentPadding, currentSongId = currentSongId.value, isPlaying = isPlaying.value,
+                    isItemEnabled = isItemEnabled, songContainer = songContainer,
+                    onPlayAll = onPlayAll, onShuffleAll = onShuffleAll, isSongLiked = isSongLiked, onLikeSong = onLikeSong,
+                    modifier = modifier,
+                )
+            }
+        }
+        return
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     val categoriesOnly =

@@ -302,6 +302,14 @@ fun ArtistScreenHost(
         onLikeSong = { SongLikeState.toggleLike(it) },
         onBackClick = onBackClick,
         onMenuClick = { showArtistMenu = true },
+        onShareArtistClick = {
+            context.startActivitySafely(Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, ShareUrls.artist(artistId))
+                }, shareArtistText,
+            ))
+        },
         onPlayAllClick = { playArtistSongs(false) },
         onShuffleClick = { playArtistSongs(true) },
         onMixClick = {

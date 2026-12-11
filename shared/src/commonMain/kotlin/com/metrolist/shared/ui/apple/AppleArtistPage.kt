@@ -2,9 +2,9 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
@@ -22,7 +23,6 @@ import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.monthlyAudienceText
 import org.jetbrains.compose.resources.stringResource
@@ -55,7 +55,7 @@ internal fun AppleArtistPage(
     isSongLiked: ((String) -> Boolean)? = null,
     onLikeSong: ((SongItem) -> Unit)? = null,
     onBackClick: (() -> Unit)?,
-    onMenuClick: (() -> Unit)?,
+    onShareClick: (() -> Unit)?,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -89,7 +89,10 @@ internal fun AppleArtistPage(
         stringResource(Res.string.modern_artist_monthly_listeners_millions, monthlyMillions)
     else monthlyAudienceText(artist.monthlyListeners, stringResource(Res.string.modern_artist_monthly_listeners))
     val collapsed by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    LaunchedEffect(collapsed) { onAppBarVisibleChange(collapsed) }
+    val scrolled by remember(listState) { derivedStateOf {
+        listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+    } }
+    LaunchedEffect(scrolled) { onAppBarVisibleChange(scrolled) }
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
         val baseHeroHeight = maxWidth
         val density = LocalDensity.current
@@ -114,6 +117,10 @@ internal fun AppleArtistPage(
                     }
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+                    // Share belongs to the hero, never the sticky bar or the subscription controls.
+                    if (!scrolled && onShareClick != null) AppleRoundButton(AppleIcons.Share,
+                        stringResource(Res.string.share_artist), onShareClick,
+                        modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(headerWindowInsets).padding(16.dp))
                     AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
                     // Overlay only in the existing 24dp below the title; hero/title/actions do not move.
@@ -123,6 +130,9 @@ internal fun AppleArtistPage(
                             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
                     }
                 }
+            }
+            if (!description.isNullOrBlank()) item(key = "modern_artist_bio") {
+                AppleArtistBio(artist.id, description)
             }
             if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
                 Column(Modifier.padding(20.dp)) {
@@ -188,10 +198,11 @@ internal fun AppleArtistPage(
                         openAlbum = onAlbumArtworkClick, menu = onItemLongClick, songContainer = songContainer,
                         continuation = if (title in loadableSections && sectionContinuation != null) { { sectionContinuation(title) } } else null)
                 } }
-            item(key = "modern_artist_about") { AppleArtistAbout(artist, description, onAboutClick) }
+            item(key = "modern_artist_about") { AppleArtistAbout(artist, null, onAboutClick) }
 
         }
-        Row(Modifier.fillMaxWidth().background(if (collapsed) Color.Black else Color.Transparent)
+        Row(Modifier.fillMaxWidth().background(if (scrolled) Color.Black else Color.Transparent)
+            .pointerInput(scrolled) { if (scrolled) detectTapGestures(onTap = {}) }
             .windowInsetsPadding(headerWindowInsets).padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
@@ -200,13 +211,6 @@ internal fun AppleArtistPage(
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
             else Spacer(Modifier.weight(1f))
-            Row(Modifier.appleGlass(CircleShape, AppleStyleGlass.ArtworkFill)) {
-                if (showSubscribe) AppleIconButton(if (isSubscribed) AppleIcons.StarFilled else AppleIcons.Star,
-                    stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe), onSubscribeClick,
-                    selected = isSubscribed, size = 44.dp)
-                if (onMenuClick != null) AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMenuClick,
-                    modifier = Modifier.navigationPopupSource(), size = 44.dp)
-            }
         }
     }
 }

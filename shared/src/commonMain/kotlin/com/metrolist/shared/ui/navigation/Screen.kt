@@ -111,6 +111,8 @@ sealed class Screen : NavKey {
         val params: String? = null,
         val title: String? = null,
         val startVideo: Boolean = false,
+        // Origin hint only; rendering still respects the modern mobile-layout setting.
+        val artistStyle: Boolean = false,
     ) : Screen()
 
     @Serializable

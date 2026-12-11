@@ -46,6 +46,7 @@ fun BrowseScreen(
     params: String? = null,
     title: String? = null,
     startVideo: Boolean = false,
+    artistStyle: Boolean = false,
     onBackClick: () -> Unit = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
@@ -77,6 +78,11 @@ fun BrowseScreen(
 
     BrowseContent(
         page = page,
+        artistStyle = artistStyle,
+        onPlayAll = if (showSongActions) { { playerConnection?.playQueue(songs, queueTitle = pageTitle, startVideo = false) } } else null,
+        onShuffleAll = if (showSongActions) { { playerConnection?.shuffleQueue(songs, queueTitle = pageTitle) } } else null,
+        isSongLiked = { songId -> SongLikeState.likedSongs.any { it.id == songId } },
+        onLikeSong = { SongLikeState.toggleLike(it) },
         hasMore = viewModel.hasMore,
         browseId = browseId,
         title = pageTitle,
