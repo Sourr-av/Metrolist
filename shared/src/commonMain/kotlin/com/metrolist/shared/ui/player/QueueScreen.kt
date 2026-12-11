@@ -1669,7 +1669,6 @@ fun QueueScreen(
     backHandlerEnabled: Boolean = true,
     handleDismissalBack: Boolean = true,
 ) {
-    val modernInline = LocalAppleQueueInline.current
     val uiState by viewModel.uiState.collectAsState()
     var selectedEntryKeys by session::selectedEntryKeys
     var reorderableTracks by session::reorderableTracks
@@ -1956,7 +1955,6 @@ fun QueueScreen(
         backHandlerEnabled = backHandlerEnabled,
         handleDismissalBack = handleDismissalBack,
         reorderEnabled = !awaitingReorder,
-        session = session.takeIf { modernInline },
         snackbarHostState = snackbarHostState,
     )
 
