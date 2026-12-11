@@ -69,9 +69,11 @@ internal fun AppleSplitArtworkBackground(
 ) {
     val tint = rememberAppleArtworkTint(artwork.albumSquareUrl)
     val neutral = tint == AppleStyleColors.NeutralTint
+    val distanceTint = splitBackdropTintColor(tint)
     LaunchedEffect(tint) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
-            "colourOverlay=none neutral=$neutral " +
+            "colourOverlay=distanceTint tintArgb=${distanceTint.toArgb().toUInt().toString(16)} " +
+            "tintStartDp=$SplitTintStartDp tintEndDp=$SplitTintEndDp tintMaxAlpha=$SplitTintMaxAlpha neutral=$neutral " +
             "backdropBlurPath=$splitBackdropBlurPath radiiPx=8,45,110 progressiveDistanceDp=0..260 saturation=${if (neutral) 0f else 1f} " +
             "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
     }
@@ -110,10 +112,29 @@ internal fun AppleSplitArtworkBackground(
                 }
             }
         }
-        // No sampled-colour wash: preserve the actual blurred colours and only dim for legibility.
+        // Keep the join's natural colours; progressively quiet the reflected shapes farther away.
         val dim = if (neutral) listOf(0.85f, 0.90f, 0.93f) else listOf(0.06f, 0.10f, 0.24f)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(dim.map { Color.Black.copy(alpha = it) }))
-            .drawWithCache { onDrawBehind { drawRect(noise) } })
+            .drawWithCache {
+                val heightDp = (size.height / density).coerceAtLeast(1f)
+                val positions = buildList {
+                    add(0f)
+                    add(heightDp)
+                    for (i in 0..16) {
+                        val distance = SplitTintStartDp + (SplitTintEndDp - SplitTintStartDp) * i / 16f
+                        add((geometry.top - distance).coerceIn(0f, heightDp))
+                        add((geometry.bottom + distance).coerceIn(0f, heightDp))
+                    }
+                }.distinct().sorted()
+                val tintBrush = Brush.verticalGradient(*positions.map { y ->
+                    val distance = maxOf(geometry.top - y, y - geometry.bottom, 0f)
+                    (y / heightDp) to distanceTint.copy(alpha = splitBackdropTintAlpha(distance))
+                }.toTypedArray())
+                onDrawBehind {
+                    drawRect(tintBrush)
+                    drawRect(noise)
+                }
+            })
 
         if (!lyricsVisible) {
             // Move the square down, rather than stretching/cropping it to the marked lower edge.
