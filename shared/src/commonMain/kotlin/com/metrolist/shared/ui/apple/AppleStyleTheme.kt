@@ -51,6 +51,9 @@ object AppleStyleTypography {
         val title: TextStyle,
         val subtitle: TextStyle,
         val row: TextStyle,
+        val collectionSubtitle: TextStyle,
+        val collectionMetadata: TextStyle,
+        val collectionRow: TextStyle,
         val miniTitle: TextStyle,
         val caption: TextStyle,
         val button: TextStyle,
@@ -71,6 +74,9 @@ object AppleStyleTypography {
             title = style(22, FontWeight.Bold),
             subtitle = style(17, FontWeight.Medium),
             row = style(17, FontWeight.Medium),
+            collectionSubtitle = style(16, FontWeight.Normal),
+            collectionMetadata = style(12, FontWeight.Normal),
+            collectionRow = style(16, FontWeight.Normal),
             miniTitle = style(15, FontWeight.SemiBold),
             caption = style(13, FontWeight.Normal),
             button = style(16, FontWeight.SemiBold),
@@ -102,6 +108,9 @@ object AppleStyleTypography {
     val title: TextStyle @Composable get() = LocalStyles.current.title
     val subtitle: TextStyle @Composable get() = LocalStyles.current.subtitle
     val row: TextStyle @Composable get() = LocalStyles.current.row
+    val collectionSubtitle: TextStyle @Composable get() = LocalStyles.current.collectionSubtitle
+    val collectionMetadata: TextStyle @Composable get() = LocalStyles.current.collectionMetadata
+    val collectionRow: TextStyle @Composable get() = LocalStyles.current.collectionRow
     val miniTitle: TextStyle @Composable get() = LocalStyles.current.miniTitle
     val caption: TextStyle @Composable get() = LocalStyles.current.caption
     val button: TextStyle @Composable get() = LocalStyles.current.button

@@ -55,6 +55,7 @@ import com.metrolist.shared.model.filterForPlaylistSearch
 import com.metrolist.shared.model.indexOfPlaylistOccurrence
 import com.metrolist.shared.model.sortedForPlaylist
 import com.metrolist.shared.state.SongMetadataState
+import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.apple.AppleAlbumFooter
 import com.metrolist.shared.ui.apple.AppleCollectionLayout
 import com.metrolist.shared.ui.components.AlbumHeader
@@ -133,6 +134,7 @@ fun AlbumContent(
     trackTrailingContent: @Composable ((SongItem, Int) -> Unit)? = null,
     isTrackSelected: (SongItem) -> Boolean = { false },
     modernLayout: Boolean = false,
+    onShare: (() -> Unit)? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -191,7 +193,8 @@ fun AlbumContent(
     }
 
     // Modern collection presentation; all state, gestures and callbacks below remain shared.
-    AppleCollectionLayout(enabled = modernLayout, searchOpen = isSearchOpen, artworkUrl = album.thumbnail) {
+    AppleCollectionLayout(enabled = modernLayout, searchOpen = isSearchOpen, artworkUrl = album.thumbnail,
+        albumArtists = album.artists.map { it.displayName.lowercase() }.toSet(), selectionActive = selectionActive, onShare = onShare) {
     Box(modifier.fillMaxSize()) {
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
@@ -301,7 +304,7 @@ fun AlbumContent(
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                             ) {
-                                if (sortAvailable || searchAvailable) {
+                                if (!modernLayout && (sortAvailable || searchAvailable)) {
                                     InlineSearchRow(
                                         isSearchOpen = isSearchOpen,
                                         query = effectiveQuery,
@@ -386,12 +389,12 @@ fun AlbumContent(
                                         }
 
                                         if (modernLayout && effectiveQuery.isBlank()) {
-                                            item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs) }
+                                            item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs, description) }
                                         }
                                         if (paginationContent != null) {
                                             item(key = "pagination") { paginationContent() }
                                         }
-                                        if (otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
+                                        if (!modernLayout && otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
                                             item(key = "other_versions_title") {
                                                 Text(
                                                     text = text.otherVersions,
@@ -434,7 +437,7 @@ fun AlbumContent(
                         DragScrollableColumn(
                             state = activeListState,
                             modifier = Modifier.fillMaxSize().onGloballyPositioned { listTop = it.positionInWindow().y },
-                            contentPadding = contentPadding,
+                            contentPadding = if (modernLayout) PaddingValues(bottom = contentPadding.calculateBottomPadding()) else contentPadding,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             val headerPadding = CollectionHeaderHorizontalPadding
@@ -478,7 +481,7 @@ fun AlbumContent(
                                 }
                             }
 
-                            if (sortAvailable || searchAvailable) {
+                            if (!modernLayout && (sortAvailable || searchAvailable)) {
                                 item(key = "order_controls") {
                                     Box(itemModifier.then(controlsModifier)) {
                                         InlineSearchRow(
@@ -531,6 +534,7 @@ fun AlbumContent(
                                             index = index,
                                             count = displayedSongs.size,
                                             modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
+                                            isSelected = isTrackSelected(song),
                                             isCurrent = playback.isCurrent,
                                         ) {
                                             SongListItem(
@@ -554,12 +558,12 @@ fun AlbumContent(
                             }
 
                             if (modernLayout && effectiveQuery.isBlank()) {
-                                item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs) }
+                                item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs, description) }
                             }
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }
                             }
-                            if (otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
+                            if (!modernLayout && otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
                                 item(key = "other_versions_title") {
                                     Box(itemModifier) {
                                         Text(

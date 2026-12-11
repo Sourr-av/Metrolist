@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.model.PlaylistItem
+import com.metrolist.shared.ui.apple.ApplePlaylistArtwork
 import com.metrolist.shared.ui.apple.AppleCollectionHeader
 import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -82,9 +83,8 @@ fun PlaylistHeader(
             subtitle = AnnotatedString(playlist?.author.orEmpty()),
             onSubtitleClick = playlist?.authorId?.let { id -> onAuthorClick?.let { { it(id) } } },
             metadata = songCountLabel,
-            description = playlist?.description,
             artwork = {
-                PlaylistHeaderArtwork(playlist, cover ?: playlist?.let(::libraryCover), previewThumbnail, fallbackIcon, it)
+                ApplePlaylistArtwork(playlist, cover ?: playlist?.let(::libraryCover), fallbackIcon, it)
             },
             modifier = modifier,
             titleModifier = titleModifier,

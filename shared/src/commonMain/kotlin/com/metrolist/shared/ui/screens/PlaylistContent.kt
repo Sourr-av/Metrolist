@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -63,6 +64,10 @@ import com.metrolist.shared.model.playlistSearchIndices
 import com.metrolist.shared.model.playlistTotalDuration
 import com.metrolist.shared.model.withLocalArtwork
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.AppleStyleColors
+import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.ui.apple.appleCollectionDurationText
+import com.metrolist.shared.ui.apple.appleCollectionSummary
 import com.metrolist.shared.ui.apple.AppleCollectionFooter
 import com.metrolist.shared.ui.apple.AppleCollectionLayout
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
@@ -175,6 +180,7 @@ fun PlaylistContent(
     onEdit: (() -> Unit)? = null,
     onAddSong: (() -> Unit)? = null,
     modernLayout: Boolean = false,
+    onShare: (() -> Unit)? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val currentQueueItemIdState = rememberUpdatedState(currentQueueItemId)
@@ -211,7 +217,8 @@ fun PlaylistContent(
     // YouTube's own text is only a fallback until every song has loaded and the total is known.
     val durationText = duration?.let { totalDurationText(it) } ?: playlist?.durationText?.takeIf(String::isNotBlank)
     val songCountLabel = listOfNotNull(playlist?.viewCount, songCountWithHidden, durationText).joinToString(" • ")
-    val modernSongCountLabel = listOfNotNull(songCountWithHidden, durationText).joinToString(" · ")
+    val modernSongCountLabel = appleCollectionSummary(songCountWithHidden,
+        duration?.let { appleCollectionDurationText(it) } ?: playlist?.durationText?.takeIf(String::isNotBlank))
 
     var internalSearchOpen by remember(playlist?.id) { mutableStateOf(searchQuery.isNotBlank()) }
     val isSearchOpen = searchOpen ?: internalSearchOpen
@@ -286,6 +293,8 @@ fun PlaylistContent(
     AppleCollectionLayout(
         enabled = modernLayout,
         searchOpen = isSearchOpen,
+        selectionActive = selectionActive,
+        onShare = onShare,
         artworkUrl = headerPlaylist?.customThumbnail ?: headerPlaylist?.thumbnail ?: headerPlaylist?.artworkThumbnails?.firstOrNull(),
     ) {
     Box(modifier.fillMaxSize()) {
@@ -324,7 +333,7 @@ fun PlaylistContent(
                     } else {
                         1 + (if (header != null) 1 else 0) +
                             (
-                                if (loadingHeader == null &&
+                                if ((!modernLayout || isSearchOpen) && loadingHeader == null &&
                                     (orderControls != null || aboveOrderControls != null || searchEnabled || isSearchOpen)
                                 ) {
                                     1
@@ -452,7 +461,7 @@ fun PlaylistContent(
                             }
 
                             Column(modifier = Modifier.weight(1f)) {
-                                if (loadingHeader == null &&
+                                if ((!modernLayout || isSearchOpen) && loadingHeader == null &&
                                     (orderControls != null || aboveOrderControls != null || searchEnabled || isSearchOpen)
                                 ) {
                                     InlineSearchRow(
@@ -470,8 +479,8 @@ fun PlaylistContent(
                                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         Text(
                                             text = stringResource(Res.string.search_no_results),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = if (modernLayout) AppleStyleTypography.collectionRow else MaterialTheme.typography.bodyLarge,
+                                            color = if (modernLayout) AppleStyleColors.Muted else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 } else if (displayedSongs.isEmpty() && emptyContent != null) {
@@ -526,12 +535,12 @@ fun PlaylistContent(
                                             }
 
                                             if (modernLayout && effectiveQuery.isBlank()) {
-                                                item(key = "modern_collection_footer") { AppleCollectionFooter(modernSongCountLabel) }
+                                                item(key = "modern_collection_footer") { AppleCollectionFooter(modernSongCountLabel, playlist?.description) }
                                             }
                                             if (paginationContent != null) {
                                                 item(key = "pagination") { paginationContent() }
                                             }
-                                            if (effectiveSuggestions.isNotEmpty()) {
+                                            if (!modernLayout && effectiveSuggestions.isNotEmpty()) {
                                                 item(key = "suggestions_title") {
                                                     Text(
                                                         text = text.suggestions,
@@ -585,7 +594,7 @@ fun PlaylistContent(
                                         activeListState,
                                         enabled = reorderableState?.isAnyItemDragging != true,
                                     ),
-                            contentPadding = contentPadding,
+                            contentPadding = if (modernLayout) PaddingValues(bottom = contentPadding.calculateBottomPadding()) else contentPadding,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             val headerPadding = CollectionHeaderHorizontalPadding
@@ -651,7 +660,7 @@ fun PlaylistContent(
                                 }
                             }
 
-                            if (loadingHeader == null &&
+                            if ((!modernLayout || isSearchOpen) && loadingHeader == null &&
                                 (orderControls != null || aboveOrderControls != null || searchEnabled || isSearchOpen)
                             ) {
                                 item(key = "order_controls") {
@@ -674,8 +683,8 @@ fun PlaylistContent(
                                     Box(itemModifier.padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
                                         Text(
                                             text = stringResource(Res.string.search_no_results),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = if (modernLayout) AppleStyleTypography.collectionRow else MaterialTheme.typography.bodyLarge,
+                                            color = if (modernLayout) AppleStyleColors.Muted else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
@@ -722,12 +731,12 @@ fun PlaylistContent(
                             }
 
                             if (modernLayout && effectiveQuery.isBlank()) {
-                                item(key = "modern_collection_footer") { AppleCollectionFooter(modernSongCountLabel) }
+                                item(key = "modern_collection_footer") { AppleCollectionFooter(modernSongCountLabel, playlist?.description) }
                             }
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }
                             }
-                            if (effectiveSuggestions.isNotEmpty()) {
+                            if (!modernLayout && effectiveSuggestions.isNotEmpty()) {
                                 item(key = "suggestions_title") {
                                     Box(itemModifier) {
                                         Text(
@@ -775,7 +784,7 @@ fun PlaylistContent(
                 }
             }
         }
-        if (onAddSong != null) {
+        if (onAddSong != null && !modernLayout) {
             ScrollingAddButton(
                 label = stringResource(Res.string.add_a_song),
                 onClick = onAddSong,
@@ -792,9 +801,16 @@ fun PlaylistContent(
             )
         }
         if (isLoading) {
-            ContainedLoadingIndicator(
-                Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
-            )
+            if (modernLayout) {
+                ContainedLoadingIndicator(
+                    Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
+                    containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text,
+                )
+            } else {
+                ContainedLoadingIndicator(
+                    Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
+                )
+            }
         }
     }
     } // Modern collection scope.

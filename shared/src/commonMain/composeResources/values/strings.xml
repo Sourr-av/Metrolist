@@ -5627,4 +5627,6 @@
     <string name="modern_layout_description">Use edge-to-edge artwork and simplified player, album and playlist layouts</string>
     <string name="modern_remaining_time">-%1$s</string>
     <string name="output_device">Output device</string>
+    <string name="modern_collection_summary">%1$s, %2$s</string>
+    <string name="modern_explicit_badge">E</string>
 </resources>

@@ -34,6 +34,8 @@ import com.metrolist.shared.generated.resources.n_song
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
+import com.metrolist.shared.ui.apple.AppleFullArtwork
+import com.metrolist.shared.ui.apple.AppleStyleColors
 import com.metrolist.shared.ui.apple.AppleCollectionHeader
 import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -63,11 +65,10 @@ fun AlbumHeader(
     if (LocalModernCollectionBackground.current != null) {
         AppleCollectionHeader(
             title = album.title,
-            subtitle = artistLinksText(album.artists, onArtistClick),
+            subtitle = artistLinksText(album.artists, onArtistClick, linkColor = AppleStyleColors.Secondary),
             metadata = listOfNotNull(songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) }, album.year)
                 .filter(String::isNotBlank).joinToString(" · "),
-            description = description,
-            artwork = { AlbumHeaderArtwork(album, it, 0.dp) },
+            artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it) },
             modifier = modifier,
             titleModifier = titleModifier,
             actions = actions,

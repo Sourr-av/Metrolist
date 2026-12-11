@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.menu
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -16,6 +17,7 @@ private val NoLinkStyle = TextLinkStyles(SpanStyle(textDecoration = TextDecorati
 fun artistLinksText(
     artists: List<ArtistTiny>,
     onArtistClick: ((String) -> Unit)?,
+    linkColor: Color? = null,
 ): AnnotatedString? =
     onArtistClick?.takeIf { artists.isNotEmpty() }?.let { click ->
         buildAnnotatedString {
@@ -26,7 +28,7 @@ fun artistLinksText(
                     append(artist.displayName)
                 } else {
                     withLink(
-                        LinkAnnotation.Clickable("ARTIST", NoLinkStyle) {
+                        LinkAnnotation.Clickable("ARTIST", linkColor?.let { TextLinkStyles(SpanStyle(color = it, textDecoration = TextDecoration.None)) } ?: NoLinkStyle) {
                             CollectionPreviews.record(artist)
                             click(id)
                         },

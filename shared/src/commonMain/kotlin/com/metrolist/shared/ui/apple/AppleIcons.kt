@@ -41,6 +41,7 @@ object AppleIcons {
     private const val RepeatPath = "M4 9 V8 Q4 5 7 5 H20 L17 2 M20 5 L17 8 M20 15 V16 Q20 19 17 19 H4 L7 16 M4 19 L7 22"
     val Repeat by lazy { glyph("ModernRepeat", RepeatPath, false, 1.8f) }
     val RepeatOne by lazy { glyph("ModernRepeatOne", "$RepeatPath M11 10 L13 9 V15 M11 15 H15", false, 1.8f) }
+    val Share by lazy { glyph("ModernShare", "M8 8 H5 V21 H19 V8 H16 M12 15 V2 M8 6 L12 2 L16 6", false, 1.8f) }
     val Plus by lazy { glyph("ModernPlus", "M5 12 H19 M12 5 V19", false, 2.4f) }
     val Info by lazy { glyph("ModernInfo", "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M12 11 V17 M12 7 H12.1", false, 1.8f) }
     val ChevronBack by lazy { glyph("ModernBack", "M15 4 L7 12 L15 20", false, 2.6f) }

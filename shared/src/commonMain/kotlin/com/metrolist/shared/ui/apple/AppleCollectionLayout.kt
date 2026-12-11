@@ -1,5 +1,13 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.Role
+import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.generated.resources.play
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,15 +16,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,7 +28,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_library
@@ -34,13 +37,15 @@ import com.metrolist.shared.generated.resources.remove_from_library
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.navigation.navigationPopupSource
-import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.utils.isDesktop
 import org.jetbrains.compose.resources.stringResource
 
 // Scoped to opted-in collection screens: never changes the player, menus or legacy rows globally.
 internal val LocalModernCollectionBackground = staticCompositionLocalOf<Color?> { null }
+private val LocalModernCollectionShare = staticCompositionLocalOf<(() -> Unit)?> { null }
 private val LocalModernCollectionSearch = staticCompositionLocalOf { false }
+internal val LocalModernAlbumArtists = staticCompositionLocalOf<Set<String>?> { null }
+internal val LocalModernCollectionSelection = staticCompositionLocalOf { false }
 internal val LocalModernTrackNumber = staticCompositionLocalOf<Int?> { null }
 
 @Composable
@@ -51,40 +56,26 @@ internal fun AppleCollectionLayout(
     enabled: Boolean,
     artworkUrl: String?,
     searchOpen: Boolean = false,
+    albumArtists: Set<String>? = null,
+    selectionActive: Boolean = false,
+    onShare: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     if (!enabled) {
         content()
         return
     }
-    val tint = rememberArtworkSeedColor(artworkUrl) ?: Color(0xFF34343C)
+    val tint = rememberAppleArtworkTint(artworkUrl)
     val background = appleBackgroundColor(tint)
-    val accent = lerp(tint, Color.White, 0.65f)
     AppleStyleTheme {
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                background = background,
-                surface = background,
-                onBackground = Color.White,
-                onSurface = Color.White,
-                onSurfaceVariant = Color.White.copy(alpha = 0.62f),
-                primary = accent,
-                onPrimary = background,
-                primaryContainer = Color.White.copy(alpha = 0.16f),
-                onPrimaryContainer = Color.White,
-                surfaceContainer = Color.Transparent,
-                surfaceContainerHigh = background,
-                secondaryContainer = background,
-                onSecondaryContainer = Color.White,
-                outlineVariant = Color.White.copy(alpha = 0.12f),
-            ),
+        CompositionLocalProvider(
+            LocalModernCollectionBackground provides background,
+            LocalModernCollectionSearch provides searchOpen,
+            LocalModernAlbumArtists provides albumArtists,
+            LocalModernCollectionSelection provides selectionActive,
+            LocalModernCollectionShare provides onShare,
         ) {
-            CompositionLocalProvider(
-                LocalModernCollectionBackground provides background,
-                LocalModernCollectionSearch provides searchOpen,
-            ) {
-                Box(Modifier.fillMaxSize().background(background)) { content() }
-            }
+            Box(Modifier.fillMaxSize().background(background)) { content() }
         }
     }
 }
@@ -114,12 +105,17 @@ internal fun AppleCollectionNavigation(
                 ) {
                     AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.go_back), onBackClick)
                     if (onMoreOptions != null) {
-                        AppleRoundButton(
-                            AppleIcons.More,
-                            stringResource(Res.string.more_options),
-                            onMoreOptions,
-                            modifier = Modifier.navigationPopupSource(),
-                        )
+                        val share = LocalModernCollectionShare.current
+                        if (share == null) {
+                            AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
+                                modifier = Modifier.navigationPopupSource())
+                        } else {
+                            Row(Modifier.background(AppleStyleColors.Glass, CircleShape)) {
+                                AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
+                                AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
+                                    modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
+                            }
+                        }
                     }
                 }
             }
@@ -131,7 +127,6 @@ internal fun AppleCollectionNavigation(
 internal fun AppleCollectionActions(
     onPlayAll: () -> Unit,
     onShuffle: () -> Unit,
-    playLabel: String,
     shuffleLabel: String,
     showPlayback: Boolean,
     isFavorite: Boolean,
@@ -139,38 +134,28 @@ internal fun AppleCollectionActions(
 ) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showPlayback) {
-            // Screenshot 3 (right): Shuffle, Play, then the library control.
-            listOf(
-                Triple(AppleIcons.Shuffle, shuffleLabel, onShuffle),
-                Triple(AppleIcons.Play, playLabel, onPlayAll),
-            ).forEach { (icon, label, action) ->
-                Button(
-                    onClick = action,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (icon == AppleIcons.Play) Color.White else Color.White.copy(alpha = 0.12f),
-                        contentColor = if (icon == AppleIcons.Play) Color.Black else Color.White,
-                    ),
-                ) {
-                    Icon(icon, null, Modifier.size(20.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(label, style = AppleStyleTypography.button, maxLines = 1)
-                }
+            AppleRoundButton(AppleIcons.Shuffle, shuffleLabel, onShuffle)
+            Row(
+                Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, CircleShape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        role = Role.Button, onClick = onPlayAll),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
+                Spacer(Modifier.size(6.dp))
+                Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
             }
-        } else {
-            Spacer(Modifier.weight(1f))
         }
         if (onFavorite != null) {
             AppleRoundButton(
                 if (isFavorite) AppleIcons.Checkmark else AppleIcons.Plus,
                 stringResource(if (isFavorite) Res.string.remove_from_library else Res.string.add_to_library),
-                onFavorite,
-                selected = isFavorite,
+                onFavorite, selected = isFavorite,
             )
         }
     }

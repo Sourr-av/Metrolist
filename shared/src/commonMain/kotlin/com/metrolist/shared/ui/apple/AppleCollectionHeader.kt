@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,128 +11,127 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.minutes
+import com.metrolist.shared.generated.resources.modern_collection_summary
 import com.metrolist.shared.generated.resources.n_song
 import com.metrolist.shared.generated.resources.show_less
 import com.metrolist.shared.generated.resources.show_more
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
-import com.metrolist.shared.ui.components.ExpandableText
-import com.metrolist.shared.ui.components.totalDurationText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Presentation slots only: the existing screen still supplies artwork, links and actions. */
+/** Artwork remains square, edge-to-edge, behind status/navigation chrome. */
 @Composable
 internal fun AppleCollectionHeader(
     title: String,
     subtitle: AnnotatedString?,
     metadata: String?,
     onSubtitleClick: (() -> Unit)? = null,
-    description: String?,
     artwork: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,
 ) {
     val background = LocalModernCollectionBackground.current ?: return
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy((-36).dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             artwork(Modifier.fillMaxSize())
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.12f),
-                        0.5f to Color.Transparent,
-                        0.8f to background.copy(alpha = 0.75f),
-                        1f to background,
-                    ),
-                ),
-            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = 0.12f),
+                0.50f to Color.Transparent,
+                0.80f to background.copy(alpha = 0.75f),
+                1f to background,
+            )))
         }
-        // Pull the title into the fading artwork while retaining natural height for large text.
         Column(
-            Modifier.fillMaxWidth().offset(y = (-36).dp).padding(horizontal = 24.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
-                title,
-                modifier = titleModifier.fillMaxWidth(),
-                style = AppleStyleTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-            )
+            Text(title, modifier = titleModifier.fillMaxWidth(), style = AppleStyleTypography.title,
+                color = AppleStyleColors.Text, textAlign = TextAlign.Center)
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     subtitle,
-                    modifier = if (onSubtitleClick != null) Modifier.clickable(onClick = onSubtitleClick) else Modifier,
-                    style = AppleStyleTypography.subtitle,
-                    color = MaterialTheme.colorScheme.primary,
+                    modifier = if (onSubtitleClick != null) Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        onClick = onSubtitleClick,
+                    ) else Modifier,
+                    style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
                     textAlign = TextAlign.Center,
                 )
             }
             if (!metadata.isNullOrBlank()) {
-                Text(
-                    metadata,
-                    style = AppleStyleTypography.caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                Text(metadata, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted,
+                    textAlign = TextAlign.Center)
             }
             if (actions != null) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(10.dp))
                 actions()
-            }
-            if (!description.isNullOrBlank()) {
-                Spacer(Modifier.height(4.dp))
-                ExpandableText(
-                    text = description,
-                    collapsedMaxLines = 3,
-                    showMoreText = stringResource(Res.string.show_more),
-                    showLessText = stringResource(Res.string.show_less),
-                )
             }
         }
     }
 }
 
 @Composable
-internal fun AppleCollectionFooter(text: String) {
-    if (text.isBlank()) return
-    Text(
-        text,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
-        style = AppleStyleTypography.caption,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+internal fun appleCollectionDurationText(seconds: Long): String {
+    val minutes = (seconds / 60).toInt()
+    return pluralStringResource(Res.plurals.minutes, minutes, minutes)
 }
 
 @Composable
-internal fun AppleAlbumFooter(album: AlbumItem, songs: List<SongItem>) {
+internal fun appleCollectionSummary(count: String?, duration: String?): String =
+    if (count != null && duration != null) stringResource(Res.string.modern_collection_summary, count, duration)
+    else count ?: duration.orEmpty()
+
+@Composable
+internal fun AppleCollectionFooter(text: String, description: String? = null) {
+    if (text.isBlank() && description.isNullOrBlank()) return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (text.isNotBlank()) {
+            Text(text, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted)
+        }
+        if (!description.isNullOrBlank()) {
+            var expanded by remember(description) { mutableStateOf(false) }
+            var overflows by remember(description) { mutableStateOf(false) }
+            Text(description, style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
+                maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow })
+            if (overflows || expanded) {
+                Text(stringResource(if (expanded) Res.string.show_less else Res.string.show_more),
+                    style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Text,
+                    modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() },
+                        indication = null) { expanded = !expanded })
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AppleAlbumFooter(album: AlbumItem, songs: List<SongItem>, description: String?) {
     val count = album.songCount ?: songs.size.takeIf { it > 0 }
     val countLabel = count?.let { pluralStringResource(Res.plurals.n_song, it, it) }
-    val duration = albumTotalDuration(album, songs)?.let { totalDurationText(it) }
-    val releaseInfo = listOfNotNull(album.type, album.year).filter(String::isNotBlank).joinToString(" · ")
-    AppleCollectionFooter(
-        listOfNotNull(
-            listOfNotNull(countLabel, duration).joinToString(" · ").takeIf(String::isNotBlank),
-            releaseInfo.takeIf(String::isNotBlank),
-        ).joinToString("\n"),
-    )
+    val duration = albumTotalDuration(album, songs)?.let { appleCollectionDurationText(it) }
+    // AlbumItem exposes only a year, not a complete release date. Do not invent a month/day.
+    AppleCollectionFooter(listOfNotNull(album.year?.takeIf(String::isNotBlank),
+        appleCollectionSummary(countLabel, duration).takeIf(String::isNotBlank)).joinToString("\n"), description)
 }

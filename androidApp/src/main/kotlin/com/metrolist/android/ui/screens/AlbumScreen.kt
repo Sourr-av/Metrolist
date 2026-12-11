@@ -251,6 +251,18 @@ fun AlbumScreen(
         )
     }
 
+    fun shareAlbum(id: String) {
+        context.startActivity(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, ShareUrls.album(id))
+                },
+                null,
+            ),
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = Modifier.imePadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
@@ -341,6 +353,7 @@ fun AlbumScreen(
                         AlbumContent(
                             // Modern collection: reuse this host's existing playback/menu/selection callbacks.
                             modernLayout = useModernLayout,
+                            onShare = { shareAlbum(info.id) },
                             onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                             album = info,
                             songs = songs,
@@ -464,17 +477,7 @@ fun AlbumScreen(
                     }
                 },
                 onAddToQueue = { withAllSongs { all -> playerConnection?.addDownloadedAlbumToQueue(all, downloadedSongIds) } },
-                onShare = {
-                    context.startActivity(
-                        Intent.createChooser(
-                            Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, ShareUrls.album(album.id))
-                            },
-                            null,
-                        ),
-                    )
-                },
+                onShare = { shareAlbum(album.id) },
                 onGoToArtist = onArtistClick,
             )
         }

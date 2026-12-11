@@ -2,6 +2,12 @@ package com.metrolist.android.ui.menu
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.add_a_song
+import com.metrolist.shared.generated.resources.sort_options
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.components.PlayerMenuAction
+import org.jetbrains.compose.resources.stringResource
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.components.localizedBuiltinPlaylist
@@ -30,6 +36,8 @@ fun PlaylistMenu(
     loadSongs: suspend () -> List<SongItem> = { loadMediaItemSongs(playlist) },
     showSpeedDialAction: Boolean = true,
     hideFromLibraryLabel: String? = null,
+    onSort: (() -> Unit)? = null,
+    onAddSong: (() -> Unit)? = null,
 ) {
     val playlist = localizedBuiltinPlaylist(playlist)
     val download = rememberMediaDownloadAction(playlist, onDismiss, onDownload, loadSongs)
@@ -56,6 +64,13 @@ fun PlaylistMenu(
             onExport = onExport,
             onRename = onRename,
             onDelete = onDelete,
+            // Modern collection-only overflow entries; other callers retain the same model.
+            additionalActions = listOfNotNull(
+                onSort?.let { callback -> PlayerMenuAction(AppleIcons.Queue, stringResource(Res.string.sort_options),
+                    onClick = { onDismiss(); callback() }) },
+                onAddSong?.let { callback -> PlayerMenuAction(AppleIcons.Plus, stringResource(Res.string.add_a_song),
+                    onClick = { onDismiss(); callback() }) },
+            ),
         )
     MediaMenuBottomSheet(model = model, onDismissRequest = onDismiss, canDismiss = { !download.isConfirming() }) {
         MediaMenuSheetContent(model)

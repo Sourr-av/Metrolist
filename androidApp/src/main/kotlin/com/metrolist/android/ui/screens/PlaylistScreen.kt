@@ -86,6 +86,7 @@ import com.metrolist.android.utils.readPlaylistCover
 import com.metrolist.android.viewmodels.PlaylistViewModel
 import com.metrolist.shared.api.PlaylistRemovalFailedException
 import com.metrolist.shared.db.isHistoryPlaylistId
+import com.metrolist.shared.generated.resources.sort_options
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_cannot_be_undone
 import com.metrolist.shared.generated.resources.add
@@ -226,6 +227,7 @@ fun PlaylistScreen(
         ?: remember { mutableStateOf(false) }
 
     var showMenu by remember { mutableStateOf(false) }
+    var showSortControls by remember { mutableStateOf(false) }
     val addToPlaylist = LocalPlaylistAdder.current
     var exportSongs by remember { mutableStateOf<List<SongItem>?>(null) }
     var selectedSongForMenu by remember { mutableStateOf<SongItem?>(null) }
@@ -586,6 +588,51 @@ fun PlaylistScreen(
         )
     }
 
+    fun sharePlaylist(id: String) {
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(
+                    Intent.EXTRA_TEXT,
+                    ShareUrls.playlist(id),
+                )
+            }
+        context.startActivity(Intent.createChooser(intent, sharePlaylistText))
+    }
+
+    // Reuse exactly the same sorting/reorder callbacks in the overflow dialog and legacy strip.
+    val playlistSortControls: @Composable () -> Unit = {
+        PlaylistOrderControls(
+            text = playlistOrderControlsText(),
+            sort = sortType,
+            sortDirection = sortDirection,
+            reorderMode = reorderMode,
+            canReorder = isEditablePlaylist,
+            onSortChange = {
+                Settings.shared.setPlaylistSongSorting(
+                    "playlist:$playlistId",
+                    SavedPlaylistSongSorting(it, sortDirection),
+                )
+            },
+            onSortDirectionChange = {
+                Settings.shared.setPlaylistSongSorting(
+                    "playlist:$playlistId",
+                    SavedPlaylistSongSorting(sortType, it),
+                )
+            },
+            onReorderModeChange = {
+                searchQuery = ""
+                val enabled = it
+                if (enabled && page?.hasMore == true) {
+                    viewModel.withAllSongs { Settings.shared.playlistEditLock = false }
+                } else {
+                    Settings.shared.playlistEditLock = !enabled
+                }
+            },
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
+    }
+
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
@@ -650,6 +697,7 @@ fun PlaylistScreen(
                 PlaylistContent(
                     // Modern collection: reuse this host's existing playback/menu/selection callbacks.
                     modernLayout = useModernLayout,
+                    onShare = if (!isLocalPlaylist) ({ sharePlaylist(playlistId) }) else null,
                     onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                     selectionActive = selection.active,
                     playlist = playlistInfo ?: preview,
@@ -775,37 +823,7 @@ fun PlaylistScreen(
                         },
                     onMoreOptions = { showMenu = true },
                     onAddSong = if (isEditablePlaylist) ({ showAddSongSheet = true }) else null,
-                    orderControls = {
-                        PlaylistOrderControls(
-                            text = playlistOrderControlsText(),
-                            sort = sortType,
-                            sortDirection = sortDirection,
-                            reorderMode = reorderMode,
-                            canReorder = isEditablePlaylist,
-                            onSortChange = {
-                                Settings.shared.setPlaylistSongSorting(
-                                    "playlist:$playlistId",
-                                    SavedPlaylistSongSorting(it, sortDirection),
-                                )
-                            },
-                            onSortDirectionChange = {
-                                Settings.shared.setPlaylistSongSorting(
-                                    "playlist:$playlistId",
-                                    SavedPlaylistSongSorting(sortType, it),
-                                )
-                            },
-                            onReorderModeChange = {
-                                searchQuery = ""
-                                val enabled = it
-                                if (enabled && page?.hasMore == true) {
-                                    viewModel.withAllSongs { Settings.shared.playlistEditLock = false }
-                                } else {
-                                    Settings.shared.playlistEditLock = !enabled
-                                }
-                            },
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    },
+                    orderControls = playlistSortControls,
                     trackTrailingContent =
                         if (selection.active) {
                             { song, _ ->
@@ -874,10 +892,21 @@ fun PlaylistScreen(
             }
         }
 
+        PopupVisibility(visible = showSortControls) {
+            AlertDialog(
+                onDismissRequest = { showSortControls = false },
+                title = { Text(stringResource(Res.string.sort_options)) },
+                text = { playlistSortControls() },
+                confirmButton = { TextButton(onClick = { showSortControls = false }) { Text(stringResource(Res.string.done)) } },
+            )
+        }
+
         playlistInfo?.let { playlist ->
             PopupVisibility(visible = showMenu) {
                 PlaylistMenu(
                     playlist = playlist,
+                    onSort = ({ showSortControls = true }).takeIf { useModernLayout },
+                    onAddSong = ({ showAddSongSheet = true }).takeIf { useModernLayout && isEditablePlaylist },
                     isFavorite = isFavorite,
                     onFavorite =
                         if (!isLocalPlaylist && !isEditablePlaylist &&
@@ -914,17 +943,7 @@ fun PlaylistScreen(
                             )
                         }
                     },
-                    onShare = {
-                        val intent =
-                            Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    ShareUrls.playlist(playlist.id),
-                                )
-                            }
-                        context.startActivity(Intent.createChooser(intent, sharePlaylistText))
-                    },
+                    onShare = { sharePlaylist(id = playlist.id) },
                     onPlayNext = {
                         viewModel.withAllSongs { all ->
                             all
