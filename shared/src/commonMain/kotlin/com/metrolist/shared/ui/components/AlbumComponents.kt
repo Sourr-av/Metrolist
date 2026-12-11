@@ -35,6 +35,7 @@ import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
 import com.metrolist.shared.ui.apple.AppleFullArtwork
+import com.metrolist.shared.ui.apple.AppleAlbumArtworkBackdrop
 import com.metrolist.shared.ui.apple.AppleStyleColors
 import com.metrolist.shared.ui.apple.AppleCollectionHeader
 import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
@@ -70,6 +71,7 @@ fun AlbumHeader(
                 .filter(String::isNotBlank).joinToString(" · "),
             artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it) },
             albumArtworkFraming = true,
+            artworkBackdrop = { AppleAlbumArtworkBackdrop(album.thumbnail, it) },
             modifier = modifier,
             titleModifier = titleModifier,
             actions = actions,

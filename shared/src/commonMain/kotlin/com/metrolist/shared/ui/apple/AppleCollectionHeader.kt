@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -39,7 +40,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Modern album-only framing; playlist defaults and artwork request sizing remain unchanged.
-private val AlbumArtworkTopInset = 16.dp
+internal val AlbumArtworkTopInset = 16.dp
 private val AlbumArtworkTitleOverlap = 16.dp
 
 /** Square, edge-to-edge artwork; albums can opt into a lower, less-obscured cover. */
@@ -54,44 +55,48 @@ internal fun AppleCollectionHeader(
     titleModifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,
     albumArtworkFraming: Boolean = false,
+    artworkBackdrop: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val background = LocalModernCollectionBackground.current ?: return
     val titleOverlap = if (albumArtworkFraming) AlbumArtworkTitleOverlap else 36.dp
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
-        Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).aspectRatio(1f)) {
-            artwork(Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = 0.12f),
-                (if (albumArtworkFraming) 0.65f else 0.50f) to Color.Transparent,
-                (if (albumArtworkFraming) 0.90f else 0.80f) to background.copy(alpha = if (albumArtworkFraming) 0.45f else 0.75f),
-                1f to background,
-            )))
-        }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(title, modifier = titleModifier.fillMaxWidth(), style = AppleStyleTypography.title,
-                color = AppleStyleColors.Text, textAlign = TextAlign.Center)
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle,
-                    modifier = if (onSubtitleClick != null) Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        onClick = onSubtitleClick,
-                    ) else Modifier,
-                    style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
-                    textAlign = TextAlign.Center,
-                )
+    Box(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
+        if (albumArtworkFraming) artworkBackdrop?.invoke(Modifier.matchParentSize())
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
+            Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).aspectRatio(1f)) {
+                artwork(Modifier.fillMaxSize().then(if (albumArtworkFraming) Modifier.albumArtworkEdgeFade() else Modifier))
+                if (!albumArtworkFraming) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.12f),
+                    0.50f to Color.Transparent,
+                    0.80f to background.copy(alpha = 0.75f),
+                    1f to background,
+                )))
             }
-            if (!metadata.isNullOrBlank()) {
-                Text(metadata, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted,
-                    textAlign = TextAlign.Center)
-            }
-            if (actions != null) {
-                Spacer(Modifier.height(10.dp))
-                actions()
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(title, modifier = titleModifier.fillMaxWidth(), style = AppleStyleTypography.title,
+                    color = AppleStyleColors.Text, textAlign = TextAlign.Center)
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        subtitle,
+                        modifier = if (onSubtitleClick != null) Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() }, indication = null,
+                            onClick = onSubtitleClick,
+                        ) else Modifier,
+                        style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (!metadata.isNullOrBlank()) {
+                    Text(metadata, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted,
+                        textAlign = TextAlign.Center)
+                }
+                if (actions != null) {
+                    Spacer(Modifier.height(10.dp))
+                    actions()
+                }
             }
         }
     }
