@@ -220,6 +220,7 @@ private fun HistoryArtistStatistic.toStatisticsItem(index: Int) =
         rankedTitle = "${index + 1}. $name",
         subtitle = statisticsPlayCountDuration(playCount, playTimeMs),
         thumbnailUrl = thumbnailUrl,
+        artistProfile = ArtistItem(id.orEmpty(), name, thumbnailUrl),
         circularArtwork = true,
     )
 

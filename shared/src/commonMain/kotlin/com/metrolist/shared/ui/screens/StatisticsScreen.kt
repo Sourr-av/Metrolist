@@ -191,6 +191,7 @@ data class StatisticsItem(
     val circularArtwork: Boolean = false,
     val isClickable: Boolean = true,
     val rankedTitle: String = title,
+    val artistProfile: com.metrolist.shared.model.ArtistItem? = null,
 )
 
 data class StatisticsUiState(
@@ -771,7 +772,10 @@ fun StatisticsDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AsyncImage(item.thumbnailUrl, Modifier.size(ListThumbnailSize), shape = statisticsArtworkShape(item, index))
+                        if (item.artistProfile != null && com.metrolist.shared.ui.apple.appleArtistProfilesEnabled()) {
+                            com.metrolist.shared.ui.apple.AppleArtistProfileImage(item.artistProfile,
+                                Modifier.size(ListThumbnailSize).clip(statisticsArtworkShape(item, index)))
+                        } else AsyncImage(item.thumbnailUrl, Modifier.size(ListThumbnailSize), shape = statisticsArtworkShape(item, index))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 item.rankedTitle,
@@ -955,7 +959,9 @@ private fun StatisticsCarousel(
                             }, onLongClick = onItemMenu?.let { { it(item) } }),
                     ) {
                         Box(Modifier.size(size)) {
-                            AsyncImage(item.thumbnailUrl, Modifier.fillMaxSize(), shape = shape)
+                            if (item.artistProfile != null && com.metrolist.shared.ui.apple.appleArtistProfilesEnabled()) {
+                                com.metrolist.shared.ui.apple.AppleArtistProfileImage(item.artistProfile, Modifier.fillMaxSize().clip(shape))
+                            } else AsyncImage(item.thumbnailUrl, Modifier.fillMaxSize(), shape = shape)
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(

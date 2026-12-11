@@ -512,7 +512,7 @@ fun artistMediaMenuModel(
         subtitle =
             monthlyAudienceText(artist.monthlyListeners, stringResource(Res.string.monthly_audience_short))
                 ?: parseAudienceCount(artist.subscribers)?.withLabel { "${stringResource(Res.string.subscribers)}: $it" },
-        thumbnail = artist.thumbnail,
+        thumbnail = com.metrolist.shared.ui.apple.rememberAppleArtistProfileUrl(artist),
         fallbackIcon = MetrolistIcons.Outlined.AccountCircle,
         artistId = artist.id,
         description = artist.description,

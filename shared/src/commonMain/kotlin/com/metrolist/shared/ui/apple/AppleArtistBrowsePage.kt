@@ -124,6 +124,7 @@ private fun AppleArtistBrowseItem(item: YTItem, enabled: Boolean, click: () -> U
         val artModifier = Modifier.size(52.dp).then(source?.modifier(6.dp) ?: Modifier)
             .clip(if (item is ArtistItem) CircleShape else RoundedCornerShape(6.dp))
         if (item is AlbumItem) AppleFullArtwork(item.thumbnail, "artist:browse:${item.id}", artModifier)
+        else if (item is ArtistItem) AppleArtistProfileImage(item, artModifier)
         else AsyncImage(item.thumbnail, artModifier)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)

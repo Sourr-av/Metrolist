@@ -81,6 +81,8 @@ import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.SongThumbnailPlayOverlay
 import com.metrolist.shared.ui.components.focusedItemBorder
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.apple.AppleArtistProfileImage
+import com.metrolist.shared.ui.apple.appleArtistProfilesEnabled
 import com.metrolist.shared.ui.components.isAutoPlaylistIcon
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
@@ -320,6 +322,10 @@ fun YtGridItem(
                         playlist = item,
                         modifier = imageModifier.shadow(8.dp, shape, clip = false),
                     )
+                } else if (item is ArtistItem && appleArtistProfilesEnabled()) {
+                    val base = if (fillWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(artworkSize)
+                    val imageModifier = if (useInternalClip) base.clipToBounds().clip(shape) else base.clipToBounds()
+                    AppleArtistProfileImage(item, imageModifier.shadow(8.dp, shape, clip = false))
                 } else if (item.thumbnail.isAutoPlaylistIcon()) {
                     val base = if (fillWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(artworkSize)
                     AutoPlaylistThumbnail(

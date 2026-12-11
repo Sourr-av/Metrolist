@@ -38,6 +38,7 @@ internal fun AppleArtistOtherShelf(title: String, items: List<YTItem>, browse: (
                     Column(Modifier.width(160.dp).combinedClickable(onClick = { albumSource?.select() ?: onOpen(item) }, onLongClick = { menu(item) })) {
                         val artModifier = Modifier.size(160.dp).then(albumSource?.modifier(8.dp) ?: Modifier).clip(RoundedCornerShape(8.dp))
                         if (item is AlbumItem) AppleFullArtwork(item.thumbnail, "artist:mixed:${item.id}", artModifier)
+                        else if (item is ArtistItem) AppleArtistProfileImage(item, artModifier)
                         else AsyncImage(item.thumbnail, artModifier)
                         Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))

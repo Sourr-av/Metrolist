@@ -23,5 +23,12 @@ internal class ModernArtistMediaCache(private val now: () -> Long = { Clock.Syst
         result
     }
 
+    suspend fun photoFor(sourceId: String, name: String, country: String, language: String): ModernArtistPhotoLookup? = mutex.withLock {
+        entries.entries.firstOrNull { (key, cached) ->
+            key.take(4) == listOf(sourceId, modernAppleArtistName(name), country, language) &&
+                now() - cached.first < 15 * 60 * 1000L && modernArtistProfileUrl(cached.second, name) != null
+        }?.value?.second
+    }
+
     suspend fun clear() = mutex.withLock { entries.clear() }
 }

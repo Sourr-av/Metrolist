@@ -116,6 +116,8 @@ import com.metrolist.shared.ui.apple.AppleCollectionSongRow
 import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
 import com.metrolist.shared.ui.apple.LocalModernTrackNumber
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.apple.AppleArtistProfileImage
+import com.metrolist.shared.ui.apple.appleArtistProfilesEnabled
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
@@ -574,6 +576,8 @@ fun YTGridItem(
             ) {
                 if (item is PlaylistItem) {
                     PlaylistCoverImage(item, Modifier.fillMaxSize())
+                } else if (item is ArtistItem && appleArtistProfilesEnabled()) {
+                    AppleArtistProfileImage(item, Modifier.fillMaxSize())
                 } else if (item.thumbnail != null) {
                     AsyncImage(
                         url = if (squareArtwork) item.thumbnail else item.displayThumbnailUrl,
@@ -850,6 +854,8 @@ fun YTListItem(
             ) {
                 if (item is PlaylistItem) {
                     PlaylistCoverImage(item, Modifier.fillMaxSize())
+                } else if (item is ArtistItem && appleArtistProfilesEnabled()) {
+                    AppleArtistProfileImage(item, Modifier.fillMaxSize())
                 } else if (item.thumbnail != null) {
                     AsyncImage(
                         url = item.displayThumbnailUrl,

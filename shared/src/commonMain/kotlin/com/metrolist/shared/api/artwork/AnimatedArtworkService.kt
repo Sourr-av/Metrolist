@@ -168,6 +168,7 @@ class AnimatedArtworkService internal constructor(
     private val cacheMutex = Mutex()
     private val artistCache = mutableMapOf<String, ArtistCacheEntry>()
     private val modernArtistMediaCache = ModernArtistMediaCache()
+    private val modernArtistProfileCache = ModernArtistProfileCache()
     private val modernArtistLogoLookup = ModernArtistLogoLookup(httpClient)
     private var saveJob: Job? = null
     private var artistSaveJob: Job? = null
@@ -375,6 +376,25 @@ class AnimatedArtworkService internal constructor(
             Settings.shared.lastResolvedContentLanguage.lowercase(), Settings.shared.enableAppleMusicArtistImages.toString(),
             videoAllowed.toString(), Settings.shared.appleMusicArtistVideoResolution.name)
         return modernArtistMediaCache.getOrLoad(key, artist) { fetchModernArtistMediaUncached(artist, referenceTitles, videoAllowed) }
+    }
+
+    /** Small profile surfaces reuse hero identity where available, but never request video. */
+    suspend fun fetchModernArtistProfile(sourceId: String, name: String,
+        referenceTitles: suspend () -> List<String> = { emptyList() }): ModernArtistPhotoLookup {
+        if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistPhotoLookup(reason = "override_disabled")
+        if (sourceId.isBlank() || name.isBlank()) return ModernArtistPhotoLookup(reason = "missing_artist_identity")
+        val country = Settings.shared.lastResolvedContentCountry.lowercase()
+        val language = Settings.shared.lastResolvedContentLanguage.lowercase()
+        modernArtistMediaCache.photoFor(sourceId, name, country, language)?.let { return it }
+        return modernArtistProfileCache.getOrLoad(listOf(sourceId, modernAppleArtistName(name), country, language)) {
+            val first = fetchModernArtistMediaUncached(name, emptyList(), includeVideo = false)
+            if (first.reason != "insufficient_reference_tracks") first
+            else {
+                val references = referenceTitles()
+                if (references.size < ModernArtistMinimumTrackMatches) first
+                else fetchModernArtistMediaUncached(name, references, includeVideo = false)
+            }
+        }
     }
 
     /** Only called with the ID/name already verified by the modern media resolver. */
@@ -710,6 +730,7 @@ class AnimatedArtworkService internal constructor(
 
     suspend fun clearCache() {
         modernArtistMediaCache.clear()
+        modernArtistProfileCache.clear()
         modernArtistLogoLookup.clear()
         cacheLoadJob.join()
         cacheMutex.withLock {

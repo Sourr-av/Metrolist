@@ -978,6 +978,7 @@ private fun LibraryItem(
             }
         }
     val isDownloaded = (item as? PlaylistItem)?.isDownloaded == true || (item as? AlbumItem)?.isDownloaded == true
+    val profileThumbnail = if (item is ArtistItem) com.metrolist.shared.ui.apple.rememberAppleArtistProfileUrl(item) else item.displayThumbnailUrl
     val artistId = (item as? ArtistItem)?.id
     val localArtwork =
         (item as? PlaylistItem)
@@ -990,7 +991,7 @@ private fun LibraryItem(
                 title = item.displayTitle,
                 subtitle = subtitle,
                 thumbnail =
-                    (item as? PlaylistItem)?.let { libraryArtwork(it.id, it.thumbnail, it.customThumbnail) } ?: item.displayThumbnailUrl,
+                    (item as? PlaylistItem)?.let { libraryArtwork(it.id, it.thumbnail, it.customThumbnail) } ?: profileThumbnail,
                 localArtwork = localArtwork,
                 isPlaylistArtwork = item is PlaylistItem,
                 icon = null,
@@ -1017,7 +1018,7 @@ private fun LibraryItem(
                                 it.thumbnail,
                                 it.customThumbnail,
                             )
-                        } ?: item.displayThumbnailUrl,
+                        } ?: profileThumbnail,
                     localArtwork = localArtwork,
                     isPlaylistArtwork = item is PlaylistItem,
                     icon = null,

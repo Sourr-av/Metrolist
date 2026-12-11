@@ -137,6 +137,7 @@ internal fun MobileStatisticsScreen(
                             rankedTitle = "${index + 1}. ${artist.name}",
                             subtitle = statisticsPlayCountDuration(count, artist.playTimeMs),
                             thumbnailUrl = artist.thumbnailUrl,
+                            artistProfile = com.metrolist.shared.model.ArtistItem(artist.id.orEmpty(), artist.name, artist.thumbnailUrl),
                             circularArtwork = true,
                         )
                     },

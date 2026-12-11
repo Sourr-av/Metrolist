@@ -112,6 +112,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.apple.AppleArtistProfileImage
+import com.metrolist.shared.ui.apple.appleArtistProfilesEnabled
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -432,6 +434,8 @@ fun SpeedDialGridItem(
     ) {
         if (displayItem is PlaylistItem) {
             PlaylistCoverImage(displayItem, Modifier.fillMaxSize().clip(artworkShape))
+        } else if (displayItem is ArtistItem && appleArtistProfilesEnabled()) {
+            AppleArtistProfileImage(displayItem, Modifier.fillMaxSize().clip(artworkShape))
         } else if (displayItem.thumbnail.isAutoPlaylistIcon()) {
             AutoPlaylistThumbnail(displayItem.thumbnail, Modifier.fillMaxSize(), artworkShape)
         } else if (displayItem.thumbnail != null) {

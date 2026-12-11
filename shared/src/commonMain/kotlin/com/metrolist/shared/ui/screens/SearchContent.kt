@@ -138,6 +138,9 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.apple.AppleArtistProfileImage
+import com.metrolist.shared.ui.apple.appleArtistProfilesEnabled
+import com.metrolist.shared.ui.apple.rememberAppleArtistProfileUrl
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
@@ -647,6 +650,8 @@ private fun RecentSearchItemCard(
         ) {
             if (item is PlaylistItem) {
                 PlaylistCoverImage(item, Modifier.fillMaxSize())
+            } else if (item is ArtistItem && appleArtistProfilesEnabled()) {
+                AppleArtistProfileImage(item, Modifier.fillMaxSize())
             } else if (item.thumbnail != null) {
                 AsyncImage(
                     url = item.displayThumbnailUrl,
@@ -890,7 +895,9 @@ private fun SearchRecommendationRow(
             ) {
                 if (item is PlaylistItem) {
                     PlaylistCoverImage(item, Modifier.fillMaxSize())
-                } else if (item.thumbnail != null) {
+                } else if (item is ArtistItem && appleArtistProfilesEnabled()) {
+                AppleArtistProfileImage(item, Modifier.fillMaxSize())
+            } else if (item.thumbnail != null) {
                     AsyncImage(
                         url = item.displayThumbnailUrl,
                         modifier = Modifier.fillMaxSize(),
@@ -1203,6 +1210,7 @@ private fun TopResultCard(
     isWide: Boolean = false,
     onAlbumPlay: (() -> Unit)? = null,
 ) {
+    val mainArtworkUrl = if (mainItem is ArtistItem) rememberAppleArtistProfileUrl(mainItem) else mainItem.thumbnail
     val podcastActions = if (mainItem is PodcastItem) rememberPodcastSearchActions(mainItem) else null
     val onPlay = podcastActions?.play ?: onAlbumPlay?.takeIf { mainItem is AlbumItem } ?: { onItemClick(mainItem) }
     val onSave =
@@ -1225,17 +1233,17 @@ private fun TopResultCard(
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (mainItem.thumbnail != null) {
+            if (mainArtworkUrl != null) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
-                        url = mainItem.thumbnail,
+                        url = mainArtworkUrl,
                         modifier = Modifier.matchParentSize().graphicsLayer(alpha = 0.38f),
                         blurRadiusPx = with(LocalDensity.current) { 56.dp.toPx() },
                         crossfade = true,
                     )
                 } else {
                     AsyncImage(
-                        url = mainItem.thumbnail,
+                        url = mainArtworkUrl,
                         modifier =
                             Modifier
                                 .matchParentSize()
@@ -1285,9 +1293,9 @@ private fun TopResultCard(
                                         .background(MaterialTheme.colorScheme.secondaryContainer),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (mainItem.thumbnail != null) {
+                                if (mainArtworkUrl != null) {
                                     AsyncImage(
-                                        url = mainItem.thumbnail,
+                                        url = mainArtworkUrl,
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop,
                                     )
@@ -1437,9 +1445,9 @@ private fun TopResultCard(
                                             .background(MaterialTheme.colorScheme.secondaryContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    if (mainItem.thumbnail != null) {
+                                    if (mainArtworkUrl != null) {
                                         AsyncImage(
-                                            url = mainItem.thumbnail,
+                                            url = mainArtworkUrl,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop,
                                         )
@@ -1521,7 +1529,7 @@ private fun TopResultCard(
                                     ) {
                                         if (mainItem is PlaylistItem) {
                                             PlaylistCoverImage(mainItem, Modifier.fillMaxSize())
-                                        } else if (mainItem.thumbnail != null) {
+                                        } else if (mainArtworkUrl != null) {
                                             AsyncImage(
                                                 url = mainItem.displayThumbnailUrl,
                                                 modifier = Modifier.fillMaxSize(),
@@ -1777,6 +1785,8 @@ private fun TopResultItem(
         ) {
             if (item is PlaylistItem) {
                 PlaylistCoverImage(item, Modifier.fillMaxSize())
+            } else if (item is ArtistItem && appleArtistProfilesEnabled()) {
+                AppleArtistProfileImage(item, Modifier.fillMaxSize())
             } else if (item.thumbnail != null) {
                 AsyncImage(
                     url = item.displayThumbnailUrl,
