@@ -63,11 +63,13 @@ internal fun ApplePlayerAdapter(
                 albumTitle = song?.album,
             ),
         title = song?.title ?: stringResource(Res.string.unknown),
+        isExplicit = song?.isExplicit == true,
         artist = {
             PlayerArtistLine(
                 artists = song?.artists,
                 onNavigateToArtist = onNavigateToArtist,
                 style = AppleStyleTypography.playerArtist,
+                modifier = modernPlayerMeasuredRow("artist"),
                 color = Color.White.copy(alpha = 0.65f),
                 iterations = if (active) 1 else 0,
             )

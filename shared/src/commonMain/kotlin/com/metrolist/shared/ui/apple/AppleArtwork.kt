@@ -40,14 +40,23 @@ internal fun rememberAppleArtworkTint(url: String?): Color {
                 bitmap.readPixels(pixels)
                 val opaque = pixels.filter { it ushr 24 >= 128 }
                 if (opaque.isEmpty()) return@withContext AppleStyleColors.NeutralTint
-                val chroma = opaque.sumOf { pixel ->
+                // Inspect HSV saturation before asking the palette scorer for a seed. Also
+                // reject near-black chroma/noise, whose relative saturation alone can be high.
+                var saturationSum = 0.0
+                var chromaSum = 0.0
+                for (pixel in opaque) {
                     val r = pixel ushr 16 and 255
                     val g = pixel ushr 8 and 255
                     val b = pixel and 255
-                    maxOf(r, g, b) - minOf(r, g, b)
-                }.toFloat() / opaque.size / 255f
-                // Monochrome and low-saturation images never enter Score's Google Blue fallback.
-                if (chroma < 0.10f) return@withContext AppleStyleColors.NeutralTint
+                    val maximum = maxOf(r, g, b)
+                    val chroma = maximum - minOf(r, g, b)
+                    saturationSum += if (maximum == 0) 0.0 else chroma.toDouble() / maximum
+                    chromaSum += chroma.toDouble() / 255.0
+                }
+                val meanSaturation = saturationSum / opaque.size
+                val meanChroma = chromaSum / opaque.size
+                // Monochrome/low-saturation images never enter Score's Google Blue fallback.
+                if (meanSaturation < 0.10 || meanChroma < 0.10) return@withContext AppleStyleColors.NeutralTint
                 val seed = selectArtworkSeedColor(bitmap.width, bitmap.height) { x, y -> pixels[y * bitmap.width + x] }
                 if (seed == ArtworkFallbackSeedColor) AppleStyleColors.NeutralTint else seed
             }

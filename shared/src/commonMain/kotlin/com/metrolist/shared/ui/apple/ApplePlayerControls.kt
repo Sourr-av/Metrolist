@@ -5,6 +5,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -107,16 +109,19 @@ internal fun ApplePlayerControls(
 ) {
     val volumeLabel = stringResource(Res.string.volume)
     Column {
-        Box(Modifier.fillMaxWidth().height(ApplePlayerMetrics.TransportHeight), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(ApplePlayerMetrics.TransportHeight)
+            .then(modernPlayerMeasuredRow("transport")), contentAlignment = Alignment.Center) {
+            val screenWidth = maxWidth + ApplePlayerMetrics.ColumnInset * 2
+            val sideGap = (screenWidth * 0.26f - ApplePlayerMetrics.ColumnInset - 24.dp).coerceAtLeast(0.dp)
             Row(
-                Modifier.fillMaxWidth(0.68f),
+                Modifier.fillMaxWidth().padding(horizontal = sideGap),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppleIconButton(AppleIcons.Previous, stringResource(Res.string.previous), onPrevious,
-                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 34.dp, glyphHeight = 28.dp,
+                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 40.dp, glyphHeight = 22.dp,
                     tint = Color.White.copy(alpha = 0.88f))
-                Box(playPauseModifier.size(56.dp), contentAlignment = Alignment.Center) {
+                Box(playPauseModifier.size(48.dp), contentAlignment = Alignment.Center) {
                     if (isLoading && canControlPlayback) {
                         ContainedLoadingIndicator(Modifier.size(32.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     } else {
@@ -133,18 +138,18 @@ internal fun ApplePlayerControls(
                                 isPlaying -> Res.string.pause
                                 else -> Res.string.play
                             }),
-                            onClick = onTogglePlay, size = 56.dp, glyphSize = 38.dp, tint = Color.White.copy(alpha = 0.88f),
+                            onClick = onTogglePlay, size = 48.dp, glyphWidth = 30.dp, glyphHeight = 38.dp, tint = Color.White.copy(alpha = 0.88f),
                         )
                     }
                 }
                 AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
-                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 34.dp, glyphHeight = 28.dp,
+                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 40.dp, glyphHeight = 22.dp,
                     tint = Color.White.copy(alpha = 0.88f))
             }
         }
         Spacer(Modifier.height(ApplePlayerMetrics.TransportToVolume))
-        Row(Modifier.fillMaxWidth().height(ApplePlayerMetrics.VolumeHeight), verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppleIcons.VolumeLow, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(20.dp))
+        Row(Modifier.fillMaxWidth().height(ApplePlayerMetrics.VolumeHeight).then(modernPlayerMeasuredRow("volume")), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppleIcons.VolumeLow, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f).height(32.dp), contentAlignment = Alignment.Center) {
                 PlaybackProgressSlider(
@@ -159,33 +164,30 @@ internal fun ApplePlayerControls(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Icon(AppleIcons.VolumeHigh, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(20.dp))
+            Icon(AppleIcons.VolumeHigh, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(ApplePlayerMetrics.VolumeToActions))
-        Box(Modifier.fillMaxWidth().height(ApplePlayerMetrics.ActionsHeight), contentAlignment = Alignment.Center) {
-            Row(Modifier.fillMaxWidth(0.75f),
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(ApplePlayerMetrics.ActionsHeight)
+            .then(modernPlayerMeasuredRow("utilities")), contentAlignment = Alignment.Center) {
+            val screenWidth = maxWidth + ApplePlayerMetrics.ColumnInset * 2
+            val sideGap = (screenWidth * 0.24f - ApplePlayerMetrics.ColumnInset - 20.dp).coerceAtLeast(0.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = sideGap),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val lyricsLabel = stringResource(Res.string.lyrics)
                 val lyricsMenuLabel = stringResource(Res.string.more_lyrics_options)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape)
-                            .semantics { selected = lyricsVisible }
-                            .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                role = Role.Button, onClick = onToggleLyrics, onClickLabel = lyricsLabel,
-                                onLongClick = onLyricsMenu, onLongClickLabel = lyricsMenuLabel,
-                            ), contentAlignment = Alignment.Center,
-                    ) { Icon(AppleIcons.Lyrics, lyricsLabel, tint = Color.White.copy(alpha = 0.62f), modifier = Modifier.size(22.dp)) }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    AppleIconButton(AppleIcons.Output, stringResource(Res.string.output_device), onOutput,
-                        selected = isCasting, size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.62f))
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    AppleIconButton(AppleIcons.Queue, stringResource(Res.string.queue), onQueue,
-                        size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.62f))
-                }
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape)
+                        .semantics { selected = lyricsVisible }
+                        .combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() }, indication = null,
+                            role = Role.Button, onClick = onToggleLyrics, onClickLabel = lyricsLabel,
+                            onLongClick = onLyricsMenu, onLongClickLabel = lyricsMenuLabel,
+                        ), contentAlignment = Alignment.Center,
+                ) { Icon(AppleIcons.Lyrics, lyricsLabel, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
+                AppleIconButton(AppleIcons.Output, stringResource(Res.string.output_device), onOutput,
+                    selected = isCasting, size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
+                AppleIconButton(AppleIcons.Queue, stringResource(Res.string.queue), onQueue,
+                    size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
             }
         }
     }

@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.apple.modernPlayerMeasuredRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredHeight
@@ -159,7 +160,7 @@ internal fun PlayerProgressSlider(
 
     key(songId, isLive) {
         // Modern presentation: the 48dp seek target overflows a compact visual frame.
-        Box(if (modernLayout) Modifier.fillMaxWidth().height(16.dp) else Modifier) {
+        Box(if (modernLayout) Modifier.fillMaxWidth().height(16.dp).then(modernPlayerMeasuredRow("seek")) else Modifier) {
         PlaybackProgressSlider(
             modifier =
                 Modifier
@@ -247,7 +248,7 @@ internal fun PlayerProgressSlider(
 
     if (showTimers) {
         Row(
-            modifier = Modifier.fillMaxWidth().then(if (modernLayout) Modifier else Modifier.padding(horizontal = 4.dp)),
+            modifier = Modifier.fillMaxWidth().then(if (modernLayout) modernPlayerMeasuredRow("times") else Modifier.padding(horizontal = 4.dp)),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -32,7 +32,8 @@ import coil3.size.Scale
 import com.metrolist.shared.utils.sizedArtworkUrl
 
 @Composable
-internal fun AppleArtworkBackground(
+// Retained for a future Expanded state. Round 4's boxed default does not compose this subtree.
+internal fun AppleExpandedArtworkBackground(
     artwork: ArtworkSet,
     lyricsVisible: Boolean,
     nextArtworkUrl: String?,
