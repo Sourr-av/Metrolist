@@ -2,7 +2,6 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.*
@@ -13,7 +12,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
@@ -88,11 +86,8 @@ internal fun AppleArtistPage(
     val monthlyListeners = if (monthlyMillions != null)
         stringResource(Res.string.modern_artist_monthly_listeners_millions, monthlyMillions)
     else monthlyAudienceText(artist.monthlyListeners, stringResource(Res.string.modern_artist_monthly_listeners))
-    val collapsed by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val scrolled by remember(listState) { derivedStateOf {
-        listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
-    } }
-    LaunchedEffect(scrolled) { onAppBarVisibleChange(scrolled) }
+    val heroGone by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    LaunchedEffect(heroGone) { onAppBarVisibleChange(heroGone) }
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
         val baseHeroHeight = maxWidth
         val density = LocalDensity.current
@@ -117,10 +112,16 @@ internal fun AppleArtistPage(
                     }
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
-                    // Share belongs to the hero, never the sticky bar or the subscription controls.
-                    if (!scrolled && onShareClick != null) AppleRoundButton(AppleIcons.Share,
-                        stringResource(Res.string.share_artist), onShareClick,
-                        modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(headerWindowInsets).padding(16.dp))
+                    // Both controls belong to the scrolling hero, not a viewport-pinned toolbar.
+                    Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                        .windowInsetsPadding(headerWindowInsets).padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack,
+                            stringResource(Res.string.back), onBackClick)
+                        else Spacer(Modifier.size(40.dp))
+                        if (onShareClick != null) AppleRoundButton(AppleIcons.Share,
+                            stringResource(Res.string.share_artist), onShareClick)
+                    }
                     AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
                     // Overlay only in the existing 24dp below the title; hero/title/actions do not move.
@@ -200,17 +201,6 @@ internal fun AppleArtistPage(
                 } }
             item(key = "modern_artist_about") { AppleArtistAbout(artist, null, onAboutClick) }
 
-        }
-        Row(Modifier.fillMaxWidth().background(if (scrolled) Color.Black else Color.Transparent)
-            .pointerInput(scrolled) { if (scrolled) detectTapGestures(onTap = {}) }
-            .windowInsetsPadding(headerWindowInsets).padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
-            else Spacer(Modifier.size(40.dp))
-            if (collapsed) Text(artist.title, color = Color.White, style = AppleStyleTypography.title,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
-            else Spacer(Modifier.weight(1f))
         }
     }
 }
