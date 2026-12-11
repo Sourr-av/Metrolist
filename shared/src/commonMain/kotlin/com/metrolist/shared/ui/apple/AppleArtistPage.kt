@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Text
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
@@ -114,12 +115,12 @@ internal fun AppleArtistPage(
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
                     AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 24.dp))
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
                     // Overlay only in the existing 24dp below the title; hero/title/actions do not move.
                     monthlyListeners?.let { listeners ->
                         Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 4.dp))
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
                     }
                 }
             }

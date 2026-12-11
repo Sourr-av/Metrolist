@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ErrorResult
@@ -57,11 +58,12 @@ internal fun AppleArtistName(name: String, appleArtistId: Long?, storefront: Str
                 // A wordmark is optional. Do not expose raw network errors or request URLs.
             }
         }
-        Box(modifier.fillMaxWidth()) {
+        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
             val logo = bitmap
             if (logo != null) Image(logo, contentDescription = name, contentScale = ContentScale.Fit,
-                alignment = Alignment.BottomStart, modifier = Modifier.fillMaxWidth().height(80.dp))
-            else Text(name, style = AppleStyleTypography.largeTitle, color = Color.White)
+                alignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth().height(80.dp))
+            else Text(name, style = AppleStyleTypography.largeTitle, color = Color.White,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
 }
