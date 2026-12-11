@@ -95,7 +95,7 @@ internal fun AppleArtistPage(
         val stretch = rememberArtistHeroStretch(listState, baseHeroPx)
         val heroScrollPx = {
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat()
-            else baseHeroPx + with(density) { ArtistHeroTopInset.toPx() }
+            else baseHeroPx + with(density) { ArtistHeroContentExtension.toPx() }
         }
         AppleArtistBackdrop(backdrop, heroHeightPx = { baseHeroPx + stretch.extraPx }, heroScrollPx = heroScrollPx,
             modifier = Modifier.fillMaxSize())
@@ -104,9 +104,10 @@ internal fun AppleArtistPage(
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
             item(key = "modern_artist_hero") {
                 val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
-                Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroTopInset + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
+                Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
                     if (media?.bitmap != null || videoUrl != null) {
-                        AppleArtistHeroArtwork(media?.bitmap, Modifier.fillMaxSize().padding(top = ArtistHeroTopInset)
+                        AppleArtistHeroArtwork(media?.bitmap, Modifier.fillMaxWidth()
+                            .height(baseHeroHeight + with(density) { stretch.extraPx.toDp() })
                             .artistHeroEdgeFade().graphicsLayer {
                                 scaleX = stretch.zoom; scaleY = stretch.zoom
                                 alpha = if (backdrop != null) 1f - blurProgress else 1f
@@ -131,7 +132,7 @@ internal fun AppleArtistPage(
                     }
                     AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
-                    // Keep the centered name/listener relationship as the media frame moves down.
+                    // Name/listeners sit lower independently of the top-aligned artwork frame.
                     monthlyListeners?.let { listeners ->
                         Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,

@@ -29,7 +29,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 // Artist-only tuning, independent of album/player framing and blur.
-internal val ArtistHeroTopInset = 16.dp
+// Extend content only: artwork stays at its original top/square size.
+// 32dp total puts the name and following sections 16dp below the previous layout.
+internal val ArtistHeroContentExtension = 32.dp
 internal const val ArtistBackdropBlurRadiusPx = 180f
 internal const val ArtistHeroScrollBlurRadiusPx = 80f
 internal const val ArtistHeroBlurScrollFraction = 0.55f
@@ -74,7 +76,7 @@ internal fun AppleArtistBackdrop(image: ImageBitmap?, heroHeightPx: () -> Float,
     Box(modifier.background(Color.Black)) {
         Box(Modifier.matchParentSize().then(blur).drawWithCache {
             val tileSize = heroHeightPx().coerceAtLeast(1f)
-            val tileTop = ArtistHeroTopInset.toPx() - heroScrollPx()
+            val tileTop = -heroScrollPx()
             val tileLeft = (size.width - tileSize) / 2f
             val sourceSide = image?.let { minOf(it.width, it.height) } ?: 0
             val sourceOffset = image?.let { IntOffset((it.width - sourceSide) / 2, (it.height - sourceSide) / 2) } ?: IntOffset.Zero

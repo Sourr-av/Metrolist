@@ -153,3 +153,11 @@ User-selected scope: blurred artwork continues **behind Top Songs and album shel
 - `shared/src/commonTest/kotlin/com/metrolist/shared/ui/apple/AppleArtistBackdropTest.kt`: source-only ramp tests for rest/midpoint/cap, monotonic bounds, size-relative behavior and zero-height arithmetic; added, not executed.
 
 No Gradle build, Kotlin test execution or device rendering/GPU verification was performed. Specifically check Android TextureView video blur/compositing on the Nord 4: start at rest, slowly scroll through the hero, reverse the scroll, fling, return to top, interrupt a pull stretch, and confirm sharp text/controls with a smooth media-only transition and no image flash or ruled seams. Check bright/dark portraits, video failure/photo fallback, image setting OFF, and missing photos. The player, album blur implementation, legacy screen and artist lookup logic are unchanged. This is a reference-inspired mobile adaptation, not a pixel-perfect recreation of the desktop screenshots.
+
+### Artist framing correction: artwork up, content down
+
+Supersedes the 16dp media inset above: photo/video now start at the original top edge with the original square height (plus existing pull stretch). The mirrored backdrop phase starts at the same top edge. The header instead has a 32dp content-only extension, placing the centered artist name/listeners and all following biography/actions/shelves **16dp lower than the previous revision** (32dp below the pre-blur layout). No extra gap is inserted between the name and following sections. Back/Share stay at their existing inset within the scrolling header. Smooth edge fades, progressive scroll blur and full-page blurred continuation are retained.
+
+The user's screenshot suggests that some alternate Apple artist images appear after video loops in a battery-saving state. This correction does not change loop counts, video playback lifetime or source/image selection; that observation is reference context, not a verified source contract.
+
+Validation: static Kotlin syntax, framing/source guards and `git diff --check` only. No build, Kotlin test execution or phone rendering verification.
