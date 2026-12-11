@@ -35,9 +35,19 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
+            name = "GlyphmindJitPack"
+            setUrl("https://jitpack.io")
+            content { includeGroup("com.github.nyxiereal.glyphmind") }
+            // Read KMP variants directly, even if the POM lacks Gradle's metadata marker.
+            // Native variants declare .klib artifacts; Maven-only fallback can request .jar.
+            metadataSources {
+                gradleMetadata()
+                mavenPom()
+            }
+        }
+        maven {
             setUrl("https://jitpack.io")
             content {
-                includeGroup("com.github.nyxiereal.glyphmind")
                 includeGroup("com.github.MetrolistGroup.innertubex")
                 includeGroup("com.github.MetrolistGroup.quackjs")
             }
