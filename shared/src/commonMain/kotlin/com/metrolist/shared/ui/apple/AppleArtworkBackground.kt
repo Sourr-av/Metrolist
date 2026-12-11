@@ -113,7 +113,9 @@ internal fun AppleSplitArtworkBackground(
             }
         }
         // Keep the join's natural colours; progressively quiet the reflected shapes farther away.
-        val dim = if (neutral) listOf(0.85f, 0.90f, 0.93f) else listOf(0.06f, 0.10f, 0.24f)
+        // Neutral artwork shares the same mild base dimming: its darkening must also build
+        // with distance, not crush the blurred whites immediately at the sharp image's edge.
+        val dim = listOf(0.06f, 0.10f, 0.24f)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(dim.map { Color.Black.copy(alpha = it) }))
             .drawWithCache {
                 val heightDp = (size.height / this.density).coerceAtLeast(1f)
@@ -175,7 +177,7 @@ internal fun AppleSplitArtworkBackground(
             .drawWithCache {
                 val blendEnd = ArtworkFade.toPx().coerceAtMost(size.height).coerceAtLeast(1f)
                 val fill = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.04f)), endY = blendEnd)
-                val dark = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = if (neutral) 0.30f else 0.10f)), endY = blendEnd)
+                val dark = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f)), endY = blendEnd)
                 onDrawBehind {
                     drawRect(fill)
                     drawRect(dark)
