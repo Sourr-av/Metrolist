@@ -167,6 +167,7 @@ class AnimatedArtworkService internal constructor(
     private val cache = mutableMapOf<String, CacheEntry>()
     private val cacheMutex = Mutex()
     private val artistCache = mutableMapOf<String, ArtistCacheEntry>()
+    private val modernArtistMediaCache = ModernArtistMediaCache()
     private var saveJob: Job? = null
     private var artistSaveJob: Job? = null
     private var cacheGeneration = 0L
@@ -364,8 +365,18 @@ class AnimatedArtworkService internal constructor(
         }
     }
 
-    /** Modern still-photo lookup only; never consumes legacy cache entries lacking Apple identity. */
-    suspend fun fetchModernArtistPhoto(artist: String, referenceTitles: List<String> = emptyList()): ModernArtistPhotoLookup {
+    /** Modern identity and media cache; never consumes legacy entries lacking verified Apple identity. */
+    suspend fun fetchModernArtistPhoto(artist: String, referenceTitles: List<String> = emptyList(), includeVideo: Boolean = false, sourceArtistId: String? = null): ModernArtistPhotoLookup {
+        val videoAllowed = includeVideo && Settings.shared.enableAppleMusicArtistVideos && Settings.shared.isAnimatedArtworkAllowedOnNetwork()
+        // Never share a same-name winner across distinct YouTube artist identities.
+        val identityKey = sourceArtistId ?: referenceTitles.map(::modernArtistTrackTitle).distinct().sorted().joinToString("\u0000")
+        val key = listOf(identityKey, modernAppleArtistName(artist), Settings.shared.lastResolvedContentCountry.lowercase(),
+            Settings.shared.lastResolvedContentLanguage.lowercase(), Settings.shared.enableAppleMusicArtistImages.toString(),
+            videoAllowed.toString(), Settings.shared.appleMusicArtistVideoResolution.name)
+        return modernArtistMediaCache.getOrLoad(key, artist) { fetchModernArtistMediaUncached(artist, referenceTitles, videoAllowed) }
+    }
+
+    private suspend fun fetchModernArtistMediaUncached(artist: String, referenceTitles: List<String>, includeVideo: Boolean): ModernArtistPhotoLookup {
         if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         if (artist.isBlank()) return ModernArtistPhotoLookup(stage = "input", reason = "empty_artist_name")
         val country = Settings.shared.lastResolvedContentCountry.lowercase().takeIf(String::isNotBlank)
@@ -410,7 +421,7 @@ class AnimatedArtworkService internal constructor(
             stage = "web_token"
             val token = getDevToken(country) ?: return result("token_unavailable")
             stage = "artist_metadata"
-            val artwork = fetchArtistAssets(confirmedId, token, country, language, includeImage = true, includeVideo = false,
+            val artwork = fetchArtistAssets(confirmedId, token, country, language, includeImage = true, includeVideo = includeVideo,
                 videoResolution = Settings.shared.appleMusicArtistVideoResolution, retainIdentity = true)
             result(if (artwork == null) "missing_artist_attributes" else "metadata_loaded", artwork)
         } catch (_: TimeoutCancellationException) {
@@ -691,6 +702,7 @@ class AnimatedArtworkService internal constructor(
     }
 
     suspend fun clearCache() {
+        modernArtistMediaCache.clear()
         cacheLoadJob.join()
         cacheMutex.withLock {
             cache.clear()
@@ -1218,13 +1230,29 @@ class AnimatedArtworkService internal constructor(
                     }
                 }
         val masterUrl = (videoAsset?.get("video") as? JsonPrimitive)?.content
-        val videoUrl = masterUrl?.let { resolveBestVariant(it, videoResolution) }
+        // Modern video failure must not discard a valid Apple profile photo.
+        var videoStatus = if (includeVideo) "missing" else "disabled"
+        val videoUrl = if (retainIdentity && masterUrl != null) {
+            try {
+                resolveBestVariant(masterUrl, videoResolution).also { videoStatus = if (it == null) "unresolved" else "resolved" }
+            } catch (timeout: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                videoStatus = "timeout"
+                null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                videoStatus = "error"
+                null
+            }
+        } else masterUrl?.let { resolveBestVariant(it, videoResolution) }
         return if (imageUrl != null || videoUrl != null || retainIdentity) ArtistArtworkResult(
             imageUrl, videoUrl,
             appleArtistId = artistId,
             appleArtistName = (attributes["name"] as? JsonPrimitive)?.content,
             imageWidth = (artwork?.get("width") as? JsonPrimitive)?.content?.toIntOrNull(),
             imageHeight = (artwork?.get("height") as? JsonPrimitive)?.content?.toIntOrNull(),
+            videoStatus = videoStatus,
         ) else null
     }
 
@@ -1554,6 +1582,7 @@ data class ArtistArtworkResult(
     val appleArtistName: String? = null,
     val imageWidth: Int? = null,
     val imageHeight: Int? = null,
+    val videoStatus: String? = null,
 )
 
 sealed interface ArtistArtworkFetchResult {

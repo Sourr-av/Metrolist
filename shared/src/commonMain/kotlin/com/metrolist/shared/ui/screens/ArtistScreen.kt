@@ -202,6 +202,7 @@ import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.utils.formatDuration
+import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.highResolutionArtworkUrl
 import com.metrolist.shared.utils.isPullToRefreshSupported
 import com.metrolist.shared.utils.monthlyAudienceText
@@ -257,7 +258,9 @@ fun ArtistScreen(
     aboutImageUrl: String? = artist?.banner ?: artist?.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistPhotoLoader: suspend (String, List<String>) -> ModernArtistPhotoLookup = { _, _ -> ModernArtistPhotoLookup() },
+    modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
+    modernArtistVideoAllowed: Boolean = false,
+    modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -313,6 +316,8 @@ fun ArtistScreen(
                 onAboutClick = onAboutClick,
                 headerVideoLayer = headerVideoLayer,
                 modernArtistPhotoLoader = modernArtistPhotoLoader,
+                modernArtistVideoAllowed = modernArtistVideoAllowed,
+                modernArtistVideoLayer = modernArtistVideoLayer,
                 onAppBarVisibleChange = onAppBarVisibleChange,
             )
         }
@@ -447,7 +452,9 @@ private fun ArtistScreenContent(
     aboutImageUrl: String? = artist.banner ?: artist.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistPhotoLoader: suspend (String, List<String>) -> ModernArtistPhotoLookup = { _, _ -> ModernArtistPhotoLookup() },
+    modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
+    modernArtistVideoAllowed: Boolean = false,
+    modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
 ) {
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
@@ -485,11 +492,14 @@ private fun ArtistScreenContent(
         val applePhoto = if (modernArtist && !isPlaceholder) key(
             artist.id, artist.title, referenceTitles, Settings.shared.enableAppleMusicArtistImages,
             Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage,
+            modernArtistVideoAllowed, Settings.shared.appleMusicArtistVideoResolution,
         ) {
             rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
-                referenceTitles, modernArtistPhotoLoader)
+                referenceTitles, modernArtistVideoAllowed, modernArtistPhotoLoader)
         } else null
-        val noHero = modernArtist && applePhoto == null
+        var artistVideoFailed by remember(applePhoto?.videoUrl) { mutableStateOf(false) }
+        val artistVideoUrl = applePhoto?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !artistVideoFailed }
+        val noHero = modernArtist && applePhoto?.bitmap == null && artistVideoUrl == null
         // The picture stays put while the list scrolls; the page content slides up over it.
         if (noHero) {
             AppleArtistNoHeroHeader(
@@ -497,8 +507,18 @@ private fun ArtistScreenContent(
                 modifier = Modifier.padding(top = headerTop).fillMaxWidth().height(headerImageHeight),
                 titleModifier = Modifier.onGloballyPositioned { titleBottom.floatValue = it.boundsInWindow().bottom },
             )
-        } else if (modernArtist && applePhoto != null) {
-            AppleArtistPhoto(applePhoto, Modifier.padding(top = headerTop).fillMaxWidth().height(headerImageHeight).clipToBounds())
+        } else if (modernArtist) {
+            AppleArtistPhoto(applePhoto?.bitmap,
+                Modifier.padding(top = headerTop).fillMaxWidth().height(headerImageHeight).clipToBounds(),
+                videoLayer = if (artistVideoUrl != null) { { videoModifier ->
+                    modernArtistVideoLayer?.invoke(artistVideoUrl, videoModifier, {
+                        artistVideoFailed = true
+                        Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=error fallback=photo_or_neutral")
+                    }, { ready ->
+                        if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame")
+                    })
+                } } else null)
+
         } else ArtistHeaderImage(
             imageUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail,
             square = squareHeader,

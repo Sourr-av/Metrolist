@@ -28,20 +28,25 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import kotlin.time.TimeSource
 
-/** Runtime Apple-only image. No YouTube URL, album fallback, video, or pixel classification. */
+internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null)
+
+/** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
 @Composable
 internal fun rememberAppleArtistPhoto(
     artistId: String,
     artistName: String,
     enabled: Boolean,
     referenceTitles: List<String>,
-    load: suspend (String, List<String>) -> ModernArtistPhotoLookup,
-): ImageBitmap? {
+    videoAllowed: Boolean,
+    load: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup,
+): AppleArtistMedia {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
-    val bitmap by produceState<ImageBitmap?>(null, context, artistId, artistName, enabled, referenceTitles) {
-        value = null
+    val media by produceState(AppleArtistMedia(), context, artistId, artistName, enabled, referenceTitles, videoAllowed) {
+        value = AppleArtistMedia()
+        val started = TimeSource.Monotonic.markNow()
         var lookup = ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         var nameMatch = false
         var nameMatchChecked = false
@@ -50,16 +55,20 @@ internal fun rememberAppleArtistPhoto(
         var imageError: String? = null
         var displayedUrl: String? = null
         var decoded: ImageBitmap? = null
+        var videoUrl: String? = null
         try {
             if (enabled) {
                 stage = "lookup"
                 reason = "loader_error"
-                lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles) }
+                lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, videoAllowed) }
                 stage = lookup.stage
                 reason = lookup.reason
                 val candidate = lookup.artwork
                 nameMatchChecked = !candidate?.appleArtistName.isNullOrBlank()
                 nameMatch = modernAppleArtistNamesMatch(artistName, candidate?.appleArtistName)
+                videoUrl = candidate?.videoUrl?.takeIf { videoAllowed && nameMatch && candidate?.appleArtistId != null }
+                // Start the resolved hero video while the independently cached photo decodes.
+                value = AppleArtistMedia(videoUrl = videoUrl)
                 val url = candidate?.imageUrl
                 val width = candidate?.imageWidth ?: 0
                 val height = candidate?.imageHeight ?: 0
@@ -105,28 +114,35 @@ internal fun rememberAppleArtistPhoto(
             reason = "request_or_decode_exception"
             imageError = error::class.simpleName
         }
-        value = decoded
+        if (decoded == null && videoUrl != null) {
+            stage = "video"
+            reason = "awaiting_first_frame"
+        }
+        value = AppleArtistMedia(decoded, videoUrl)
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
             .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"" } ?: "none"
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.
         val loggedUrl = displayedUrl?.substringBefore('?')?.substringBefore('#')
         Logger.d("ModernArtwork", "artistId=${quoted(artistId)} artistName=${quoted(artistName)} " +
-            "source=${if (decoded != null) "apple" else "none"} appleArtistId=${lookup.appleArtistId ?: "none"} " +
+            "source=${if (decoded != null || videoUrl != null) "apple" else "none"} appleArtistId=${lookup.appleArtistId ?: "none"} " +
             "appleArtistName=${quoted(lookup.artwork?.appleArtistName)} nameMatch=$nameMatch nameMatchChecked=$nameMatchChecked " +
             "displayedUrl=${quoted(loggedUrl)} decodedWxH=${decoded?.let { "${it.width}x${it.height}" } ?: "none"} " +
             "overrideEnabled=$enabled stage=$stage reason=$reason httpStatus=${lookup.httpStatus ?: "none"} " +
             "storefront=${quoted(lookup.storefront)} imageError=${quoted(imageError)} " +
             "candidateCount=${lookup.candidateCount} referenceTrackCount=${lookup.referenceTrackCount} " +
+            "cacheHit=${lookup.cacheHit} elapsedMs=${started.elapsedNow().inWholeMilliseconds} " +
+            "videoAllowed=$videoAllowed videoAvailable=${videoUrl != null} videoStatus=${lookup.artwork?.videoStatus ?: "none"} " +
             "resolution=${lookup.resolution} catalogScores=${quoted(lookup.catalogScores.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })}")
     }
-    return bitmap
+    return media
 }
 
 /** Existing header-sized still-image framing only; the full real-photo hero is deferred. */
 @Composable
-internal fun AppleArtistPhoto(bitmap: ImageBitmap, modifier: Modifier) {
-    Box(modifier) {
-        Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+internal fun AppleArtistPhoto(bitmap: ImageBitmap?, modifier: Modifier, videoLayer: (@Composable (Modifier) -> Unit)? = null) {
+    Box(modifier.background(Color(0xFF080808))) {
+        if (bitmap != null) Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        videoLayer?.invoke(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             0f to Color.Black.copy(alpha = 0.25f), 0.18f to Color.Transparent,
             0.78f to Color.Transparent, 1f to Color(0xFF080808),

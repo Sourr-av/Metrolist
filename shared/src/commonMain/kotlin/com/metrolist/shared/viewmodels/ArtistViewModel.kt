@@ -69,6 +69,7 @@ class ArtistViewModel(
     private var lastFmCacheJob: Job? = null
     private var lastFmLanguage: String? = null
     private var appleMusicArtworkJob: Job? = null
+    private var modernArtistHeaderActive = false
     val uiState: StateFlow<ArtistUiState> = _uiState.asStateFlow()
 
     init {
@@ -181,10 +182,20 @@ class ArtistViewModel(
     }
 
     // Modern header only; legacy lookup/state/callbacks remain untouched.
-    suspend fun loadModernArtistPhoto(artistName: String, referenceTitles: List<String>) =
-        animatedArtworkService.fetchModernArtistPhoto(artistName, referenceTitles)
+    fun setModernArtistHeaderActive(active: Boolean) {
+        if (modernArtistHeaderActive == active) return
+        modernArtistHeaderActive = active
+        if (active) {
+            appleMusicArtworkJob?.cancel()
+            appleMusicArtworkRequestKey = null
+        }
+    }
+
+    suspend fun loadModernArtistPhoto(artistName: String, referenceTitles: List<String>, includeVideo: Boolean) =
+        animatedArtworkService.fetchModernArtistPhoto(artistName, referenceTitles, includeVideo, sourceArtistId = artistId)
 
     private fun fetchAppleMusicArtwork(artistName: String) {
+        if (modernArtistHeaderActive) return // Modern lookup already resolves the selected identity and its media.
         val requestKey =
             listOf(
                 artistId,

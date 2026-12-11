@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -93,6 +94,11 @@ fun ArtistScreenHost(
     val uiState by viewModel.shared.uiState.collectAsState()
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
     val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
+    val modernArtistHeader = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
+    DisposableEffect(viewModel, modernArtistHeader) {
+        viewModel.shared.setModernArtistHeaderActive(modernArtistHeader)
+        onDispose { viewModel.shared.setModernArtistHeaderActive(false) }
+    }
     val info = uiState.artistInfo
     val sections = uiState.sections
     val sectionBrowseIds = uiState.sectionBrowseIds
@@ -117,6 +123,7 @@ fun ArtistScreenHost(
     val menuArtist = displayArtist ?: initialArtist
 
     LaunchedEffect(
+        modernArtistHeader,
         info?.title,
         Settings.shared.enableAppleMusicArtistImages,
         Settings.shared.enableAppleMusicArtistVideos,
@@ -170,7 +177,8 @@ fun ArtistScreenHost(
     val listState = rememberLazyListState()
     var appBarVisible by remember { mutableStateOf(false) }
     val headerVisible = !appBarVisible
-    val hasHeaderImage = !menuArtist.banner.isNullOrBlank() || !menuArtist.thumbnail.isNullOrBlank()
+    // Modern media and its neutral fallback both use a dark header, independent of legacy image state.
+    val hasHeaderImage = modernArtistHeader || !menuArtist.banner.isNullOrBlank() || !menuArtist.thumbnail.isNullOrBlank()
     val view = LocalView.current
     LifecycleResumeEffect(view, headerVisible, hasHeaderImage) {
         val claimed = headerVisible && hasHeaderImage
@@ -180,14 +188,17 @@ fun ArtistScreenHost(
         }
     }
 
-    val modernArtistHeader = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
     ArtistScreen(
         listState = listState,
         onItemsVisible = viewModel.shared::loadItemMetadata,
-        // Modern header resolves its own verified Apple still photo; retain original artist metadata.
+        // Modern header resolves verified Apple media; retain original artist metadata.
         artist = if (modernArtistHeader) info else displayArtist,
         artistId = artistId,
         modernArtistPhotoLoader = viewModel.shared::loadModernArtistPhoto,
+        modernArtistVideoAllowed = Settings.shared.enableAppleMusicArtistVideos && artworkAllowedOnNetwork,
+        modernArtistVideoLayer = { url, modifier, onError, onReady ->
+            AnimatedCoverVideo(url = url, modifier = modifier, onError = onError, onReadyChanged = onReady)
+        },
         currentSongId = currentSong?.id,
         isPlaying = isPlaying,
         sections = sections,

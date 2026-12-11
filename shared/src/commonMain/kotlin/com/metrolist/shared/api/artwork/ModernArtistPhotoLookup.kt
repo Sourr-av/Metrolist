@@ -12,4 +12,5 @@ data class ModernArtistPhotoLookup(
     val referenceTrackCount: Int = 0,
     val catalogScores: Map<Long, Int> = emptyMap(),
     val resolution: String = "unresolved",
+    val cacheHit: Boolean = false,
 )
