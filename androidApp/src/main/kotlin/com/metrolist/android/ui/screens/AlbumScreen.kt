@@ -158,6 +158,12 @@ fun AlbumScreen(
                 withContext(Dispatchers.Default) { ids.toSet() }
             }
         }.collectAsState(emptySet())
+    val downloadRequests by downloadManager.requests.collectAsStateWithLifecycle()
+    val downloadBySong = remember(downloadRequests) { downloadRequests.associateBy { it.song.id } }
+    val albumSongIds = remember(albumPage?.songs) { albumPage?.songs.orEmpty().mapTo(mutableSetOf()) { it.id } }
+    val hasAlbumDownloads = downloadRequests.any { request ->
+        request.state != com.metrolist.android.playback.DownloadQueueState.CANCELLED && request.song.id in albumSongIds
+    }
     val isAlbumDownloaded by remember(database, albumId) { database.dao().isAlbumDownloaded(albumId) }
         .collectAsStateWithLifecycle(initialValue = false)
     val songs = remember(albumPage, downloadedSongIds) { albumPage?.songs.orEmpty().withDownloadsPlayable(downloadedSongIds) }
@@ -371,6 +377,10 @@ fun AlbumScreen(
                             onShare = { shareAlbum(info.id) },
                             onDownload = ::downloadAlbum,
                             isDownloaded = isAlbumDownloaded,
+                            trackTitleTrailingContent = if (useModernLayout) ({ song ->
+                                AlbumTrackDownloadIndicator(downloadBySong[song.id], song.id in downloadedSongIds, hasAlbumDownloads,
+                                    unavailable = song.isUnavailable)
+                            }) else null,
                             onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                             album = info,
                             songs = songs,

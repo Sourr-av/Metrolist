@@ -14,26 +14,75 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
+import com.russhwolf.settings.MapSettings
+import kotlin.test.BeforeTest
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class AppleLiquidGlassStyleTest {
+    private var previousSettings: Settings? = null
+
+    @BeforeTest
+    fun setUp() {
+        previousSettings = Settings.sharedOverrideForTest()
+        Settings.replaceSharedForTest(Settings(MapSettings()))
+    }
+
+    @AfterTest
+    fun tearDown() { Settings.replaceSharedForTest(previousSettings) }
+
     @Test
-    fun milkyMaterialKeepsDemoLensLightFrostAndHairline() {
-        assertEquals(4.dp, AppleLiquidGlassStyle.Frost)
+    fun clearMaterialRestoresOriginalDemoPreset() {
+        assertEquals(0.dp, AppleLiquidGlassStyle.Frost)
         assertEquals(30.dp, AppleLiquidGlassStyle.Corner)
         assertEquals(0.25f, AppleLiquidGlassStyle.Refraction)
         assertEquals(0.25f, AppleLiquidGlassStyle.Curve)
-        assertEquals(0f, AppleLiquidGlassStyle.Edge)
+        assertEquals(0.10f, AppleLiquidGlassStyle.Edge)
         assertEquals(0.5.dp, AppleLiquidGlassStyle.OutlineWidth)
         assertEquals(0.16f, AppleLiquidGlassStyle.OutlineColor.alpha, 0.001f)
         assertEquals(1f, AppleLiquidGlassStyle.Saturation)
         assertEquals(0f, AppleLiquidGlassStyle.Dispersion)
-        assertEquals(0.14f, AppleLiquidGlassStyle.Tint.alpha, 0.001f)
-        assertEquals(1f, AppleLiquidGlassStyle.Tint.red)
-        assertEquals(1f, AppleLiquidGlassStyle.Tint.green)
-        assertEquals(1f, AppleLiquidGlassStyle.Tint.blue)
+        assertEquals(0.12f, AppleLiquidGlassStyle.Tint.alpha, 0.003f)
+        assertEquals(0f, AppleLiquidGlassStyle.Tint.red)
+        assertEquals(0f, AppleLiquidGlassStyle.Tint.green)
+        assertEquals(0f, AppleLiquidGlassStyle.Tint.blue)
+    }
+
+    @Test
+    fun tuningPersistsAndFeedsTheProductionMaterial() {
+        val storage = MapSettings()
+        val settings = Settings(storage)
+        Settings.replaceSharedForTest(settings)
+        settings.liquidGlassFrost = 12f
+        settings.liquidGlassRefraction = 0.4f
+        settings.liquidGlassCurve = 0.6f
+        settings.liquidGlassEdge = 0.2f
+        settings.liquidGlassSaturation = 1.3f
+        settings.liquidGlassCorner = 24f
+        settings.liquidGlassDispersion = 0.05f
+        Settings.replaceSharedForTest(Settings(storage))
+        val scope = RecordingLiquidScope()
+        scope.appleLiquidMaterial(CircleShape)
+        assertEquals(12.dp, scope.frost)
+        assertEquals(0.4f, scope.refraction)
+        assertEquals(0.6f, scope.curve)
+        assertEquals(0.2f, scope.edge)
+        assertEquals(1.3f, scope.saturation)
+        assertEquals(24.dp, AppleLiquidGlassStyle.Corner)
+        assertEquals(0.05f, scope.dispersion)
+    }
+
+    @Test
+    fun foregroundChoosesTheHigherContrastBlackOrWhite() {
+        assertEquals(Color.White, appleGlassForegroundForLuminance(0f))
+        assertEquals(Color.White, appleGlassForegroundForLuminance(0.1f))
+        assertEquals(Color.White, appleGlassForegroundForLuminance(0.179f))
+        assertEquals(Color.Black, appleGlassForegroundForLuminance(0.180f))
+        assertEquals(Color.Black, appleGlassForegroundForLuminance(0.3f))
+        assertEquals(Color.Black, appleGlassForegroundForLuminance(1f))
     }
 
     @Test

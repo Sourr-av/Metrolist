@@ -139,6 +139,7 @@ fun AlbumContent(
     onShare: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
     isDownloaded: Boolean = false,
+    trackTitleTrailingContent: (@Composable (SongItem) -> Unit)? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -385,6 +386,7 @@ fun AlbumContent(
                                                             onArtistClick = onArtistClick,
                                                             onLongClick = onTrackLongClick?.let { { it(song) } },
                                                             trailingContent = trackTrailingContent?.let { { it(song, index) } },
+                                                titleTrailingContent = trackTitleTrailingContent?.let { { it(song) } },
                                                             showThumbnail = false,
                                                             showAlbum = false,
                                                             clickableMetadata = isDesktop,
@@ -554,6 +556,7 @@ fun AlbumContent(
                                                 onArtistClick = onArtistClick,
                                                 onLongClick = onTrackLongClick?.let { { it(song) } },
                                                 trailingContent = trackTrailingContent?.let { { it(song, index) } },
+                                                            titleTrailingContent = trackTitleTrailingContent?.let { { it(song) } },
                                                 showThumbnail = false,
                                                 showAlbum = false,
                                                 clickableMetadata = isDesktop,

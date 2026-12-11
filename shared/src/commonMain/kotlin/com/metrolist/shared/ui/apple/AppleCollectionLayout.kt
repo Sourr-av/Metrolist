@@ -117,10 +117,12 @@ internal fun AppleCollectionNavigation(
                             AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
                                 modifier = Modifier.navigationPopupSource())
                         } else {
-                            Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
-                                AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
-                                AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
-                                    modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
+                            AppleGlassForeground(LocalAppleButtonGlassBackdrop.current) {
+                                Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
+                                    AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
+                                    AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
+                                        modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
+                                }
                             }
                         }
                     }

@@ -25,3 +25,7 @@ No Gradle build, Kotlin tests, Android installation, device playback, or screens
 3. Verify Library shows just its clean title/account header and album grid, with no old-page link or Albums/Downloaded subheading. Rotate the phone and confirm it cannot expose the old page. Verify account actions work.
 4. Expand Home Song mixes and other song/album/artist shelves; verify shared rows, play/shuffle, pagination, retry, menus, and navigation.
 5. Open Queue; verify compact header, no top pills, player controls below, footer toggle and Back. Unlock in overflow and reorder, including duplicate songs. Check selection/actions, remove/undo, shuffle/repeat/sleep timer, guest mode, landscape, TV, and modern-off behavior.
+
+## Album per-track download feedback
+
+Modern Android album rows accept a title-adjacent accessory without replacing row menus, selection, numbering, explicit labels or playback gestures. It observes `SongDownloadManager.requests` plus the durable DOWNLOAD ID flow: pending tracks show an empty ring, running tracks an animated byte-progress ring (or indeterminate ring if total size is unknown), paused/failed states an appropriate neutral icon, and downloaded tracks a checkmark. A historical COMPLETED request alone is not enough to retain a check after a download is removed. Rendering is modern-only; legacy rows remain unchanged. Static wiring/syntax checks only, no build or device download test. Verify a multi-page album download, progress, completion, pause/failure/retry, removal, sorting/search and navigation away/back.

@@ -54,7 +54,7 @@ fun AppleNavigationDock(
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
                     stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
-                    Modifier.size(26.dp), tint = Color.White)
+                    Modifier.size(26.dp), tint = LocalAppleGlassForeground.current ?: Color.White)
             }
               }
             if (hasMedia) Spacer(Modifier.weight(1f))
@@ -64,7 +64,7 @@ fun AppleNavigationDock(
                 .combinedClickable(role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
                 shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
+                Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = LocalAppleGlassForeground.current ?: Color.White)
               }
             }
         }
@@ -76,11 +76,11 @@ private fun AppleDockIdlePlayer(modifier: Modifier) {
     AppleGlassSurface(modifier.fillMaxWidth().fillMaxHeight()) {
     Row(Modifier.fillMaxSize().padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(AppleChromeIcons.Music, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
+        Icon(AppleChromeIcons.Music, null, Modifier.size(28.dp), tint = (LocalAppleGlassForeground.current ?: Color.White).copy(alpha = 0.85f))
         Text(stringResource(Res.string.modern_dock_not_playing), style = AppleStyleTypography.miniTitle,
-            color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            color = LocalAppleGlassForeground.current ?: Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
-        Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = AppleStyleColors.Muted)
+        Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = (LocalAppleGlassForeground.current ?: Color.White).copy(alpha = 0.6f))
     }
     }
 }

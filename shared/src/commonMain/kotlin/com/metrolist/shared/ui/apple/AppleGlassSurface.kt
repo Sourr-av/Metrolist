@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
@@ -16,6 +17,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 import io.github.fletchmckee.liquid.LiquidScope
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
@@ -26,6 +28,8 @@ import io.github.fletchmckee.liquid.rememberLiquidState
 @Stable
 class AppleGlassBackdrop internal constructor(internal val state: LiquidState) {
     internal val sourceBounds = mutableStateMapOf<Any, Rect>()
+    internal val contrastSamples = mutableStateMapOf<Any, AppleGlassContrastSample>()
+    internal val contrastConsumers = mutableMapOf<Any, Rect>()
 }
 val LocalAppleGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
 // Search always uses its own state, even while an outgoing Search page is retained inside
@@ -40,7 +44,7 @@ fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
 
 /** Only scene nodes are sources. Glass controls are sibling effect nodes, never descendants. */
 fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier =
-    then(AppleGlassSourceBoundsElement(source)).liquefiable(source.state)
+    then(AppleGlassSourceBoundsElement(source)).liquefiable(source.state).appleGlassContrastSource(source)
 
 private data class AppleGlassSourceBoundsElement(val source: AppleGlassBackdrop) : ModifierNodeElement<AppleGlassSourceBoundsNode>() {
     override fun create() = AppleGlassSourceBoundsNode(source)
@@ -70,25 +74,21 @@ internal fun appleLiquidLensShape(shape: Shape): Shape =
     if (shape === AppleContinuousPillShape) RoundedCornerShape(50) else shape
 
 internal object AppleLiquidGlassStyle {
-    // Reference-inspired milky glass, retaining the user's light frost/lens preset.
-    val Frost = 4.dp
-    val Corner = 30.dp
-    val Shape = RoundedCornerShape(Corner)
-    const val Refraction = 0.25f
-    const val Curve = 0.25f
-    const val Dispersion = 0f
-    // Disable the broad shader rim. Draw one controlled hairline instead.
-    const val Edge = 0f
+    // Original clear-lens preset. User tuning is persisted and shared by all glass scenes.
+    val Frost get() = Settings.shared.liquidGlassFrost.coerceIn(0f, 40f).dp
+    val Corner get() = Settings.shared.liquidGlassCorner.coerceIn(0f, 60f).dp
+    val Shape get() = RoundedCornerShape(Corner)
+    val Refraction get() = Settings.shared.liquidGlassRefraction.coerceIn(0f, 1f)
+    val Curve get() = Settings.shared.liquidGlassCurve.coerceIn(0f, 1f)
+    val Dispersion get() = Settings.shared.liquidGlassDispersion.coerceIn(0f, 1f)
+    val Edge get() = Settings.shared.liquidGlassEdge.coerceIn(0f, 1f)
+    val Saturation get() = Settings.shared.liquidGlassSaturation.coerceIn(0f, 2f)
     val OutlineWidth = 0.5.dp
     val OutlineColor = Color.White.copy(alpha = 0.16f)
-    const val Saturation = 1f
-    // A pale neutral veil lets scene colours carry the material instead of a smoked fill.
-    val Tint = Color.White.copy(alpha = 0.14f)
+    val Tint = Color.Black.copy(alpha = 0.12f)
     val Fallback = Color(0xEE181818)
     val Sheen = Brush.verticalGradient(listOf(
-        Color.White.copy(alpha = 0.06f),
-        Color.White.copy(alpha = 0.01f),
-        Color.White.copy(alpha = 0.035f),
+        Color.White.copy(alpha = 0.04f), Color.Transparent, Color.Black.copy(alpha = 0.025f),
     ))
 }
 
@@ -137,6 +137,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
     val sourceBounds = source?.sourceBounds?.values?.toList().orEmpty()
     val canSample = appleGlassSourceOverlaps(sourceBounds, effectBounds)
+    val foreground = appleGlassForeground(if (canSample) source else null, effectBounds)
     Box(modifier.onGloballyPositioned { effectBounds = it.boundsInWindow() }.clip(shape)) {
         if (source != null && canSample) {
             // Liquid can retain its last recorded layer when no source overlaps. Do not
@@ -150,6 +151,6 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
             Box(Modifier.matchParentSize().background(AppleLiquidGlassStyle.Fallback))
         }
         Box(Modifier.matchParentSize().appleGlassFinish(shape))
-        content()
+        CompositionLocalProvider(LocalAppleGlassForeground provides foreground, LocalContentColor provides foreground) { content() }
     }
 }

@@ -1,0 +1,100 @@
+package com.metrolist.shared.ui.apple
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
+import kotlin.math.roundToInt
+
+/** Uses the production glass renderer and independent sibling source/effect nodes. */
+@Composable
+internal fun AppleLiquidGlassSettings(onChanged: () -> Unit) {
+    val settings = Settings.shared
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Liquid Glass · Hide controls" else "Liquid Glass · Preview and sliders") }
+        if (!expanded) return@Column
+        Text("Scroll the preview behind the pills. Changes apply to existing glass controls only.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(12.dp))
+        AppleLiquidGlassPreview()
+        Text("Full refraction requires Android 13+. Older devices use the supported blur/tint fallback.",
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+        GlassSlider("Frost", settings.liquidGlassFrost, 0f..40f, "dp", onChanged) { settings.liquidGlassFrost = it }
+        GlassSlider("Refraction", settings.liquidGlassRefraction, 0f..1f, "", onChanged) { settings.liquidGlassRefraction = it }
+        GlassSlider("Curve", settings.liquidGlassCurve, 0f..1f, "", onChanged) { settings.liquidGlassCurve = it }
+        GlassSlider("Edge", settings.liquidGlassEdge, 0f..1f, "", onChanged) { settings.liquidGlassEdge = it }
+        GlassSlider("Saturation", settings.liquidGlassSaturation, 0f..2f, "", onChanged) { settings.liquidGlassSaturation = it }
+        Text("Corner adjusts the preview and default glass surfaces; circular buttons and fixed capsule outlines keep their shape.",
+            style = MaterialTheme.typography.bodySmall)
+        GlassSlider("Corner", settings.liquidGlassCorner, 0f..60f, "dp", onChanged) { settings.liquidGlassCorner = it }
+        GlassSlider("Dispersion", settings.liquidGlassDispersion, 0f..1f, "", onChanged) { settings.liquidGlassDispersion = it }
+        TextButton(onClick = {
+            settings.liquidGlassFrost = 0f; settings.liquidGlassRefraction = 0.25f
+            settings.liquidGlassCurve = 0.25f; settings.liquidGlassEdge = 0.10f
+            settings.liquidGlassSaturation = 1f; settings.liquidGlassCorner = 30f
+            settings.liquidGlassDispersion = 0f; onChanged()
+        }) { Text("Reset original preset") }
+    }
+}
+
+@Composable
+private fun GlassSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String,
+    changed: () -> Unit, update: (Float) -> Unit) {
+    Column {
+        Text("$label  ${((value * 100).roundToInt() / 100f)}$unit", style = MaterialTheme.typography.labelLarge)
+        Slider(value = value.coerceIn(range.start, range.endInclusive), valueRange = range,
+            onValueChange = { update(it); changed() })
+    }
+}
+
+@Composable
+private fun AppleLiquidGlassPreview() {
+    val scene = rememberAppleGlassBackdrop()
+    val palette = listOf(Color(0xFFF3F0DF), Color(0xFF102230), Color(0xFF7EB5CA), Color(0xFFE38C5B), Color.White, Color.Black)
+    AppleStyleTheme {
+        Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+            // Only the scrolled background is sampled. Neither pill is a source for itself.
+            LazyColumn(Modifier.fillMaxSize().appleGlassSource(scene), contentPadding = PaddingValues(bottom = 90.dp)) {
+                items((0..17).toList()) { index ->
+                    val base = palette[index % palette.size]
+                    Box(Modifier.fillMaxWidth().height(112.dp)
+                        .background(Brush.horizontalGradient(listOf(base, palette[(index + 1) % palette.size])))) {
+                        Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.SpaceAround,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            repeat(5) { Box(Modifier.size(32.dp).background(if (index % 2 == 0) Color.Black else Color.White,
+                                RoundedCornerShape(8.dp))) }
+                        }
+                    }
+                }
+            }
+            CompositionLocalProvider(LocalAppleGlassBackdrop provides scene) {
+                Row(Modifier.align(Alignment.Center).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppleGlassSurface(Modifier.weight(1f).height(56.dp)) {
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center) {
+                            Icon(AppleIcons.Play, null, tint = LocalAppleGlassForeground.current ?: Color.White)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Play", style = AppleStyleTypography.button, color = LocalAppleGlassForeground.current ?: Color.White)
+                        }
+                    }
+                    AppleGlassSurface(Modifier.size(56.dp)) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(AppleIcons.Star, "Favorite", tint = LocalAppleGlassForeground.current ?: Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

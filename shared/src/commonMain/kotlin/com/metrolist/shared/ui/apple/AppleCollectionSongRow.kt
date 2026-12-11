@@ -74,6 +74,7 @@ internal fun AppleCollectionSongRow(
     modifier: Modifier,
     leadingContent: (@Composable () -> Unit)?,
     trailingContent: (@Composable () -> Unit)?,
+    titleTrailingContent: (@Composable () -> Unit)? = null,
 ) {
     val albumArtists = LocalModernAlbumArtists.current
     val artistNames = song.artists.map { it.displayName }
@@ -102,6 +103,7 @@ internal fun AppleCollectionSongRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(song.title, style = AppleStyleTypography.collectionRow, color = AppleStyleColors.Text,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                titleTrailingContent?.invoke()
                 if (song.isExplicit) {
                     val label = stringResource(Res.string.explicit)
                     Text(stringResource(Res.string.modern_explicit_badge),

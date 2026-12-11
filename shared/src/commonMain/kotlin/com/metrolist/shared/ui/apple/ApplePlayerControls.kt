@@ -65,8 +65,10 @@ internal fun AppleIconButton(
     glyphWidth: Dp = glyphSize,
     glyphHeight: Dp = glyphSize,
 ) {
+    val (sampledForeground, contrastObserver) = rememberAppleGlassForeground(if (glass) LocalAppleButtonGlassBackdrop.current else null)
+    val foreground = (if (glass) sampledForeground else LocalAppleGlassForeground.current)?.copy(alpha = tint.alpha) ?: tint
     Box(
-        modifier.size(size).then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
+        modifier.size(size).then(if (glass) contrastObserver else Modifier).then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
             .semantics { this.selected = selected }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -77,7 +79,7 @@ internal fun AppleIconButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = tint.copy(alpha = if (enabled) tint.alpha else 0.35f), modifier = Modifier.size(glyphWidth, glyphHeight))
+        Icon(icon, label, tint = foreground.copy(alpha = if (enabled) foreground.alpha else foreground.alpha * 0.35f), modifier = Modifier.size(glyphWidth, glyphHeight))
     }
 }
 

@@ -266,6 +266,7 @@ fun SongListItem(
     showAlbum: Boolean = false,
     longClickEnabled: Boolean = true,
     enabled: Boolean = !song.isUnavailable,
+    titleTrailingContent: (@Composable () -> Unit)? = null,
 ) {
     val effectiveSong = SongMetadataState.apply(song)
     // Modern collection hook; unavailable taps and caller-owned selection/menu behavior are shared.
@@ -285,6 +286,7 @@ fun SongListItem(
             modifier = modifier,
             leadingContent = leadingContent,
             trailingContent = trailingContent,
+            titleTrailingContent = titleTrailingContent,
         )
         return
     }

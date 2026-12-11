@@ -132,6 +132,11 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.modern_layout_description),
                     checked = settings.modernLayout,
                 ) { settings.modernLayout = it }
+                if (settings.modernLayout) {
+                    custom(id = "liquidGlass", title = "Liquid Glass") { onChanged ->
+                        com.metrolist.shared.ui.apple.AppleLiquidGlassSettings(onChanged)
+                    }
+                }
             }
             switch(
                 id = "uiEnhancements",
