@@ -203,13 +203,22 @@ internal fun PlayerProgressSlider(
             enabled = canSeek && !isLive && duration > 0L,
             // Modern layout changes presentation only; pending seeks and clocks stay shared.
             showThumb = !modernLayout,
+            edgeAlignedTrack = modernLayout,
             style = if (modernLayout) SliderStyle.LINEAR else Settings.shared.sliderStyle,
             trackThicknessDp = if (modernLayout) 4f else Settings.shared.sliderTrackThicknessDp,
             isPlaying = isPlaying && !isPlaybackLoading,
             bufferedFraction = if (isLive) 1f else bufferedProgress,
             animate = active,
             colors =
-                if (isLive) {
+                if (modernLayout) {
+                    val activeColor = Color.White.copy(alpha = 0.9f)
+                    val inactiveColor = Color.White.copy(alpha = 0.22f)
+                    SliderDefaults.colors(
+                        thumbColor = activeColor, activeTrackColor = activeColor, inactiveTrackColor = inactiveColor,
+                        disabledThumbColor = activeColor, disabledActiveTrackColor = activeColor,
+                        disabledInactiveTrackColor = inactiveColor,
+                    )
+                } else if (isLive) {
                     val activeColor = progressColor ?: MaterialTheme.colorScheme.primary
                     val inactiveColor = activeColor.copy(alpha = 0.24f)
                     SliderDefaults.colors(
@@ -238,22 +247,26 @@ internal fun PlayerProgressSlider(
 
     if (showTimers) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().then(if (modernLayout) Modifier else Modifier.padding(horizontal = 4.dp)),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isLive) {
-                LiveBadge()
+                if (modernLayout) {
+                    Text(liveLabel, style = timerTextStyle, color = textBackgroundColor.copy(alpha = 0.6f))
+                } else {
+                    LiveBadge()
+                }
                 Text(
                     text = elapsedText,
                     style = timerTextStyle,
-                    color = textBackgroundColor.copy(alpha = 0.75f),
+                    color = textBackgroundColor.copy(alpha = if (modernLayout) 0.6f else 0.75f),
                 )
             } else {
                 Text(
                     text = elapsedText,
                     style = timerTextStyle,
-                    color = textBackgroundColor.copy(alpha = 0.75f),
+                    color = textBackgroundColor.copy(alpha = if (modernLayout) 0.6f else 0.75f),
                 )
                 Text(
                     text =
@@ -263,7 +276,7 @@ internal fun PlayerProgressSlider(
                             durationText
                         },
                     style = timerTextStyle,
-                    color = textBackgroundColor.copy(alpha = 0.75f),
+                    color = textBackgroundColor.copy(alpha = if (modernLayout) 0.6f else 0.75f),
                 )
             }
         }

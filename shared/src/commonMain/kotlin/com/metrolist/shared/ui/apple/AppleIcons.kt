@@ -36,6 +36,9 @@ object AppleIcons {
     private const val SpeakerPath = "M3 9 H7 L12 5 V19 L7 15 H3 Z"
     val SpeakerLow by lazy { glyph("ModernSpeakerLow", "$SpeakerPath M16 9 Q19 12 16 15", false, 2f) }
     val SpeakerHigh by lazy { glyph("ModernSpeakerHigh", "$SpeakerPath M16 9 Q19 12 16 15 M19 5.5 Q25 12 19 18.5", false, 2f) }
+    // Volume-row variants: the stroked ink spans x=0..24, matching the seek slot's outer edges.
+    val VolumeLow by lazy { glyph("ModernVolumeLow", "M1 9 H7 L13 4 V20 L7 15 H1 Z M19 7 Q27 12 19 17", false, 2f) }
+    val VolumeHigh by lazy { glyph("ModernVolumeHigh", "M1 9 H5 L10 4 V20 L5 15 H1 Z M14 8 Q20 12 14 16 M18 4 Q28 12 18 20", false, 2f) }
     val SpeakerMuted by lazy { glyph("ModernSpeakerMuted", "$SpeakerPath M17 9 L22 15 M22 9 L17 15", false, 2f) }
     val Shuffle by lazy { glyph("ModernShuffle", "M3 6 H5 Q8 6 11 12 T18 18 H21 M18 15 L21 18 L18 21 M3 18 H5 Q8 18 11 12 T18 6 H21 M18 3 L21 6 L18 9", false, 2f) }
     private const val RepeatPath = "M4 9 V8 Q4 5 7 5 H20 L17 2 M20 5 L17 8 M20 15 V16 Q20 19 17 19 H4 L7 16 M4 19 L7 22"

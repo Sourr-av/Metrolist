@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -65,6 +66,8 @@ fun PlaybackProgressSlider(
     bufferedFraction: Float = 0f,
     animate: Boolean = true,
     trackThicknessDp: Float = Settings.shared.sliderTrackThicknessDp,
+    // Modern-only paint contract; keep the value-provider callback last for trailing lambdas.
+    edgeAlignedTrack: Boolean = false,
     valueProvider: () -> Float = { value },
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -127,7 +130,9 @@ fun PlaybackProgressSlider(
     val trackThickness = trackThicknessDp.coerceIn(2f, 10f).dp
     val dragging by interactionSource.collectIsDraggedAsState()
     val activeColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
-    val inactiveColor = activeColor.copy(alpha = activeColor.alpha * (77f / 255f))
+    val inactiveColor = if (edgeAlignedTrack) {
+        if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    } else activeColor.copy(alpha = activeColor.alpha * (77f / 255f))
     val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     val motionEnabled = animate && motionScale > 0f
 
@@ -214,22 +219,27 @@ fun PlaybackProgressSlider(
                 }
 
                 else -> {
-                    Canvas(Modifier.fillMaxWidth().height(trackThickness)) {
+                    Canvas(Modifier.fillMaxWidth().height(trackThickness).then(if (edgeAlignedTrack) Modifier.clipToBounds() else Modifier)) {
                         val playedX = size.width * state.value
                         val bufferedX = size.width * (bufferedFraction.takeIf { it.isFinite() } ?: state.value).coerceIn(state.value, 1f)
                         val strokeWidth = trackThickness.toPx()
                         scale(scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f) {
-                            drawLine(inactiveColor, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth, StrokeCap.Round)
-                            if (bufferedX > playedX) {
+                            // Round caps stay INSIDE the slot, with zero thumb width and no horizontal padding.
+                            val startX = if (edgeAlignedTrack) strokeWidth / 2 else 0f
+                            fun endX(x: Float) = if (edgeAlignedTrack) (x - strokeWidth / 2).coerceAtLeast(startX) else x
+                            drawLine(inactiveColor, Offset(startX, center.y), Offset(endX(size.width), center.y), strokeWidth, StrokeCap.Round)
+                            if (bufferedX > playedX && !edgeAlignedTrack) {
                                 drawLine(
                                     activeColor.copy(alpha = activeColor.alpha * 0.38f),
-                                    Offset(0f, center.y),
-                                    Offset(bufferedX, center.y),
+                                    Offset(startX, center.y),
+                                    Offset(endX(bufferedX), center.y),
                                     strokeWidth,
                                     StrokeCap.Round,
                                 )
                             }
-                            drawLine(activeColor, Offset(0f, center.y), Offset(playedX, center.y), strokeWidth, StrokeCap.Round)
+                            if (!edgeAlignedTrack || playedX > 0f) {
+                                drawLine(activeColor, Offset(startX, center.y), Offset(endX(playedX), center.y), strokeWidth, StrokeCap.Round)
+                            }
                         }
                     }
                 }

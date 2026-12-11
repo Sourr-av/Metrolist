@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -67,11 +69,10 @@ fun ApplePlayerContent(
     modifier: Modifier = Modifier,
 ) {
     val artwork = LocalArtworkProvider.current.artwork(artworkRequest)
-    val artworkTint = rememberAppleArtworkTint(artwork.albumSquareUrl)
     AppleStyleTheme {
         Box(modifier.fillMaxSize()) {
             AppleArtworkBackground(
-                artwork = artwork, tint = artworkTint, lyricsVisible = lyricsVisible,
+                artwork = artwork, lyricsVisible = lyricsVisible,
                 nextArtworkUrl = nextArtworkUrl, artworkCrossfadeProgress = artworkCrossfadeProgress,
                 active = active, artworkModifier = artworkModifier, feedback = feedback,
             )
@@ -84,7 +85,7 @@ fun ApplePlayerContent(
                 Spacer(Modifier.size(width = 36.dp, height = 4.dp).background(AppleStyleColors.Glass, CircleShape))
             }
             Column(
-                Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 24.dp)
+                Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 30.dp)
                     .padding(bottom = ApplePlayerMetrics.BottomPadding),
                 verticalArrangement = Arrangement.Bottom,
             ) {
@@ -96,13 +97,12 @@ fun ApplePlayerContent(
                     lyricsOffset()
                 } else {
                     Row(
-                        Modifier.fillMaxWidth().height(ApplePlayerMetrics.TitleHeight),
+                        Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).clipToBounds()) {
                             Text(
-                                text = title, style = AppleStyleTypography.title,
+                                text = title, style = AppleStyleTypography.playerTitle,
                                 color = AppleStyleColors.Text, maxLines = 1, softWrap = false,
                                 modifier = Modifier.basicMarquee(iterations = if (active) Int.MAX_VALUE else 0,
                                     initialDelayMillis = 3000, velocity = 22.dp)
@@ -111,11 +111,15 @@ fun ApplePlayerContent(
                             )
                             artist()
                         }
-                        AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMore)
-                        AppleRoundButton(
+                        Spacer(Modifier.size(12.dp))
+                        AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMore,
+                            glass = true, size = 36.dp, glyphSize = 18.dp, tint = Color.White.copy(alpha = 0.9f))
+                        Spacer(Modifier.size(10.dp))
+                        AppleIconButton(
                             if (isLiked) AppleIcons.StarFilled else AppleIcons.Star,
                             stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
                             onLike, selected = isLiked, enabled = canLike,
+                            glass = true, size = 36.dp, glyphSize = 18.dp, tint = Color.White.copy(alpha = 0.9f),
                         )
                     }
                     Spacer(Modifier.height(ApplePlayerMetrics.TitleToProgress))
@@ -131,5 +135,13 @@ fun ApplePlayerContent(
                 )
             }
         }
+    }
+}
+
+/** Used by host-owned transient status overlays outside the main modern subtree. */
+@Composable
+internal fun ApplePlayerStatusText(text: String, modifier: Modifier = Modifier) {
+    AppleStyleTheme {
+        Text(text, modifier = modifier, style = AppleStyleTypography.button, color = AppleStyleColors.Text)
     }
 }

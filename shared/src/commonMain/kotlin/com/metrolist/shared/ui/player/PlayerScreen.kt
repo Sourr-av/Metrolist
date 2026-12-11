@@ -105,6 +105,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
@@ -192,6 +193,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
+import com.metrolist.shared.ui.apple.ApplePlayerStatusText
+import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.ui.apple.ApplePlayerAdapter
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheet
@@ -370,6 +373,7 @@ internal fun SeekFeedbackOverlay(
     feedback: SeekFeedback?,
     visible: Boolean,
     modifier: Modifier = Modifier,
+    labelTextStyle: TextStyle? = null,
 ) {
     val spatialSpec =
         MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -450,7 +454,8 @@ internal fun SeekFeedbackOverlay(
             Text(
                 text = label,
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, shadow = labelShadow),
+                style = labelTextStyle?.copy(shadow = labelShadow)
+                    ?: MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, shadow = labelShadow),
             )
         }
     }
@@ -1310,7 +1315,7 @@ fun PlayerScreen(
                                         viewModel.togglePlayPause()
                                     }
                                 },
-                                feedback = { SeekFeedbackOverlay(seekFeedback, seekFeedbackVisible) },
+                                feedback = { SeekFeedbackOverlay(seekFeedback, seekFeedbackVisible, labelTextStyle = AppleStyleTypography.miniTitle) },
                                 modifier = Modifier.nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection),
                             )
                         } else if (isFullscreen) {
@@ -2518,11 +2523,18 @@ fun PlayerScreen(
                     }
 
                     if (isReconnecting) {
-                        Text(
-                            text = stringResource(Res.string.playback_reconnecting),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(8.dp),
-                        )
+                        if (useModernPlayer) {
+                            ApplePlayerStatusText(
+                                text = stringResource(Res.string.playback_reconnecting),
+                                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(8.dp),
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(Res.string.playback_reconnecting),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(8.dp),
+                            )
+                        }
                     }
 
                     val hasVisibleControlsLoadingIndicator = controlsVisible && !canvasMinimalUi && !isListenTogetherGuest

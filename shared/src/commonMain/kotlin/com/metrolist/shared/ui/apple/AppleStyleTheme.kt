@@ -7,10 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +57,9 @@ object AppleStyleTypography {
         val sectionTitle: TextStyle,
         val title: TextStyle,
         val subtitle: TextStyle,
+        val playerTitle: TextStyle,
+        val playerArtist: TextStyle,
+        val playerTime: TextStyle,
         val row: TextStyle,
         val collectionSubtitle: TextStyle,
         val collectionMetadata: TextStyle,
@@ -66,6 +76,7 @@ object AppleStyleTypography {
             fontSize = size.sp,
             lineHeight = (size * 1.25f).sp,
             fontWeight = weight,
+            fontSynthesis = FontSynthesis.None,
             letterSpacing = if (usesDisplay(size.toFloat())) (-0.3).sp else 0.sp,
         )
         return Styles(
@@ -73,6 +84,9 @@ object AppleStyleTypography {
             sectionTitle = style(28, FontWeight.Bold),
             title = style(22, FontWeight.Bold),
             subtitle = style(17, FontWeight.Medium),
+            playerTitle = style(22, FontWeight.SemiBold).copy(lineHeight = 26.sp),
+            playerArtist = style(16, FontWeight.Normal).copy(lineHeight = 20.sp),
+            playerTime = style(12, FontWeight.Normal).copy(lineHeight = 16.sp),
             row = style(17, FontWeight.Medium),
             collectionSubtitle = style(16, FontWeight.Normal),
             collectionMetadata = style(12, FontWeight.Normal),
@@ -84,7 +98,7 @@ object AppleStyleTypography {
         )
     }
 
-    internal val LocalStyles = staticCompositionLocalOf { styles(FontFamily.Default, FontFamily.Default) }
+    internal val LocalStyles = staticCompositionLocalOf<Styles> { error("Modern typography requires AppleStyleTheme") }
 
     @Composable
     internal fun rememberStyles(): Styles {
@@ -100,12 +114,16 @@ object AppleStyleTypography {
         return style.copy(
             fontFamily = if (displaySize) LocalStyles.current.title.fontFamily else LocalStyles.current.row.fontFamily,
             letterSpacing = if (displaySize) (-0.3).sp else 0.sp,
+            fontSynthesis = FontSynthesis.None,
         )
     }
 
     val largeTitle: TextStyle @Composable get() = LocalStyles.current.largeTitle
     val sectionTitle: TextStyle @Composable get() = LocalStyles.current.sectionTitle
     val title: TextStyle @Composable get() = LocalStyles.current.title
+    val playerTitle: TextStyle @Composable get() = LocalStyles.current.playerTitle
+    val playerArtist: TextStyle @Composable get() = LocalStyles.current.playerArtist
+    val playerTime: TextStyle @Composable get() = LocalStyles.current.playerTime
     val subtitle: TextStyle @Composable get() = LocalStyles.current.subtitle
     val row: TextStyle @Composable get() = LocalStyles.current.row
     val collectionSubtitle: TextStyle @Composable get() = LocalStyles.current.collectionSubtitle
@@ -175,15 +193,24 @@ internal object AppleStyleColors {
 }
 
 internal object ApplePlayerMetrics {
-    val TitleHeight = 52.dp
-    val TitleToProgress = 32.dp
+    val TitleToProgress = 40.dp
     val ProgressToTransport = 24.dp
     val TransportHeight = 80.dp
     val TransportToVolume = 32.dp
-    val VolumeHeight = 24.dp
+    val VolumeHeight = 32.dp
     val VolumeToActions = 14.dp
-    val ActionsHeight = 48.dp
+    val ActionsHeight = 40.dp
     val BottomPadding = 16.dp
 }
 
 internal fun appleBackgroundColor(tint: Color): Color = lerp(tint.copy(alpha = 1f), Color.Black, 0.8f)
+
+/** Paint-only glass: the blurred artwork underneath is shared, never captured per button. */
+internal object AppleStyleGlass {
+    val PlayerFill = Color.White.copy(alpha = 0.15f)
+    val ArtworkFill = Color.White.copy(alpha = 0.18f)
+    val Border = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.10f)))
+}
+
+internal fun Modifier.appleGlass(shape: Shape, fill: Color = AppleStyleGlass.PlayerFill): Modifier =
+    clip(shape).background(fill, shape).border(1.dp, AppleStyleGlass.Border, shape)

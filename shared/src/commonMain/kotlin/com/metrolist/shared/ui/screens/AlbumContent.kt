@@ -56,6 +56,8 @@ import com.metrolist.shared.model.indexOfPlaylistOccurrence
 import com.metrolist.shared.model.sortedForPlaylist
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.settings.displayName
+import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.ui.apple.AppleStyleColors
 import com.metrolist.shared.ui.apple.AppleAlbumFooter
 import com.metrolist.shared.ui.apple.AppleCollectionLayout
 import com.metrolist.shared.ui.components.AlbumHeader
@@ -342,8 +344,8 @@ fun AlbumContent(
                                                 ) {
                                                     Text(
                                                         text = stringResource(Res.string.search_no_results),
-                                                        style = MaterialTheme.typography.bodyLarge,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        style = if (modernLayout) AppleStyleTypography.collectionRow else MaterialTheme.typography.bodyLarge,
+                                                        color = if (modernLayout) AppleStyleColors.Muted else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
                                                 }
                                             }
@@ -516,8 +518,8 @@ fun AlbumContent(
                                     ) {
                                         Text(
                                             text = stringResource(Res.string.search_no_results),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = if (modernLayout) AppleStyleTypography.collectionRow else MaterialTheme.typography.bodyLarge,
+                                            color = if (modernLayout) AppleStyleColors.Muted else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }

@@ -58,10 +58,11 @@ internal fun AppleLyricsContent(
                 )
                 artist()
             }
-            AppleRoundButton(
+            AppleIconButton(
                 icon = AppleIcons.More,
                 label = stringResource(Res.string.more_options),
                 onClick = onMore,
+                glass = true, size = 36.dp, glyphSize = 18.dp, tint = Color.White.copy(alpha = 0.9f),
             )
         }
         CompositionLocalProvider(LocalModernLyrics provides true) {

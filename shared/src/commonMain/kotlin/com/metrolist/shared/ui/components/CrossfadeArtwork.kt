@@ -187,6 +187,13 @@ private fun LoadingArtwork(
                 modifier = Modifier.size(28.dp),
             )
         }
-        if (!loaded && animate) ContainedLoadingIndicator(Modifier.size(32.dp).alpha(1f - imageAlpha))
+        if (!loaded && animate) {
+            if (requestSizePx != null || placeholderTint != null) {
+                ContainedLoadingIndicator(Modifier.size(32.dp).alpha(1f - imageAlpha),
+                    containerColor = Color.Transparent, indicatorColor = placeholderTint ?: Color.White.copy(alpha = 0.6f))
+            } else {
+                ContainedLoadingIndicator(Modifier.size(32.dp).alpha(1f - imageAlpha))
+            }
+        }
     }
 }

@@ -67,8 +67,8 @@ internal fun ApplePlayerAdapter(
             PlayerArtistLine(
                 artists = song?.artists,
                 onNavigateToArtist = onNavigateToArtist,
-                style = AppleStyleTypography.subtitle,
-                color = AppleStyleColors.Muted,
+                style = AppleStyleTypography.playerArtist,
+                color = Color.White.copy(alpha = 0.65f),
                 iterations = if (active) 1 else 0,
             )
         },
@@ -112,10 +112,10 @@ internal fun ApplePlayerAdapter(
                 canSeek = canControlPlayback,
                 isCasting = isCasting,
                 songId = song?.id,
-                progressColor = Color.White.copy(alpha = 0.7f),
+                progressColor = Color.White.copy(alpha = 0.9f),
                 isLive = uiState.isLive,
                 modernLayout = true,
-                timerTextStyle = AppleStyleTypography.caption,
+                timerTextStyle = AppleStyleTypography.playerTime,
             )
         },
         lyrics = {
