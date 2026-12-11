@@ -91,10 +91,10 @@ internal fun AppleSplitArtworkBackground(
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
         val progress = { if (nextArtworkUrl == null) 0f else artworkCrossfadeProgress().coerceIn(0f, 1f) }
         val geometry = splitArtworkGeometry(maxWidth.value, maxHeight.value)
-        val density = LocalDensity.current
-        LaunchedEffect(geometry, density.density) {
-            Logger.d("ModernLayout", "sharpVisibleTopPx=${geometry.top * density.density} " +
-                "sharpVisibleBottomPx=${geometry.bottom * density.density} " +
+        val windowDensity = LocalDensity.current
+        LaunchedEffect(geometry, windowDensity.density) {
+            Logger.d("ModernLayout", "sharpVisibleTopPx=${geometry.top * windowDensity.density} " +
+                "sharpVisibleBottomPx=${geometry.bottom * windowDensity.density} " +
                 "sharpSizeDp=${geometry.size} sharpBottomFraction=0.545 zoom=1.04")
         }
         // Decode once per source, then reuse the bitmap across three real blur levels.
@@ -116,7 +116,7 @@ internal fun AppleSplitArtworkBackground(
         val dim = if (neutral) listOf(0.85f, 0.90f, 0.93f) else listOf(0.06f, 0.10f, 0.24f)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(dim.map { Color.Black.copy(alpha = it) }))
             .drawWithCache {
-                val heightDp = (size.height / density).coerceAtLeast(1f)
+                val heightDp = (size.height / this.density).coerceAtLeast(1f)
                 val positions = buildList {
                     add(0f)
                     add(heightDp)
@@ -188,7 +188,7 @@ internal fun AppleSplitArtworkBackground(
 private fun Modifier.splitBlurDistanceMask(geometry: SplitArtworkGeometry, stage: SplitBlurStage): Modifier {
     if (stage.fadeEndDp == 0f) return this
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
-        val heightDp = (size.height / density).coerceAtLeast(1f)
+        val heightDp = (size.height / this.density).coerceAtLeast(1f)
         val positions = buildList {
             add(0f)
             add(heightDp)
