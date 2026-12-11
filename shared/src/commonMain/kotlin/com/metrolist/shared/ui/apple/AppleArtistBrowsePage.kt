@@ -116,7 +116,7 @@ private fun AppleArtistBrowseActions(play: () -> Unit, shuffle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.width(132.dp).height(40.dp).clip(CircleShape)
+        Row(Modifier.width(132.dp).height(40.dp).clip(AppleContinuousPillShape)
             .background(AppleStyleColors.Text)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = play),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

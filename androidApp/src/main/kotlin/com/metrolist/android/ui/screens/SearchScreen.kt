@@ -586,12 +586,13 @@ fun SearchScreen(
                         },
                         itemContainer = itemContainer,
                         onMicrophoneClick =
-                            if (voiceSearchEnabled) {
+                            if (voiceSearchEnabled || modernSearch) {
                                 launchVoiceSearch
                             } else {
                                 { navigator.navigate(Screen.Recognition) }
                             },
                         onRecognitionClick = { navigator.navigate(Screen.Recognition) },
+                        onHomeClick = { navigator.navigateToRoot(Screen.Home) },
                         focusRequester = focusRequester,
                         searchBarEndPadding = searchBarEndPadding,
                         modifier = Modifier.fillMaxSize(),

@@ -803,6 +803,8 @@ fun MetrolistApp(
             }
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
+        val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
+        var modernSearchRowHeight by remember { mutableStateOf(66.dp) }
         val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
         val useFloatingNavBar =
@@ -871,7 +873,8 @@ fun MetrolistApp(
                 isModernMiniPlayer -> ModernMiniPlayerBottomSpacing
                 else -> 0.dp
             }
-        val hiddenMiniPlayerBottomOffset = safeBottomPadding + miniPlayerBottomSpacing
+        val searchDockLift = if (modernSearchDock && !isImeVisible) modernSearchRowHeight else 0.dp
+        val hiddenMiniPlayerBottomOffset = safeBottomPadding + miniPlayerBottomSpacing + searchDockLift
         val navigationBottomInset =
             when {
                 useModernNavigationDock -> 0.dp
@@ -894,7 +897,7 @@ fun MetrolistApp(
             }
         val miniPlayerInsets =
             calculateMiniPlayerInsets(
-                systemBottomInset = if (shouldRenderMiniPlayer || shouldReserveModernDock) safeBottomPadding else navigationBarBottomPadding,
+                systemBottomInset = if (shouldRenderMiniPlayer || shouldReserveModernDock) safeBottomPadding + searchDockLift else navigationBarBottomPadding,
                 navigationBottomInset = navigationBottomInset,
                 navigationConsumesSpace = navigationConsumesSpace,
                 playerHeight = if (shouldRenderMiniPlayer || shouldReserveModernDock) miniPlayerHeight else 0.dp,
@@ -1414,6 +1417,12 @@ fun MetrolistApp(
                             LocalPlayerExpanded provides isPlayerExpanded,
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalImmersiveContent provides immersiveContent,
+                            com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout provides
+                                if (modernSearchDock) com.metrolist.shared.ui.apple.AppleSearchDockLayout(
+                                    bottomInset = if (isImeVisible) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else safeBottomPadding,
+                                    playerSpace = if (shouldReserveModernDock) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp,
+                                    onSearchRowHeight = { height -> if (modernSearchRowHeight != height) modernSearchRowHeight = height },
+                                ) else null,
                         ) {
                             MetrolistNavigationScaffold(
                                 navigator = navigator,
@@ -1886,6 +1895,7 @@ fun MetrolistApp(
                                         useDesktopLayout = useDesktopMiniPlayer,
                                         useModernLayout = useModernLayout,
                                         useNavigationDock = useModernNavigationDock,
+                                        useSearchDock = modernSearchDock,
                                         onExpand = {
                                             focusManager.clearFocus(force = true)
                                             keyboardController?.hide()
@@ -1903,7 +1913,7 @@ fun MetrolistApp(
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                                .then(if (useModernNavigationDock) Modifier.padding(horizontal = com.metrolist.shared.ui.apple.ModernDockSideInset) else Modifier)
+                                                .then(if (useModernNavigationDock) Modifier.padding(horizontal = if (modernSearchDock) 12.dp else com.metrolist.shared.ui.apple.ModernDockSideInset) else Modifier)
                                                 .semantics {
                                                     customActions =
                                                         listOf(
@@ -1968,11 +1978,12 @@ fun MetrolistApp(
 
                     // Keep navigation outside the player's morph clip: only the middle pill expands.
                     if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && !contentObscured &&
-                        !isPlayerExpandedOrExpanding && (!hasMedia || playerBottomSheetState.isCollapsed)
+                        !isPlayerExpandedOrExpanding && (!hasMedia || (!modernSearchDock && playerBottomSheetState.isCollapsed))
                     ) {
                         com.metrolist.shared.ui.apple.AppleNavigationDock(
                             route = currentRoute as? Screen,
                             hasMedia = hasMedia,
+                            searchLayout = modernSearchDock,
                             onNavigate = { destination ->
                                 hapticManager.perform(HapticEvent.PRESS)
                                 focusManager.clearFocus(force = true)

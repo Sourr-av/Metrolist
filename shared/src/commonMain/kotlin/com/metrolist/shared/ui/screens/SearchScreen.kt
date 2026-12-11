@@ -130,10 +130,11 @@ fun SearchScreen(
     searchBarEndPadding: Dp = 0.dp,
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
     onRecognitionClick: (() -> Unit)? = null,
+    onHomeClick: (() -> Unit)? = null,
 ) {
     if (com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()) {
         com.metrolist.shared.ui.apple.AppleSearchScreen(
-            state = uiState, text = text, onQueryChange = onQueryChange, onSearch = onSearch, onBack = onBack,
+            state = uiState, text = text, onQueryChange = onQueryChange, onSearch = onSearch, onHome = onHomeClick ?: onBack,
             onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onItemLongClick = onItemLongClick,
             onHistoryItemClick = onHistoryItemClick, onHistoryItemInsert = onHistoryItemInsert,
             onClearHistory = onClearHistory, onRemoveHistoryItem = onRemoveHistoryItem,

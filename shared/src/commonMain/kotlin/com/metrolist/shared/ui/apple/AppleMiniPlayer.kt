@@ -52,6 +52,7 @@ fun AppleMiniPlayer(
     marqueeModifier: Modifier = Modifier,
     artwork: (@Composable () -> Unit)? = null,
     compactDock: Boolean = false,
+    searchDock: Boolean = false,
 ) {
     val resolvedArtwork = LocalArtworkProvider.current.artwork(
         ArtworkRequest(youtubeId = youtubeId, albumSquareUrl = artworkUrl, artistName = artist, albumTitle = albumTitle),
@@ -61,6 +62,7 @@ fun AppleMiniPlayer(
             modifier = modifier.clickable(interactionSource = remember { MutableInteractionSource() },
                 indication = null, onClick = onExpand),
             color = AppleStyleColors.MiniPlayer,
+            continuousCorners = compactDock,
             cornerRadius = 32.dp,
             elevation = 8.dp,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
@@ -114,7 +116,7 @@ fun AppleMiniPlayer(
                 } else {
                     AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = 28.dp)
                 }
-                if (!compactDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
+                if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
                     enabled = canSkipNext, glyphSize = 28.dp)
             }
         }

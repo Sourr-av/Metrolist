@@ -38,11 +38,15 @@ internal fun modernDockLeftDestination(route: Screen?): Screen = when (route) {
 @Composable
 fun AppleNavigationDock(
     route: Screen?, hasMedia: Boolean, onNavigate: (Screen) -> Unit,
-    onRecognize: () -> Unit, modifier: Modifier = Modifier,
+    onRecognize: () -> Unit, modifier: Modifier = Modifier, searchLayout: Boolean = false,
 ) {
     val destination = modernDockLeftDestination(route)
     val recognizeLabel = stringResource(Res.string.recognize_music)
     AppleStyleTheme {
+        if (searchLayout) {
+            if (!hasMedia) AppleDockIdlePlayer(modifier.padding(horizontal = 12.dp))
+            return@AppleStyleTheme
+        }
         Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(48.dp).appleGlass(CircleShape)
@@ -52,15 +56,7 @@ fun AppleNavigationDock(
                     Modifier.size(26.dp), tint = Color.White)
             }
             if (hasMedia) Spacer(Modifier.weight(1f))
-            else Row(Modifier.weight(1f).fillMaxHeight().appleGlass(CircleShape).padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(MetrolistIcons.Outlined.LibraryMusic, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
-                Text(stringResource(Res.string.modern_dock_not_playing), style = AppleStyleTypography.miniTitle,
-                    color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f))
-                // No media means no fake playback/expand action.
-                Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = AppleStyleColors.Muted)
-            }
+            else AppleDockIdlePlayer(Modifier.weight(1f).fillMaxHeight())
             Box(Modifier.size(48.dp).appleGlass(CircleShape)
                 .semantics { customActions = listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) }
                 .combinedClickable(role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
@@ -68,5 +64,17 @@ fun AppleNavigationDock(
                 Icon(MetrolistIcons.Default.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
             }
         }
+    }
+}
+
+@Composable
+private fun AppleDockIdlePlayer(modifier: Modifier) {
+    Row(modifier.fillMaxWidth().fillMaxHeight().appleGlass(AppleContinuousPillShape).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(MetrolistIcons.Outlined.LibraryMusic, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
+        Text(stringResource(Res.string.modern_dock_not_playing), style = AppleStyleTypography.miniTitle,
+            color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f))
+        Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = AppleStyleColors.Muted)
     }
 }

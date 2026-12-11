@@ -194,6 +194,7 @@ fun MiniPlayer(
     cardFocusRequester: FocusRequester? = null,
     useModernLayout: Boolean = false,
     useNavigationDock: Boolean = false,
+    useSearchDock: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
 
@@ -478,6 +479,7 @@ fun MiniPlayer(
             useDesktopLayout = useDesktopLayout,
             useModernLayout = useModernLayout,
             useNavigationDock = useNavigationDock,
+            useSearchDock = useSearchDock,
             currentSong = song,
             isLive = isLive,
             modifier = Modifier.onSizeChanged { progressWidthPx = it.width },
@@ -644,6 +646,7 @@ internal fun MiniPlayerCard(
     focusRequester: FocusRequester?,
     useModernLayout: Boolean = false,
     useNavigationDock: Boolean = false,
+    useSearchDock: Boolean = false,
 ) {
     val miniPlayerBlurRadiusPx = with(LocalDensity.current) { 60.dp.toPx() }
     val previousLabel = stringResource(Res.string.previous)
@@ -654,6 +657,7 @@ internal fun MiniPlayerCard(
     if (useModernLayout && !useDesktopLayout && !isTv) {
         AppleMiniPlayer(
             compactDock = useNavigationDock,
+            searchDock = useSearchDock,
             youtubeId = currentSong.id,
             title = currentSong.title,
             artist = currentSong.artists.joinToString { it.displayName },

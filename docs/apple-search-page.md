@@ -30,3 +30,21 @@ Added source-only fixtures:
 **No Gradle build, Kotlin compilation/test execution, live source fetch or device rendering test was run.** Tree-sitter syntax, referenced-resource, modern-gating/protected-source and whitespace checks are static only and cannot catch all Compose/API/type issues.
 
 On the Nord 4, rebuild/install and check: empty Search with keyboard closed; category loading/navigation with params and retry; typing one letter, rapid edits/backspace and immediate Enter; late-response rejection; keyboard open/close and bottom-field visibility with/without a mini-player; suggestions insert vs submit; all result filters including video/podcast, continuation and retry; playback/menu/swipe/recognition/voice actions; history removal confirmations; missing category thumbnails and Apple artist image miss; font scaling and landscape cutouts. Confirm modern OFF still uses the old search layout. Actual source/category availability and dock spacing require device verification.
+
+## Search footer refinement: recents first, bottom filters and stacked music
+
+Supersedes the original ordering/recognition/Close description above:
+
+- Recent queries and recently searched items now precede the category grid. Confirmation before removal/clear remains.
+- Submitted filters sit at the bottom of the content area. Below them is the music pill, then the input row: **Home circle · search field · Voice circle**. The small in-field clear action remains; the outer X and standalone recognition icon are removed. Voice launches the existing speech-search flow even if the older voice-vs-recognition preference was OFF; long-press Voice still opens music recognition.
+- On Search only, the Android music sheet becomes full-width (12dp side margins) and is lifted by the **measured** input-row height. Shared `LocalAppleSearchDockLayout` carries platform-free bottom inset/player-space metrics to avoid counting the old dock inset twice. The search footer reserves the player footprint exactly once. The Search-specific player shows Next again because it has the width; other pages retain the three-part dock and the existing contextual left-button policy.
+- Keyboard open: the music row remains hidden, the footer reserves no player footprint, and Home/search/Voice sit above IME. No-media Search uses a full-width Not Playing placeholder above the input row without duplicating another set of side circles.
+- Home uses real `navigateToRoot(Screen.Home)`. Back remains the platform/navigation gesture; it is not replaced by a fake Home icon.
+
+### Continuous corners
+
+`AppleContinuousShape.kt` supplies an original continuous-corner path for modern search/filter, dock music/idle and modern collection/artist action pills. Each corner uses two symmetric cubic Beziers, zero curvature at straight-edge joins, and matching tangent/curvature at the cubic midpoint (G2 geometric continuity). Real circular icon buttons and artist photos remain circles. This is **not Apple's proprietary path**, native Liquid Glass, or a claim of exact screenshot rendering.
+
+`PlayerSheetSurface` gains an optional `continuousCorners` flag, default false. Only the modern compact dock opts in; its existing morph uses the same curve with a shrinking corner radius and ends square at full expansion. Legacy/expressive surfaces retain their old shape branch. Approved full-player controls, colours, typography and geometry are unchanged. Static source checks and analytic curve arithmetic only; new `AppleContinuousShapeTest` fixtures were added but not executed. No compilation, build, device/pixel or GPU verification.
+
+Device checks: recents order; bottom filters and reachability; Home/Voice/clear and voice unavailable handling; one music row above the search row (not another music/side-button row below it); loading/Next/swipe/expand/back/stop; empty player; keyboard open/close; large system text and landscape/rail fallback; smooth border clipping and morph; modern OFF. Footer/player vertical alignment needs verification on the Nord 4.

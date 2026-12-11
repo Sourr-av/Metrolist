@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -59,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AppleSearchScreen(
     state: SearchUiState, text: SearchScreenText,
-    onQueryChange: (String) -> Unit, onSearch: (String) -> Unit, onBack: () -> Unit,
+    onQueryChange: (String) -> Unit, onSearch: (String) -> Unit, onHome: () -> Unit,
     onItemClick: (YTItem) -> Unit, onVideoItemClick: (YTItem) -> Unit,
     onItemLongClick: (YTItem) -> Unit,
     onHistoryItemClick: (String) -> Unit, onHistoryItemInsert: (String) -> Unit,
@@ -71,6 +73,8 @@ internal fun AppleSearchScreen(
     onMicrophoneClick: (() -> Unit)?, onRecognitionClick: (() -> Unit)?, focusRequester: FocusRequester,
     showSearchBar: Boolean, contentPadding: PaddingValues, modifier: Modifier = Modifier,
 ) {
+    val dockLayout = LocalAppleSearchDockLayout.current
+    val density = LocalDensity.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     fun dismiss() { keyboard?.hide(); focus.clearFocus() }
@@ -103,17 +107,9 @@ internal fun AppleSearchScreen(
             Column(modifier.fillMaxSize().background(Color.Black)) {
                 if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
-                if (state.isQuerySubmitted) AppleSearchFilters(state.selectedFilter, text, onFilterSelected)
                 LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 16.dp)) {
                     if (idle) {
-                        if (categories.loading) item(key = "categories_loading") { AppleSearchLoading() }
-                        else if (categories.items.isEmpty()) item(key = "categories_empty") {
-                            AppleSearchMessage(stringResource(Res.string.nothing_to_show), stringResource(Res.string.retry)) { categoryRetry++ }
-                        }
-                        itemsIndexed(categories.items.chunked(2), key = { index, _ -> "categories:$index" }) { _, pair ->
-                            AppleSearchCategoryRow(pair, openItem)
-                        }
                         if (state.searchHistory.isNotEmpty()) {
                             item(key = "history_heading") {
                                 AppleSearchHeading(text.contentText.recentSearches, text.clear,
@@ -147,6 +143,13 @@ internal fun AppleSearchScreen(
                                     })
                             }
                         }
+                        if (categories.loading) item(key = "categories_loading") { AppleSearchLoading() }
+                        else if (categories.items.isEmpty()) item(key = "categories_empty") {
+                            AppleSearchMessage(stringResource(Res.string.nothing_to_show), stringResource(Res.string.retry)) { categoryRetry++ }
+                        }
+                        itemsIndexed(categories.items.chunked(2), key = { index, _ -> "categories:$index" }) { _, pair ->
+                            AppleSearchCategoryRow(pair, openItem)
+                        }
                     } else if (!state.isQuerySubmitted) {
                         val queries = state.searchSuggestions?.queries.orEmpty().ifEmpty { listOf(state.query) }.take(5)
                         itemsIndexed(queries, key = { index, _ -> "query:$index" }) { _, query ->
@@ -177,10 +180,16 @@ internal fun AppleSearchScreen(
                         }
                     }
                 }
-                if (showSearchBar) AppleSearchField(state.query, text, onQueryChange, { dismiss(); onSearch(it) },
-                    { if (state.isQuerySubmitted) onBack() else { onQueryChange(""); dismiss() } },
-                    onMicrophoneClick, onRecognitionClick, focusRequester,
-                    Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = contentPadding.calculateBottomPadding() + 8.dp))
+                if (state.isQuerySubmitted) AppleSearchFilters(state.selectedFilter, text, onFilterSelected)
+                if (showSearchBar) {
+                    // The actual player is a sibling sheet above this footer. Reserve its space once.
+                    Spacer(Modifier.height(dockLayout?.playerSpace ?: 0.dp))
+                    AppleSearchField(state.query, text, onQueryChange, { dismiss(); onSearch(it) },
+                        { dismiss(); onHome() }, onMicrophoneClick, onRecognitionClick, focusRequester,
+                        Modifier.onSizeChanged { size -> dockLayout?.onSearchRowHeight?.invoke(with(density) { size.height.toDp() }) }
+                            .padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 8.dp))
+                    Spacer(Modifier.height(dockLayout?.bottomInset ?: contentPadding.calculateBottomPadding()))
+                }
             }
             confirmation?.let { pending ->
                 AlertDialog(onDismissRequest = { confirmation = null }, containerColor = Color(0xFF202020),
@@ -208,11 +217,11 @@ internal fun modernSearchResultItems(state: SearchUiState): List<YTItem> =
 
 @Composable
 private fun AppleSearchField(query: String, text: SearchScreenText, change: (String) -> Unit,
-    search: (String) -> Unit, close: () -> Unit, microphone: (() -> Unit)?, recognition: (() -> Unit)?, focusRequester: FocusRequester,
+    search: (String) -> Unit, home: () -> Unit, microphone: (() -> Unit)?, recognition: (() -> Unit)?, focusRequester: FocusRequester,
     modifier: Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (recognition != null) AppleRoundButton(MetrolistIcons.Outlined.AudioCapture, stringResource(Res.string.recognize_music), recognition)
-        Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape).background(Color(0xFF202020)).padding(start = 16.dp),
+        AppleSearchCircle(MetrolistIcons.Filled.Home, stringResource(Res.string.home), home)
+        Row(Modifier.weight(1f).heightIn(min = 52.dp).appleGlass(AppleContinuousPillShape, Color(0xFF202020)).padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(MetrolistIcons.Default.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
             BasicTextField(value = query, onValueChange = change,
@@ -228,9 +237,20 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
                     }
                 })
             if (query.isNotEmpty()) AppleIconButton(MetrolistIcons.Default.Clear, text.clear, { change("") }, size = 44.dp, glyphSize = 18.dp)
-            else if (microphone != null) AppleIconButton(MetrolistIcons.Rounded.Mic, text.microphoneContentDescription, microphone, size = 44.dp, glyphSize = 20.dp)
         }
-        AppleRoundButton(MetrolistIcons.Default.Clear, stringResource(Res.string.close), close)
+        AppleSearchCircle(MetrolistIcons.Rounded.Mic, text.microphoneContentDescription,
+            microphone ?: {}, enabled = microphone != null, onLongClick = recognition,
+            longClickLabel = stringResource(Res.string.recognize_music))
+    }
+}
+
+@Composable
+private fun AppleSearchCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String,
+    click: () -> Unit, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, longClickLabel: String? = null) {
+    Box(Modifier.size(52.dp).appleGlass(CircleShape)
+        .combinedClickable(enabled = enabled, role = Role.Button, onClick = click,
+            onLongClick = onLongClick, onLongClickLabel = longClickLabel), contentAlignment = Alignment.Center) {
+        Icon(icon, label, Modifier.size(26.dp), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f))
     }
 }
 
@@ -252,7 +272,7 @@ private fun AppleSearchFilters(selected: SearchFilter?, text: SearchScreenText, 
                 SearchFilter.PROFILE -> text.contentText.filterProfiles
             }
             Text(label, style = AppleStyleTypography.button, color = if (selected == filter) Color.Black else Color.White,
-                modifier = Modifier.clip(CircleShape).background(if (selected == filter) Color.White else Color.Transparent)
+                modifier = Modifier.clip(AppleContinuousPillShape).background(if (selected == filter) Color.White else Color.Transparent)
                     .semantics { this.selected = selected == filter }
                     .clickable(role = Role.Tab) { select(filter) }.padding(horizontal = 14.dp, vertical = 10.dp))
         }

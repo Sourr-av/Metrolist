@@ -46,11 +46,14 @@ internal data class PlayerSheetContainerStyle(
     val expressive: Boolean,
     val elevation: Dp,
     val border: BorderStroke?,
+    val continuousCorners: Boolean = false,
 ) {
     fun shape(progress: Float): Shape {
         val clamped = progress.coerceIn(0f, 1f)
         val radius = cornerRadius * (1f - clamped)
-        return if (expressive && clamped < EXPRESSIVE_SHAPE_MAX_PROGRESS) {
+        return if (continuousCorners) {
+            com.metrolist.shared.ui.apple.AppleContinuousCornerShape(radius)
+        } else if (expressive && clamped < EXPRESSIVE_SHAPE_MAX_PROGRESS) {
             val smoothing = EXPRESSIVE_SHAPE_SMOOTHNESS_PERCENT * (1f - clamped / EXPRESSIVE_SHAPE_MAX_PROGRESS)
             ExpressiveMiniPlayerShape(radius, smoothnessPercent = smoothing.toInt())
         } else {
@@ -72,12 +75,13 @@ fun PlayerSheetSurface(
     border: BorderStroke? = null,
     expressive: Boolean = false,
     onClick: (() -> Unit)? = null,
+    continuousCorners: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val container = LocalPlayerSheetContainer.current
     val style =
-        remember(color, cornerRadius, expressive, elevation, border) {
-            PlayerSheetContainerStyle(color, cornerRadius, expressive, elevation, border)
+        remember(color, cornerRadius, expressive, elevation, border, continuousCorners) {
+            PlayerSheetContainerStyle(color, cornerRadius, expressive, elevation, border, continuousCorners)
         }
     SideEffect { container?.style = style }
     val shape = remember(style) { style.shape(0f) }

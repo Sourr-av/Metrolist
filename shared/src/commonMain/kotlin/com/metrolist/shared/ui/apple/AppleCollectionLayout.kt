@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,7 +109,7 @@ internal fun AppleCollectionNavigation(
                             AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
                                 modifier = Modifier.navigationPopupSource())
                         } else {
-                            Row(Modifier.appleGlass(CircleShape, AppleStyleGlass.ArtworkFill)) {
+                            Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
                                 AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
                                 AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
                                     modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
@@ -140,7 +139,7 @@ internal fun AppleCollectionActions(
         if (showPlayback) {
             AppleRoundButton(AppleIcons.Shuffle, shuffleLabel, onShuffle)
             Row(
-                Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, CircleShape)
+                Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, AppleContinuousPillShape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                         role = Role.Button, onClick = onPlayAll),
                 horizontalArrangement = Arrangement.Center,
