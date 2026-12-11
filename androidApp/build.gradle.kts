@@ -325,7 +325,8 @@ android {
             matchingFallbacks += "release"
         }
         debug {
-            applicationIdSuffix = ".debug"
+            // Keep this UI test build separate from debug installs with newer databases.
+            applicationIdSuffix = ".debug.modern"
             manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
         }
     }
