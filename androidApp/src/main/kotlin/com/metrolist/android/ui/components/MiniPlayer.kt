@@ -644,7 +644,6 @@ internal fun MiniPlayerCard(
     val artworkUrl = currentSong.previewThumbnailUrl
     // Keep the gesture host and PlayerSheetSurface morph; replace only the card.
     if (useModernLayout && !useDesktopLayout && !isTv) {
-        val tint = rememberArtworkSeedColor(artworkUrl)
         AppleMiniPlayer(
             youtubeId = currentSong.id,
             title = currentSong.title,
@@ -653,7 +652,6 @@ internal fun MiniPlayerCard(
             artworkUrl = artworkUrl,
             nextArtworkUrl = nextArtworkUrl,
             artworkCrossfadeProgress = artworkCrossfadeProgress,
-            tint = tint ?: Color.Black,
             isLoading = isPlaybackLoading,
             active = active,
             playIcon = when {

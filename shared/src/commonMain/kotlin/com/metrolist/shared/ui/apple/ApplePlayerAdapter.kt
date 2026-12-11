@@ -68,11 +68,10 @@ internal fun ApplePlayerAdapter(
                 artists = song?.artists,
                 onNavigateToArtist = onNavigateToArtist,
                 style = AppleStyleTypography.subtitle,
-                color = Color.White.copy(alpha = 0.6f),
+                color = AppleStyleColors.Muted,
                 iterations = if (active) 1 else 0,
             )
         },
-        tint = if (song?.displayThumbnail != null) uiState.dominantColor else Color.Black,
         isPlaying = isPlaying,
         isLoading = isLoading,
         isLiked = song?.isLiked == true,

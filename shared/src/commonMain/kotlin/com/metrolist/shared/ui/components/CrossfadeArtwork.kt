@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,6 +33,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.compose.rememberConstraintsSizeResolver
 import coil3.decode.DataSource
 import coil3.request.ImageRequest
+import coil3.size.Precision
 import coil3.size.Scale
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.LocalPlayerTrackArtwork
@@ -47,12 +50,16 @@ fun CrossfadeArtwork(
     animate: Boolean = true,
     // Modern full-player opt-in; all legacy and mini requests remain constraint-sized.
     requestSizePx: Int? = null,
+    onArtworkLoaded: ((String?, Int, Int) -> Unit)? = null,
+    placeholderTint: Color? = null,
 ) {
     val crossfadeProgress = { if (nextUrl == null) 0f else progress().coerceIn(0f, 1f) }
     Box(modifier, contentAlignment = Alignment.Center) {
         LoadingArtwork(
             url = currentUrl,
             requestSizePx = requestSizePx,
+            onArtworkLoaded = onArtworkLoaded,
+            placeholderTint = placeholderTint,
             shareMiniPlayerArtwork = true,
             animate = animate,
             contentDescription = contentDescription,
@@ -63,6 +70,8 @@ fun CrossfadeArtwork(
             LoadingArtwork(
                 url = nextUrl,
                 requestSizePx = requestSizePx,
+                onArtworkLoaded = onArtworkLoaded,
+                placeholderTint = placeholderTint,
                 animate = animate,
                 contentDescription = null,
                 contentScale = contentScale,
@@ -81,6 +90,8 @@ private fun LoadingArtwork(
     animate: Boolean = true,
     shareMiniPlayerArtwork: Boolean = false,
     requestSizePx: Int? = null,
+    onArtworkLoaded: ((String?, Int, Int) -> Unit)? = null,
+    placeholderTint: Color? = null,
 ) {
     val prepared = LocalPlayerTrackArtwork.current?.takeIf { it.url == url && requestSizePx == null }
     if (prepared != null) {
@@ -97,7 +108,7 @@ private fun LoadingArtwork(
                 Icon(
                     imageVector = MetrolistIcons.Outlined.MusicNote,
                     contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = placeholderTint ?: if (requestSizePx != null) Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -113,7 +124,13 @@ private fun LoadingArtwork(
                 .Builder(context)
                 .data(url)
                 .apply {
-                    if (requestSizePx != null) size(requestSizePx, requestSizePx) else size(sizeResolver)
+                    if (requestSizePx != null) {
+                        size(requestSizePx, requestSizePx)
+                        precision(Precision.EXACT)
+                        memoryCacheKey("modern-full:$url:$requestSizePx")
+                    } else {
+                        size(sizeResolver)
+                    }
                 }
                 .scale(decodeScale)
                 .build()
@@ -133,6 +150,12 @@ private fun LoadingArtwork(
             },
         )
     val state by painter.state.collectAsState()
+    // Modern hero diagnostics; ordinary list/mini requests do not install a callback.
+    LaunchedEffect(state) {
+        (state as? AsyncImagePainter.State.Success)?.result?.let { result ->
+            onArtworkLoaded?.invoke(result.request.data as? String, result.image.width, result.image.height)
+        }
+    }
     if (shareMiniPlayerArtwork) ShareMiniPlayerArtwork(url, (state as? AsyncImagePainter.State.Success)?.result)
     val loading = state is AsyncImagePainter.State.Empty || state is AsyncImagePainter.State.Loading
     val previewPainter = preview.takeUnless { url.isNullOrBlank() }
@@ -160,7 +183,7 @@ private fun LoadingArtwork(
             Icon(
                 imageVector = MetrolistIcons.Outlined.MusicNote,
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = placeholderTint ?: if (requestSizePx != null) Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp),
             )
         }

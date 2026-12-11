@@ -1,5 +1,8 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,15 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +39,6 @@ fun AppleMiniPlayer(
     artworkUrl: String?,
     nextArtworkUrl: String?,
     artworkCrossfadeProgress: () -> Float,
-    tint: Color,
     isLoading: Boolean,
     active: Boolean,
     playIcon: ImageVector,
@@ -57,12 +56,13 @@ fun AppleMiniPlayer(
     )
     AppleStyleTheme {
         PlayerSheetSurface(
-            modifier = modifier,
-            color = lerp(Color(0xFF202024), tint, 0.2f).copy(alpha = 0.92f),
+            modifier = modifier.clickable(interactionSource = remember { MutableInteractionSource() },
+                indication = null, onClick = onExpand),
+            color = AppleStyleColors.MiniPlayer,
             cornerRadius = 32.dp,
             elevation = 8.dp,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-            onClick = onExpand,
+            onClick = null,
         ) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
@@ -81,6 +81,7 @@ fun AppleMiniPlayer(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                             animate = active,
+                            placeholderTint = AppleStyleColors.Muted,
                         )
                     }
                 }
@@ -103,21 +104,15 @@ fun AppleMiniPlayer(
                         modifier = marqueeModifier,
                     )
                 }
-                IconButton(onClick = onTogglePlay) {
-                    if (isLoading) {
-                        ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = Color.White)
-                    } else {
-                        Icon(playIcon, playLabel, tint = Color.White, modifier = Modifier.size(28.dp))
+                if (isLoading) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     }
+                } else {
+                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = 28.dp)
                 }
-                IconButton(onClick = onNext, enabled = canSkipNext) {
-                    Icon(
-                        AppleIcons.Next,
-                        stringResource(Res.string.next),
-                        tint = Color.White.copy(alpha = if (canSkipNext) 1f else 0.3f),
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
+                AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
+                    enabled = canSkipNext, glyphSize = 28.dp)
             }
         }
     }

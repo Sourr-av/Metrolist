@@ -5,6 +5,9 @@
 
 package com.metrolist.shared.ui.player
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -155,9 +158,12 @@ internal fun PlayerProgressSlider(
         }
 
     key(songId, isLive) {
+        // Modern presentation: the 48dp seek target overflows a compact visual frame.
+        Box(if (modernLayout) Modifier.fillMaxWidth().height(16.dp) else Modifier) {
         PlaybackProgressSlider(
             modifier =
                 Modifier
+                    .then(if (modernLayout) Modifier.requiredHeight(48.dp) else Modifier)
                     .onSizeChanged { trackWidthPx = it.width }
                     .semantics {
                         contentDescription = positionLabel
@@ -227,6 +233,7 @@ internal fun PlayerProgressSlider(
                     )
                 },
         )
+        } // Modern visual frame; seek state above remains shared.
     }
 
     if (showTimers) {

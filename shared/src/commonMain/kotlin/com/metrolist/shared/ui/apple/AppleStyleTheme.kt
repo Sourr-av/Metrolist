@@ -1,7 +1,5 @@
 package com.metrolist.shared.ui.apple
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -156,11 +154,27 @@ fun AppleStyleTheme(content: @Composable () -> Unit) {
     }
 }
 
-// Shared by the artwork and its fade. Set PausedArtworkScale to 1f to disable shrinking.
-internal object AppleStyleMotion {
-    const val PausedArtworkScale = 0.9f
-    val PausedArtworkCornerRadius = 28.dp
-    val ArtworkSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+/** Neutral, explicit paint values: no dynamic/Material palette enters the modern UI. */
+internal object AppleStyleColors {
+    val Text = Color.White
+    val Secondary = Color.White.copy(alpha = 0.85f)
+    val Muted = Color.White.copy(alpha = 0.6f)
+    val Glass = Color.White.copy(alpha = 0.20f)
+    val Divider = Color.White.copy(alpha = 0.12f)
+    val NeutralTint = Color(0xFF242424)
+    val MiniPlayer = Color(0xFF181818).copy(alpha = 0.85f)
+}
+
+internal object ApplePlayerMetrics {
+    val TitleHeight = 52.dp
+    val TitleToProgress = 32.dp
+    val ProgressToTransport = 24.dp
+    val TransportHeight = 80.dp
+    val TransportToVolume = 32.dp
+    val VolumeHeight = 24.dp
+    val VolumeToActions = 14.dp
+    val ActionsHeight = 48.dp
+    val BottomPadding = 16.dp
 }
 
 internal fun appleBackgroundColor(tint: Color): Color = lerp(tint.copy(alpha = 1f), Color.Black, 0.8f)

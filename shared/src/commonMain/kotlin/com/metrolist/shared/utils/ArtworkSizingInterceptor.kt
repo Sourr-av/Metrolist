@@ -45,7 +45,11 @@ class ArtworkSizingInterceptor(
         val resolvedSize = maxOf(width ?: 0, height ?: 0)
         val canonicalUrl = canonicalArtworkUrl(url)
         val sizedUrl =
-            if (resolvedSize == 0 || request.diskCacheKey == canonicalUrl) {
+            // Modern full-size heroes already share an explicit 1600px URL and decode key.
+            // Do not rebucket them to list sizes or probe smaller cached list/mini artwork.
+            if (request.memoryCacheKey?.startsWith("modern-full:") == true) {
+                url
+            } else if (resolvedSize == 0 || request.diskCacheKey == canonicalUrl) {
                 canonicalUrl
             } else {
                 bucketedArtworkUrl(url, resolvedSize)
