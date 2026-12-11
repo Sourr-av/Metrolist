@@ -11,8 +11,8 @@ import kotlin.test.assertIs
 
 class AppleLiquidGlassStyleTest {
     @Test
-    fun matchesUserDemoPreset() {
-        assertEquals(0.dp, AppleLiquidGlassStyle.Frost)
+    fun matchesUserDemoPresetWithLightReadabilityFrost() {
+        assertEquals(4.dp, AppleLiquidGlassStyle.Frost)
         assertEquals(30.dp, AppleLiquidGlassStyle.Corner)
         assertEquals(0.25f, AppleLiquidGlassStyle.Refraction)
         assertEquals(0.25f, AppleLiquidGlassStyle.Curve)

@@ -32,8 +32,8 @@ fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
 fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier = liquefiable(source.state)
 
 internal object AppleLiquidGlassStyle {
-    // User's Liquid demo preset (image-19): clear lens, not frosted glass.
-    val Frost = 0.dp
+    // User's Liquid demo preset with a light readability frost.
+    val Frost = 4.dp
     val Corner = 30.dp
     val Shape = RoundedCornerShape(Corner)
     const val Refraction = 0.25f

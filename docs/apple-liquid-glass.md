@@ -37,3 +37,7 @@ On the Nord 4: rebuild/install (Gradle will download Liquid), inspect scrolling 
 Following `image-19.png`, the shared material now uses **frost 0dp, refraction 0.25, curve 0.25, edge 0.10, saturation 1.00, corner 30dp and dispersion 0.00**. Default glass shapes use a 30dp rounded corner (automatically radius-clamped on short pills); explicitly circular controls and selected/filter capsule geometry remain intact. Contrast is neutral (1.0). On RenderEffect-capable devices the black tint drops from 40% to 12%, and decorative sheen/rim strength is reduced, so the clear refractive lens is not masked by the previous frosted/dark treatment. Older pre-31 devices retain their stronger readability fallback. API 31–32 still cannot render runtime refraction; tuning cannot overcome that platform limit.
 
 Added preset and shape-outline test fixtures; **not executed**. Syntax/static checks only, no build or device verification. Distortion needs textured/contrasting content underneath: a uniformly black region cannot show visible lens displacement even with these values. No underlying content/artwork is fabricated to make the lens appear active.
+
+## Light readability frost
+
+At the user's request, frost increases from 0dp to **4dp**. All other demo-preset parameters, tint, shapes and source/effect wiring remain unchanged. The preset fixture is updated; static checks only, no build, test execution or device rendering verification. Android 11 and earlier still cannot render frost.
