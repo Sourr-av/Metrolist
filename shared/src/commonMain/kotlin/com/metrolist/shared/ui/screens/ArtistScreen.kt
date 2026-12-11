@@ -3,7 +3,7 @@
 package com.metrolist.shared.ui.screens
 
 import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
-import com.metrolist.shared.api.artwork.ArtistArtworkResult
+import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.apple.AppleArtistPhoto
 import com.metrolist.shared.ui.apple.rememberAppleArtistPhoto
@@ -256,7 +256,7 @@ fun ArtistScreen(
     aboutImageUrl: String? = artist?.banner ?: artist?.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistPhotoLoader: suspend (String) -> ArtistArtworkResult? = { null },
+    modernArtistPhotoLoader: suspend (String) -> ModernArtistPhotoLookup = { ModernArtistPhotoLookup() },
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -446,7 +446,7 @@ private fun ArtistScreenContent(
     aboutImageUrl: String? = artist.banner ?: artist.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistPhotoLoader: suspend (String) -> ArtistArtworkResult? = { null },
+    modernArtistPhotoLoader: suspend (String) -> ModernArtistPhotoLookup = { ModernArtistPhotoLookup() },
     onAppBarVisibleChange: (Boolean) -> Unit = {},
 ) {
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }

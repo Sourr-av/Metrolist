@@ -360,23 +360,36 @@ class AnimatedArtworkService internal constructor(
     }
 
     /** Modern still-photo lookup only; never consumes legacy cache entries lacking Apple identity. */
-    suspend fun fetchModernArtistPhoto(artist: String): ArtistArtworkResult? {
-        if (!Settings.shared.enableAppleMusicArtistImages || artist.isBlank()) return null
-        val country = Settings.shared.lastResolvedContentCountry.lowercase().takeIf(String::isNotBlank) ?: return null
+    suspend fun fetchModernArtistPhoto(artist: String): ModernArtistPhotoLookup {
+        if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
+        if (artist.isBlank()) return ModernArtistPhotoLookup(stage = "input", reason = "empty_artist_name")
+        val country = Settings.shared.lastResolvedContentCountry.lowercase().takeIf(String::isNotBlank)
+            ?: return ModernArtistPhotoLookup(stage = "storefront", reason = "missing_storefront")
         val language = Settings.shared.lastResolvedContentLanguage.lowercase()
+        var stage = "artist_search"
+        var id: Long? = null
         return try {
-            val id = resolveArtistId(artist, preserveFullName = true, country = country,
-                propagateFailures = true, modernNameMatch = true) ?: return null
-            val token = getDevToken(country) ?: return null
-            fetchArtistAssets(id, token, country, language, includeImage = true, includeVideo = false,
+            val resolvedId = resolveArtistId(artist, preserveFullName = true, country = country,
+                propagateFailures = true, modernNameMatch = true)
+                ?: return ModernArtistPhotoLookup(stage = stage, reason = "no_unique_name_match", storefront = country)
+            id = resolvedId
+            stage = "web_token"
+            val token = getDevToken(country) ?: return ModernArtistPhotoLookup(
+                stage = stage, reason = "token_unavailable", appleArtistId = id, storefront = country)
+            stage = "artist_metadata"
+            val artwork = fetchArtistAssets(resolvedId, token, country, language, includeImage = true, includeVideo = false,
                 videoResolution = Settings.shared.appleMusicArtistVideoResolution, retainIdentity = true)
+            ModernArtistPhotoLookup(artwork, stage, if (artwork == null) "missing_artist_attributes" else "metadata_loaded",
+                appleArtistId = id, storefront = country)
         } catch (_: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            null
+            ModernArtistPhotoLookup(stage = stage, reason = "timeout", appleArtistId = id, storefront = country)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            null
+        } catch (error: Exception) {
+            val status = (error as? ArtistArtworkFetchException)?.httpStatus
+            ModernArtistPhotoLookup(stage = stage, reason = if (status != null && status !in 200..299)
+                "http_error" else "request_or_parse_error", httpStatus = status, appleArtistId = id, storefront = country)
         }
     }
 
@@ -885,7 +898,7 @@ class AnimatedArtworkService internal constructor(
             val body = response.body
             if (!response.status.isSuccess() || body.isNullOrBlank()) {
                 YtLogger.w(TAG, "Artist ID lookup skipped: status=${response.status}, emptyBody=${body.isNullOrBlank()}")
-                if (propagateFailures) throw ArtistArtworkFetchException("Artist ID lookup unavailable")
+                if (propagateFailures) throw ArtistArtworkFetchException("Artist ID lookup unavailable", response.status.value)
                 return null
             }
             val parsed = json.decodeFromString<AniTunesArtistSearchResponse>(body)
@@ -1124,7 +1137,7 @@ class AnimatedArtworkService internal constructor(
         if (response.status.value == 401) {
             tokenMutex.withLock { tokenCache = null }
         }
-        if (!response.status.isSuccess()) throw ArtistArtworkFetchException("Artist assets HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) throw ArtistArtworkFetchException("Artist assets HTTP ${response.status.value}", response.status.value)
 
         val body =
             response.body ?: throw ArtistArtworkFetchException("Artist assets body unavailable")
@@ -1505,6 +1518,7 @@ sealed interface ArtistArtworkFetchResult {
 
 private class ArtistArtworkFetchException(
     message: String,
+    val httpStatus: Int? = null,
 ) : Exception(message)
 
 @Serializable

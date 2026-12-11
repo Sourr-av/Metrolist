@@ -15,11 +15,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
-import com.metrolist.shared.api.artwork.ArtistArtworkResult
+import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernAppleArtistNamesMatch
 import com.metrolist.shared.ui.utils.toImageBitmap
 import com.metrolist.shared.utils.Logger
@@ -34,40 +35,74 @@ internal fun rememberAppleArtistPhoto(
     artistId: String,
     artistName: String,
     enabled: Boolean,
-    load: suspend (String) -> ArtistArtworkResult?,
+    load: suspend (String) -> ModernArtistPhotoLookup,
 ): ImageBitmap? {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
     val bitmap by produceState<ImageBitmap?>(null, context, artistId, artistName, enabled) {
         value = null
-        var apple: ArtistArtworkResult? = null
+        var lookup = ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         var nameMatch = false
+        var nameMatchChecked = false
+        var stage = "setting"
+        var reason = "override_disabled"
+        var imageError: String? = null
         var displayedUrl: String? = null
         var decoded: ImageBitmap? = null
         try {
             if (enabled) {
-                apple = withContext(Dispatchers.IO) { loader(artistName) }
-                val candidate = apple
+                stage = "lookup"
+                reason = "loader_error"
+                lookup = withContext(Dispatchers.IO) { loader(artistName) }
+                stage = lookup.stage
+                reason = lookup.reason
+                val candidate = lookup.artwork
+                nameMatchChecked = !candidate?.appleArtistName.isNullOrBlank()
                 nameMatch = modernAppleArtistNamesMatch(artistName, candidate?.appleArtistName)
                 val url = candidate?.imageUrl
                 val width = candidate?.imageWidth ?: 0
                 val height = candidate?.imageHeight ?: 0
+                if (candidate != null) {
+                    stage = "image_validation"
+                    reason = when {
+                        !nameMatchChecked -> "missing_apple_name"
+                        !nameMatch -> "name_mismatch"
+                        candidate.appleArtistId == null -> "missing_apple_id"
+                        url.isNullOrBlank() -> "missing_or_rejected_artwork_url"
+                        width <= 0 || height <= 0 -> "missing_artwork_dimensions"
+                        else -> "ready"
+                    }
+                }
                 if (nameMatch && candidate?.appleArtistId != null && !url.isNullOrBlank() && width > 0 && height > 0) {
+                    stage = "image_decode"
+                    reason = "image_request_failed"
                     decoded = withContext(Dispatchers.IO) {
                         // Resolver substitutes Apple's largest advertised width/height into its template.
                         val size = maxOf(width, height)
                         val request = ImageRequest.Builder(context).data(url).size(width, height)
                             .precision(Precision.EXACT).scale(Scale.FIT)
                             .memoryCacheKey("modern-artist-apple:$url:$size").build()
-                        (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
+                        when (val result = SingletonImageLoader.get(context).execute(request)) {
+                            is SuccessResult -> result.image.toImageBitmap()
+                            is ErrorResult -> {
+                                imageError = result.throwable::class.simpleName
+                                null
+                            }
+                        }
                     }
-                    if (decoded != null) displayedUrl = url
+                    if (decoded != null) {
+                        displayedUrl = url
+                        stage = "display"
+                        reason = "loaded"
+                    }
                 }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            // Failure is no hero, never a fallback photo. Do not log exception text/credentials.
+        } catch (error: Exception) {
+            // Only the exception type, never messages/headers/request objects that may carry credentials.
+            reason = "request_or_decode_exception"
+            imageError = error::class.simpleName
         }
         value = decoded
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
@@ -75,9 +110,11 @@ internal fun rememberAppleArtistPhoto(
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.
         val loggedUrl = displayedUrl?.substringBefore('?')?.substringBefore('#')
         Logger.d("ModernArtwork", "artistId=${quoted(artistId)} artistName=${quoted(artistName)} " +
-            "source=${if (decoded != null) "apple" else "none"} appleArtistId=${apple?.appleArtistId ?: "none"} " +
-            "appleArtistName=${quoted(apple?.appleArtistName)} nameMatch=$nameMatch " +
-            "displayedUrl=${quoted(loggedUrl)} decodedWxH=${decoded?.let { "${it.width}x${it.height}" } ?: "none"}")
+            "source=${if (decoded != null) "apple" else "none"} appleArtistId=${lookup.appleArtistId ?: "none"} " +
+            "appleArtistName=${quoted(lookup.artwork?.appleArtistName)} nameMatch=$nameMatch nameMatchChecked=$nameMatchChecked " +
+            "displayedUrl=${quoted(loggedUrl)} decodedWxH=${decoded?.let { "${it.width}x${it.height}" } ?: "none"} " +
+            "overrideEnabled=$enabled stage=$stage reason=$reason httpStatus=${lookup.httpStatus ?: "none"} " +
+            "storefront=${quoted(lookup.storefront)} imageError=${quoted(imageError)}")
     }
     return bitmap
 }
