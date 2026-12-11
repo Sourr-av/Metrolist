@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.apple.AppleArtistPage
 import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
@@ -270,6 +271,57 @@ fun ArtistScreen(
         }
     val state = listState ?: rememberLazyListState()
     Box(modifier.fillMaxSize()) {
+        // Modern artist page is isolated from the legacy layout/pull-to-refresh subtree.
+        if (modernCollectionLayoutEnabled()) {
+            com.metrolist.shared.ui.apple.AppleStyleTheme {
+            AppleArtistPage(
+                isLoading = isLoading,
+                errorMessage = errorMessage,
+                onRefresh = onRefresh,
+                artist = artist ?: initialArtist,
+                isPlaceholder = artist == null,
+                currentSongId = currentSongId,
+                isPlaying = isPlaying,
+                onItemsVisible = onItemsVisible,
+                sections = sections,
+                sectionBrowseIds = sectionBrowseIds,
+                loadableSections = loadableSections,
+                sectionContinuation = sectionContinuation,
+                onItemClick = onItemClick,
+                onVideoItemClick = onVideoItemClick,
+                onAlbumArtworkClick = onAlbumArtworkClick,
+                onItemLongClick = onItemLongClick,
+                songContainer = songContainer,
+                onSectionClick = onSectionClick,
+                onVideoSectionClick = onVideoSectionClick,
+                onPlayItem = onPlayItem,
+                isSongLiked = isSongLiked,
+                onLikeSong = onLikeSong,
+                onBackClick = onBackClick,
+                onMenuClick = onMenuClick,
+                onPlayAllClick = onPlayAllClick,
+                onShuffleClick = onShuffleClick,
+                onMixClick = onMixClick,
+                onRefreshClick = onRefreshClick,
+                listState = state,
+                contentPadding = contentPadding,
+                headerWindowInsets = headerWindowInsets,
+                isSubscribed = isSubscribed,
+                subscribeSuccessCount = subscribeSuccessCount,
+                showSubscribe = showSubscribe,
+                onSubscribeClick = onSubscribeClick,
+                onUnblockClick = onUnblockClick,
+                description = description,
+                aboutImageUrl = aboutImageUrl,
+                onAboutClick = onAboutClick,
+                headerVideoLayer = headerVideoLayer,
+                modernArtistPhotoLoader = modernArtistPhotoLoader,
+                modernArtistVideoAllowed = modernArtistVideoAllowed,
+                modernArtistVideoLayer = modernArtistVideoLayer,
+                onAppBarVisibleChange = onAppBarVisibleChange,
+            )
+            }
+        } else {
         ArtistScreenLayout(
             isLoading = isLoading,
             hasContent = artist != null,
@@ -320,6 +372,7 @@ fun ArtistScreen(
                 modernArtistVideoLayer = modernArtistVideoLayer,
                 onAppBarVisibleChange = onAppBarVisibleChange,
             )
+        }
         }
         overlay()
     }
@@ -797,7 +850,7 @@ private fun ArtistLoadingSections(
     }
 }
 
-private fun LazyListScope.renderArtistSections(
+internal fun LazyListScope.renderArtistSections(
     artistId: String,
     topTracksSection: String?,
     videoSections: Set<String>,

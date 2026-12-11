@@ -1,0 +1,143 @@
+package com.metrolist.shared.ui.apple
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
+import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
+import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.model.*
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.screens.renderArtistSections
+import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.utils.Logger
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun AppleArtistPage(
+    isLoading: Boolean,
+    errorMessage: String?,
+    onRefresh: () -> Unit,
+    currentSongId: String?,
+    isPlaying: Boolean,
+    onItemsVisible: ((List<YTItem>) -> Unit)?,
+    artist: ArtistItem,
+    isPlaceholder: Boolean,
+    sections: Map<String, List<YTItem>>,
+    sectionBrowseIds: Map<String, Pair<String?, String?>>,
+    loadableSections: Set<String>,
+    sectionContinuation: (@Composable (String) -> Unit)?,
+    onItemClick: (String, YTItem) -> Unit,
+    onVideoItemClick: (String, YTItem) -> Unit = onItemClick,
+    onAlbumArtworkClick: ((AlbumItem, String) -> Unit)? = null,
+    onItemLongClick: (YTItem) -> Unit,
+    songContainer: @Composable (SongItem, @Composable () -> Unit) -> Unit,
+    onSectionClick: ((String, String?, String) -> Unit)?,
+    onVideoSectionClick: ((String, String?, String) -> Unit)? = onSectionClick,
+    onPlayItem: ((YTItem) -> Unit)? = null,
+    isSongLiked: ((String) -> Boolean)? = null,
+    onLikeSong: ((SongItem) -> Unit)? = null,
+    onBackClick: (() -> Unit)?,
+    onMenuClick: (() -> Unit)?,
+    onPlayAllClick: () -> Unit,
+    onShuffleClick: () -> Unit,
+    onMixClick: () -> Unit,
+    onRefreshClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    headerWindowInsets: WindowInsets = WindowInsets.statusBars,
+    isSubscribed: Boolean = false,
+    subscribeSuccessCount: Int = 0,
+    showSubscribe: Boolean = false,
+    onSubscribeClick: () -> Unit = {},
+    onUnblockClick: () -> Unit = {},
+    description: String? = artist.description,
+    aboutImageUrl: String? = artist.banner ?: artist.thumbnail,
+    onAboutClick: (() -> Unit)? = null,
+    headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
+    modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
+    modernArtistVideoAllowed: Boolean = false,
+    modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
+    onAppBarVisibleChange: (Boolean) -> Unit = {},
+) {
+    val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
+    val references = remember(artist.id, sections) { modernArtistReferenceTitles(artist.id, sections) }
+    val media = if (!isPlaceholder) key(artist.id, artist.title, references, Settings.shared.enableAppleMusicArtistImages,
+        modernArtistVideoAllowed, Settings.shared.appleMusicArtistVideoResolution,
+        Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage) {
+        rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
+            references, modernArtistVideoAllowed, modernArtistPhotoLoader)
+    } else null
+    var videoFailed by remember(media?.videoUrl) { mutableStateOf(false) }
+    val videoUrl = media?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
+    val collapsed by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    LaunchedEffect(collapsed) { onAppBarVisibleChange(collapsed) }
+    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
+        val baseHeroHeight = maxWidth
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+            item(key = "modern_artist_hero") {
+                Box(Modifier.fillMaxWidth().height(baseHeroHeight).clipToBounds()) {
+                    if (media?.bitmap != null || videoUrl != null) {
+                        AppleArtistPhoto(media?.bitmap, Modifier.fillMaxSize(),
+                            videoLayer = if (videoUrl != null) { { videoModifier ->
+                                modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
+                                    videoFailed = true
+                                    Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=error fallback=photo_or_neutral")
+                                }, { ready -> if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame") })
+                            } } else null)
+                    } else {
+                        AppleArtistNoHeroHeader(artist.title, Modifier.fillMaxSize(), Modifier)
+                    }
+                    // SECTION 3: hero title.
+                }
+            }
+            if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
+                Column(Modifier.padding(20.dp)) {
+                    Text(if (isLoading) stringResource(Res.string.loading) else errorMessage.orEmpty(),
+                        color = Color.White, style = AppleStyleTypography.row)
+                    Text(stringResource(Res.string.refresh), color = Color.White, style = AppleStyleTypography.button,
+                        modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp))
+                }
+            }
+            // SECTION 4: artist actions.
+            // SECTION 5: top songs.
+            // SECTION 6: latest release.
+            // SECTION 7: albums and singles.
+            // SECTION 8: related artists.
+            // SECTION 9: about.
+            renderArtistSections(
+                artistId = artist.id, topTracksSection = page.topTracksSection, videoSections = page.videoSections,
+                librarySection = page.librarySection, currentSongId = currentSongId, isPlaying = isPlaying,
+                onItemsVisible = onItemsVisible, sections = sections, sectionBrowseIds = sectionBrowseIds,
+                loadableSections = loadableSections, sectionContinuation = sectionContinuation,
+                onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onAlbumArtworkClick = onAlbumArtworkClick,
+                onItemLongClick = onItemLongClick, songContainer = songContainer, onSectionClick = onSectionClick,
+                onVideoSectionClick = onVideoSectionClick, onPlayItem = onPlayItem, isSongLiked = isSongLiked,
+                onLikeSong = onLikeSong)
+        }
+        Row(Modifier.fillMaxWidth().background(if (collapsed) Color.Black else Color.Transparent)
+            .windowInsetsPadding(headerWindowInsets).padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (onBackClick != null) AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.back), onBackClick)
+            else Spacer(Modifier.size(40.dp))
+            Row(Modifier.appleGlass(CircleShape, AppleStyleGlass.ArtworkFill)) {
+                if (showSubscribe) AppleIconButton(if (isSubscribed) AppleIcons.StarFilled else AppleIcons.Star,
+                    stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe), onSubscribeClick,
+                    selected = isSubscribed, size = 44.dp)
+                if (onMenuClick != null) AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMenuClick,
+                    modifier = Modifier.navigationPopupSource(), size = 44.dp)
+            }
+        }
+    }
+}
