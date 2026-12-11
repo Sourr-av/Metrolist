@@ -48,6 +48,9 @@ internal fun AppleArtistPage(
     onSectionClick: ((String, String?, String) -> Unit)?,
     onVideoSectionClick: ((String, String?, String) -> Unit)? = onSectionClick,
     onPlayItem: ((YTItem) -> Unit)? = null,
+    onSaveArtistRelease: ((AlbumItem) -> Unit)? = null,
+    artistReleaseSaved: Boolean = false,
+    artistReleaseSaving: Boolean = false,
     isSongLiked: ((String) -> Boolean)? = null,
     onLikeSong: ((SongItem) -> Unit)? = null,
     onBackClick: (() -> Unit)?,
@@ -136,14 +139,21 @@ internal fun AppleArtistPage(
                     onItemsVisible, { onItemClick(topKey, it) }, onItemLongClick, songContainer, isSongLiked, onLikeSong)
                 if (topKey in loadableSections) sectionContinuation?.invoke(topKey)
             }
-            // SECTION 6: latest release.
+            val latest = sections["latest_release"].orEmpty().filterIsInstance<AlbumItem>().firstOrNull()
+            if (latest != null) item(key = "modern_artist_latest") {
+                val token = "artist:${artist.id}:latest:${latest.id}"
+                AppleArtistLatestRelease(latest, token, artistReleaseSaved, artistReleaseSaving,
+                    open = { onAlbumArtworkClick?.invoke(latest, token) ?: onItemClick("latest_release", latest) },
+                    menu = { onItemLongClick(latest) }, save = onSaveArtistRelease?.let { { it(latest) } },
+                    play = onPlayItem?.let { { it(latest) } })
+            }
             // SECTION 7: albums and singles.
             // SECTION 8: related artists.
             // SECTION 9: about.
             renderArtistSections(
                 artistId = artist.id, topTracksSection = page.topTracksSection, videoSections = page.videoSections,
                 librarySection = page.librarySection, currentSongId = currentSongId, isPlaying = isPlaying,
-                onItemsVisible = onItemsVisible, sections = sections.filterKeys { it != page.topTracksSection }, sectionBrowseIds = sectionBrowseIds,
+                onItemsVisible = onItemsVisible, sections = sections.filterKeys { it != page.topTracksSection && it != "latest_release" }, sectionBrowseIds = sectionBrowseIds,
                 loadableSections = loadableSections, sectionContinuation = sectionContinuation,
                 onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onAlbumArtworkClick = onAlbumArtworkClick,
                 onItemLongClick = onItemLongClick, songContainer = songContainer, onSectionClick = onSectionClick,

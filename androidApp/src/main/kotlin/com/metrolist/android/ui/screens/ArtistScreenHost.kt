@@ -52,6 +52,9 @@ import com.metrolist.shared.playback.fullArtistShelfQueue
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.state.AlbumLikeState
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CancellationException
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollectionPreviews
@@ -102,6 +105,11 @@ fun ArtistScreenHost(
     val info = uiState.artistInfo
     val sections = uiState.sections
     val sectionBrowseIds = uiState.sectionBrowseIds
+    val latestReleaseId = sections["latest_release"].orEmpty().filterIsInstance<AlbumItem>().firstOrNull()?.id
+    val latestSaved by remember(latestReleaseId, modernArtistHeader) {
+        if (modernArtistHeader && latestReleaseId != null) AlbumLikeState.albumLiked(latestReleaseId) else flowOf(false)
+    }.collectAsState(false)
+    var savingRelease by remember(artistId) { mutableStateOf(false) }
     var selectedMenuSong by remember { mutableStateOf<SongItem?>(null) }
     var selectedMenuAlbum by remember { mutableStateOf<AlbumItem?>(null) }
     var selectedMenuPlaylist by remember { mutableStateOf<PlaylistItem?>(null) }
@@ -198,6 +206,26 @@ fun ArtistScreenHost(
         modernArtistVideoAllowed = Settings.shared.enableAppleMusicArtistVideos && artworkAllowedOnNetwork,
         modernArtistVideoLayer = { url, modifier, onError, onReady ->
             AnimatedCoverVideo(url = url, modifier = modifier, onError = onError, onReadyChanged = onReady)
+        },
+        artistReleaseSaved = latestSaved,
+        artistReleaseSaving = savingRelease,
+        onSaveArtistRelease = { album ->
+            if (!savingRelease) {
+                savingRelease = true
+                scope.launch {
+                    try {
+                        val songs = GlobalYouTubeRepository.instance.getAlbumSongs(album.id).orEmpty()
+                        if (songs.isEmpty()) {
+                            savingRelease = false
+                            Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show()
+                        } else AlbumLikeState.toggleAlbumLike(album, songs) { result ->
+                            savingRelease = false
+                            result.onFailure { Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show() }
+                        }
+                    } catch (cancelled: CancellationException) { savingRelease = false; throw cancelled }
+                    catch (_: Exception) { savingRelease = false; Toast.makeText(context, subscriptionError, Toast.LENGTH_SHORT).show() }
+                }
+            }
         },
         currentSongId = currentSong?.id,
         isPlaying = isPlaying,
