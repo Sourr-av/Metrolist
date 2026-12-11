@@ -48,6 +48,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -127,6 +128,7 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
+import com.metrolist.shared.ui.apple.LocalModernLyrics
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.expressiveEntrance
 import com.metrolist.shared.ui.components.lyrics.words.FixedMotionDurationScale
@@ -264,12 +266,14 @@ fun LyricsView(
     isVisible: Boolean = true,
     isLiquidBackground: Boolean = Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
 ) {
-    val textColor = resolveLyricsTextColor(textColor)
+    // Scoped by the modern player; the legacy lyrics renderer keeps its settings.
+    val modernLayout = LocalModernLyrics.current
+    val textColor = if (modernLayout) Color.White else resolveLyricsTextColor(textColor)
     val translationShimmer = rememberTranslationShimmer(translationProgress.isTranslating && isVisible)
     val shimmerColor = MaterialTheme.colorScheme.primary
     val globalOffsetMs = Settings.shared.globalLyricsOffsetMs
     val effectiveOffsetMs = LyricsUtils.combinedLyricsOffsetMs(timingOffsetMs, globalOffsetMs)
-    val isPlusLighter = isLiquidBackground && Settings.shared.lyricsPlusLighter && textColor.luminance() > 0.5f
+    val isPlusLighter = !modernLayout && isLiquidBackground && Settings.shared.lyricsPlusLighter && textColor.luminance() > 0.5f
     val lyricsActiveByRealTiming = Settings.shared.lyricsActiveByRealTiming
     val selection = selectionState ?: remember(songId, lyrics) { LyricsSelectionState() }
     val selectedIndices = selection.selectedIndices
@@ -457,7 +461,7 @@ fun LyricsView(
         }
 
     val providerTextAlign =
-        when (Settings.shared.lyricsTextPosition.uppercase()) {
+        when (if (modernLayout) "LEFT" else Settings.shared.lyricsTextPosition.uppercase()) {
             "LEFT" -> TextAlign.Start
             "RIGHT" -> TextAlign.End
             else -> TextAlign.Center
@@ -1205,7 +1209,7 @@ fun LyricsView(
                                     bottomEndFraction = 1f,
                                     maxRadius = LYRICS_PROGRESSIVE_BLUR_MAX_DP.dp,
                                     enabled =
-                                        Settings.shared.lyricsProgressiveBlur &&
+                                        (modernLayout || Settings.shared.lyricsProgressiveBlur) &&
                                             isAutoScrollEnabled &&
                                             !isManualScrolling.value &&
                                             !isSelectionMode,
@@ -1236,6 +1240,16 @@ fun LyricsView(
                                         )
                                     Text(
                                         text = displayText,
+                                        style =
+                                            if (modernLayout) {
+                                                MaterialTheme.typography.bodyLarge.copy(
+                                                    fontSize = (Settings.shared.lyricsTextSize * textSizeMultiplier).sp,
+                                                    lineHeight = (Settings.shared.lyricsTextSize * textSizeMultiplier * Settings.shared.lyricsLineSpacing).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                            } else {
+                                                LocalTextStyle.current
+                                            },
                                         color = textColor,
                                         modifier =
                                             Modifier
@@ -1561,7 +1575,7 @@ fun LyricsView(
                                                             isInteractive = isInteractive,
                                                             isSelected = selectedIndices.contains(idx),
                                                             isSelectionMode = isSelectionMode,
-                                                            alignment = lineAlignments[idx] ?: TextAlign.Start,
+                                                            alignment = if (modernLayout && !hasMultipleSingers) TextAlign.Start else lineAlignments[idx] ?: TextAlign.Start,
                                                             hasMultipleSingers = hasMultipleSingers,
                                                             textSizeMultiplier = textSizeMultiplier,
                                                             textColor = textColor,

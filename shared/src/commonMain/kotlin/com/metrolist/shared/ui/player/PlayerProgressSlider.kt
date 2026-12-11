@@ -35,9 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cd_playback_position
 import com.metrolist.shared.generated.resources.live
+import com.metrolist.shared.generated.resources.modern_remaining_time
 import com.metrolist.shared.generated.resources.playback_position_time
 import com.metrolist.shared.playback.PendingSeekPosition
 import com.metrolist.shared.playback.interpolatePlaybackPosition
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.LiveBadge
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
 import com.metrolist.shared.ui.components.sliders.collectPlaybackDisplayState
@@ -63,6 +66,7 @@ internal fun PlayerProgressSlider(
     progressColor: Color? = null,
     timerTextStyle: TextStyle = MaterialTheme.typography.labelMedium,
     isLive: Boolean = false,
+    modernLayout: Boolean = false,
 ) {
     val active = LocalPlayerContentActive.current
     val positionActive = LocalPlayerPositionActive.current
@@ -191,7 +195,10 @@ internal fun PlayerProgressSlider(
                 isDraggingSlider = false
             },
             enabled = canSeek && !isLive && duration > 0L,
-            showThumb = true,
+            // Modern layout changes presentation only; pending seeks and clocks stay shared.
+            showThumb = !modernLayout,
+            style = if (modernLayout) SliderStyle.LINEAR else Settings.shared.sliderStyle,
+            trackThicknessDp = if (modernLayout) 4f else Settings.shared.sliderTrackThicknessDp,
             isPlaying = isPlaying && !isPlaybackLoading,
             bufferedFraction = if (isLive) 1f else bufferedProgress,
             animate = active,
@@ -242,7 +249,12 @@ internal fun PlayerProgressSlider(
                     color = textBackgroundColor.copy(alpha = 0.75f),
                 )
                 Text(
-                    text = durationText,
+                    text =
+                        if (modernLayout) {
+                            stringResource(Res.string.modern_remaining_time, formatDuration((duration - displayedSecond * 1_000L).coerceAtLeast(0L)))
+                        } else {
+                            durationText
+                        },
                     style = timerTextStyle,
                     color = textBackgroundColor.copy(alpha = 0.75f),
                 )

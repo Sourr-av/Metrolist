@@ -17,6 +17,8 @@ val DiscordAlbumTemplateKey = "discordAlbumTemplate"
 val DesktopWindowPositionKey = "desktopWindowPosition"
 val DesktopWindowPlacementKey = "desktopWindowPlacement"
 
+val ModernLayoutKey = "modernLayout"
+
 val SponsorBlockEnabledKey = "sponsorBlockEnabled"
 
 val SleepTimerDefaultMinutesKey = "sleepTimerDefaultMinutes"

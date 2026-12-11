@@ -143,6 +143,7 @@ import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.rememberArtistSubscription
 import com.metrolist.shared.state.toggleArtistSubscription
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.AppleMiniPlayer
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -162,6 +163,7 @@ import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
+import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
@@ -188,6 +190,7 @@ fun MiniPlayer(
     onDpadExpand: () -> Unit = onExpand,
     bottomSheetState: BottomSheetState? = null,
     cardFocusRequester: FocusRequester? = null,
+    useModernLayout: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
 
@@ -206,8 +209,8 @@ fun MiniPlayer(
     val isLive = currentSong?.isLive == true || playbackResource?.isLive == true
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val miniPlayerActive = bottomSheetState?.isCollapsed != false && lifecycleState == Lifecycle.State.RESUMED
-    val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isExpressiveMiniPlayer = !useModernLayout && Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
+    val isModern = (useModernLayout || Settings.shared.miniPlayerType == MiniPlayerType.MODERN) && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
     var progressWidthPx by remember { mutableIntStateOf(0) }
@@ -466,6 +469,7 @@ fun MiniPlayer(
         }
         MiniPlayerCard(
             useDesktopLayout = useDesktopLayout,
+            useModernLayout = useModernLayout,
             currentSong = song,
             isLive = isLive,
             modifier = Modifier.onSizeChanged { progressWidthPx = it.width },
@@ -630,12 +634,65 @@ internal fun MiniPlayerCard(
     videoPlayer: androidx.media3.common.Player?,
     showVideo: Boolean,
     focusRequester: FocusRequester?,
+    useModernLayout: Boolean = false,
 ) {
     val miniPlayerBlurRadiusPx = with(LocalDensity.current) { 60.dp.toPx() }
     val previousLabel = stringResource(Res.string.previous)
     val nextLabel = stringResource(Res.string.next)
     val isTv = LocalIsTv.current
     val artworkUrl = currentSong.previewThumbnailUrl
+    // Keep the gesture host and PlayerSheetSurface morph; replace only the card.
+    if (useModernLayout && !useDesktopLayout && !isTv) {
+        val tint = rememberArtworkSeedColor(artworkUrl)
+        AppleMiniPlayer(
+            youtubeId = currentSong.id,
+            title = currentSong.title,
+            artist = currentSong.artists.joinToString { it.displayName },
+            albumTitle = currentSong.album?.name,
+            artworkUrl = artworkUrl,
+            nextArtworkUrl = nextArtworkUrl,
+            artworkCrossfadeProgress = artworkCrossfadeProgress,
+            tint = tint ?: Color.Black,
+            isLoading = isPlaybackLoading,
+            active = active,
+            playIcon = when {
+                isListenTogetherGuest && isMuted -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
+                isListenTogetherGuest -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
+                isPlaying -> MetrolistIcons.Rounded.Pause
+                else -> MetrolistIcons.Rounded.PlayArrow
+            },
+            playLabel = stringResource(
+                when {
+                    isListenTogetherGuest && isMuted -> Res.string.unmute
+                    isListenTogetherGuest -> Res.string.mute
+                    isPlaying -> Res.string.pause
+                    else -> Res.string.play
+                },
+            ),
+            canSkipNext = canSkipNext,
+            onExpand = onExpand,
+            onTogglePlay = onTogglePlayPause,
+            onNext = onSkipNext,
+            modifier = modifier.fillMaxWidth().height(modernMiniPlayerHeight(LocalDensity.current))
+                .graphicsLayer { translationX = dragOffset.value.x }
+                .testTag("mini_player_card"),
+            marqueeModifier = marqueeModifier,
+            artwork = if (showVideo) {
+                {
+                    MusicVideoSurface(
+                        player = videoPlayer,
+                        artworkUrl = artworkUrl,
+                        modifier = Modifier.fillMaxSize(),
+                        cornerRadius = 8.dp,
+                        fillContainer = true,
+                    )
+                }
+            } else {
+                null
+            },
+        )
+        return
+    }
     val useBlurMiniPlayer =
         Settings.shared.miniPlayerBackgroundStyle == "BLURRED_ARTWORK" && artworkUrl != null
     val useGradientMiniPlayer =

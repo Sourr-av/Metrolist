@@ -192,6 +192,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
+import com.metrolist.shared.ui.apple.ApplePlayerAdapter
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.BottomSheetState
@@ -470,6 +471,7 @@ fun PlayerScreen(
     onPlayPauseFocusRequested: () -> Unit = {},
     onLyricsVisibleChange: (Boolean) -> Unit = {},
     isScreenVisible: Boolean = true,
+    useModernLayout: Boolean = false,
 ) {
     val isPlayerContentVisible by remember(bottomSheetState) {
         derivedStateOf { bottomSheetState.value > bottomSheetState.collapsedBound && !bottomSheetState.isCollapsed }
@@ -743,6 +745,9 @@ fun PlayerScreen(
         shouldPresentMusicVideo && !uiState.isLyricsVisible &&
             currentSong?.id == uiState.currentSong?.id
 
+    // Modern audio presentation uses the same host state, sheets and platform actions.
+    val useModernPlayer = useModernLayout && !isTv && !isFullscreen && !isVideoModeActive
+
     val isCanvasBackdropVisible =
         usesCanvasThumbnail &&
             !bottomSheetState.isCollapsed &&
@@ -751,7 +756,7 @@ fun PlayerScreen(
     val textBackgroundColor by animateColorAsState(
         targetValue =
             if (
-                isCanvasBackdropVisible ||
+                useModernPlayer || isCanvasBackdropVisible ||
                 (
                     usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible &&
                         !(
@@ -899,7 +904,7 @@ fun PlayerScreen(
                     if (displayCutoutTopPadding > 0.dp) displayCutoutTopPadding + 4.dp else 0.dp,
                     if (isImmersive) 16.dp else 0.dp,
                 )
-            val queuePeekHeight = if (useLandscapeLayout) 0.dp else QueuePeekHeight + 16.dp + navigationBarBottomPadding
+            val queuePeekHeight = if (useLandscapeLayout || useModernPlayer) 0.dp else QueuePeekHeight + 16.dp + navigationBarBottomPadding
             val queueSheetState =
                 rememberBottomSheetState(
                     dismissedBound = 0.dp,
@@ -953,7 +958,7 @@ fun PlayerScreen(
             val landscapeQueueVisible = useLandscapeLayout && !queueSheetState.isCollapsed
             // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
             val landscapeMenuActions =
-                if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
+                if ((useLandscapeLayout || useModernPlayer) && !isTv && !landscapeQueueVisible) {
                     buildList {
                         if (showVideoButton) {
                             add(
@@ -1007,7 +1012,7 @@ fun PlayerScreen(
             val crossfadeNextArtworkUrl = artworkCrossfade.nextArtworkUrl
             val artworkCrossfadeProgress = artworkCrossfade.progressProvider
 
-            val canvasVisible = artworkAllowedOnNetwork && contentActive && !showVideoSurface && !uiState.isLyricsVisible
+            val canvasVisible = artworkAllowedOnNetwork && contentActive && !showVideoSurface && !uiState.isLyricsVisible && !useModernPlayer
             DisposableEffect(viewModel, canvasVisible) {
                 viewModel.setCanvasVisible(canvasVisible)
                 onDispose { viewModel.setCanvasVisible(false) }
@@ -1077,7 +1082,7 @@ fun PlayerScreen(
                                 .background(backgroundColor),
                     )
 
-                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
+                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen && !useModernPlayer) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
                             if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
@@ -1256,7 +1261,59 @@ fun PlayerScreen(
                                 },
                     ) {
                         val sharedTransitionScope = this
-                        if (isFullscreen) {
+                        // Presentation-only hook: legacy and video layouts remain below.
+                        if (useModernPlayer) {
+                            ApplePlayerAdapter(
+                                viewModel = viewModel,
+                                song = currentSong,
+                                uiState = uiState,
+                                duration = duration,
+                                isPlaying = isPlaying,
+                                isLoading = isPlaybackLoading && contentActive,
+                                canControlPlayback = !isListenTogetherGuest,
+                                displaysPlayingSong = displaysPlayingSong,
+                                volume = volume,
+                                isCasting = castState.isConnected,
+                                isBuffering = castState.isBuffering,
+                                active = contentActive,
+                                nextArtworkUrl = crossfadeNextArtworkUrl,
+                                artworkCrossfadeProgress = artworkCrossfadeProgress,
+                                artworkModifier = Modifier.artworkSwipe(
+                                    enabled = artworkSwipeEnabled,
+                                    sensitivity = Settings.shared.swipeSensitivity,
+                                    onPrevious = viewModel::previous,
+                                    onNext = viewModel::next,
+                                ).artworkSeekGestures(
+                                    seekEnabled = !isListenTogetherGuest,
+                                    stepMs = artworkSeekStepMs,
+                                    onTap = null,
+                                    tapLabel = null,
+                                    progressive = Settings.shared.seekExtraSeconds,
+                                    onSeek = onArtworkSeek,
+                                ),
+                                playPauseModifier = Modifier.focusRequester(playPauseFocusRequester),
+                                showLyricsOffsetEditor = showLyricsOffsetEditor,
+                                onDoneLyricsOffset = { showLyricsOffsetEditor = false },
+                                onNavigateToAlbum = onNavigateToAlbum,
+                                onNavigateToArtist = onNavigateToArtist,
+                                onClose = onClose,
+                                onMore = { showPlayerMenu = true },
+                                onLike = toggleDisplayedLike,
+                                onLyricsMenu = { showLyricsMenu = true },
+                                onOutput = openCastDialog,
+                                onQueue = ::openQueueSheet,
+                                onVolumeChange = { playerConnection?.setVolume(it) },
+                                onTogglePlay = {
+                                    if (isListenTogetherGuest) {
+                                        playerConnection?.setVolume(if (volume > 0.01f) 0f else 1f)
+                                    } else {
+                                        viewModel.togglePlayPause()
+                                    }
+                                },
+                                feedback = { SeekFeedbackOverlay(seekFeedback, seekFeedbackVisible) },
+                                modifier = Modifier.nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection),
+                            )
+                        } else if (isFullscreen) {
                             FullscreenPlayerContent(
                                 canControlPlayback = !isListenTogetherGuest,
                                 backHandlerEnabled = isPlayerBackHandlerEnabled,
@@ -2344,7 +2401,9 @@ fun PlayerScreen(
                                     }
                                 },
                                 collapsedContent = {
-                                    if (playerType == PlayerType.CLASSIC) {
+                                    if (useModernPlayer) {
+                                        // The modern player owns its three-icon bottom row.
+                                    } else if (playerType == PlayerType.CLASSIC) {
                                         VintageClassicBottomBar(
                                             queueText = stringResource(Res.string.queue),
                                             sleepTimerText = stringResource(Res.string.sleep_timer),

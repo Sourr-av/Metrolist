@@ -125,6 +125,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 checked = settings.materialYouEnabled,
                 enabled = !matugenActive,
             ) { settings.materialYouEnabled = it }
+            if (host.platform == SettingsPlatform.ANDROID) {
+                switch(
+                    id = "modernLayout",
+                    title = stringResource(Res.string.modern_layout),
+                    description = stringResource(Res.string.modern_layout_description),
+                    checked = settings.modernLayout,
+                ) { settings.modernLayout = it }
+            }
             switch(
                 id = "uiEnhancements",
                 title = stringResource(Res.string.ui_enhancements),
