@@ -5629,4 +5629,5 @@
     <string name="output_device">Output device</string>
     <string name="modern_collection_summary">%1$s, %2$s</string>
     <string name="modern_explicit_badge">E</string>
+    <string name="modern_artist_top_songs">Top Songs</string>
 </resources>

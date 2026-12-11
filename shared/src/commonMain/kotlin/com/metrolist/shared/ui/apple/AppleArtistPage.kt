@@ -126,7 +126,16 @@ internal fun AppleArtistPage(
                 AppleArtistActions(isSubscribed, showSubscribe, artist.isBlocked, onPlayAllClick, onShuffleClick,
                     onSubscribeClick, onMixClick, onUnblockClick, onRefreshClick ?: onRefresh)
             }
-            // SECTION 5: top songs.
+            val topKey = page.topTracksSection
+            if (topKey != null) item(key = "modern_artist_top_songs") {
+                val target = sectionBrowseIds[topKey]
+                val topSongsLabel = stringResource(Res.string.modern_artist_top_songs)
+                val browse: (() -> Unit)? = if (target?.first != null && onSectionClick != null)
+                    { { onSectionClick(requireNotNull(target.first), target.second, topSongsLabel) } } else null
+                AppleArtistSongs(sections[topKey].orEmpty().filterIsInstance<SongItem>(), browse, currentSongId, isPlaying,
+                    onItemsVisible, { onItemClick(topKey, it) }, onItemLongClick, songContainer, isSongLiked, onLikeSong)
+                if (topKey in loadableSections) sectionContinuation?.invoke(topKey)
+            }
             // SECTION 6: latest release.
             // SECTION 7: albums and singles.
             // SECTION 8: related artists.
@@ -134,7 +143,7 @@ internal fun AppleArtistPage(
             renderArtistSections(
                 artistId = artist.id, topTracksSection = page.topTracksSection, videoSections = page.videoSections,
                 librarySection = page.librarySection, currentSongId = currentSongId, isPlaying = isPlaying,
-                onItemsVisible = onItemsVisible, sections = sections, sectionBrowseIds = sectionBrowseIds,
+                onItemsVisible = onItemsVisible, sections = sections.filterKeys { it != page.topTracksSection }, sectionBrowseIds = sectionBrowseIds,
                 loadableSections = loadableSections, sectionContinuation = sectionContinuation,
                 onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onAlbumArtworkClick = onAlbumArtworkClick,
                 onItemLongClick = onItemLongClick, songContainer = songContainer, onSectionClick = onSectionClick,

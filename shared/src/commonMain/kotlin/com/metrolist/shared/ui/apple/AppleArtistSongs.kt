@@ -1,0 +1,88 @@
+package com.metrolist.shared.ui.apple
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.model.YTItem
+import com.metrolist.shared.ui.components.currentSongSemantics
+import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.navigation.navigationPopupSource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun AppleArtistSectionTitle(title: String, browse: (() -> Unit)? = null) {
+    Text(title + if (browse != null) " ›" else "", style = AppleStyleTypography.title, color = Color.White,
+        modifier = Modifier.fillMaxWidth().then(if (browse != null) Modifier.clickable(onClick = browse) else Modifier)
+            .padding(horizontal = 20.dp, vertical = 16.dp))
+}
+
+@Composable
+internal fun AppleArtistSongs(
+    songs: List<SongItem>, browse: (() -> Unit)?, currentSongId: String?, playing: Boolean,
+    visible: ((List<YTItem>) -> Unit)?, click: (SongItem) -> Unit, menu: (SongItem) -> Unit,
+    container: @Composable (SongItem, @Composable () -> Unit) -> Unit,
+    liked: ((String) -> Boolean)?, like: ((SongItem) -> Unit)?,
+) {
+    // Two horizontally paged columns; the browse route exposes the complete shelf when available.
+    val shown = if (browse != null) songs.take(8) else songs
+    LaunchedEffect(shown) { visible?.invoke(shown) }
+    Column {
+        AppleArtistSectionTitle(stringResource(Res.string.modern_artist_top_songs), browse)
+        BoxWithConstraints {
+            val columnWidth = (maxWidth - 40.dp) * 0.90f
+            val rows = ((shown.size + 1) / 2).coerceAtLeast(1)
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                itemsIndexed(shown.chunked(rows)) { _, column ->
+                    Column(Modifier.width(columnWidth)) {
+                        column.forEach { song -> key(song.id) {
+                            container(song) {
+                                AppleArtistSong(song, currentSongId == song.id, playing, { click(song) }, { menu(song) },
+                                    liked?.invoke(song.id) == true, like?.let { { it(song) } })
+                            }
+                        } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, click: () -> Unit, menu: () -> Unit,
+    liked: Boolean, like: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().currentSongSemantics(current, current && playing)
+        .combinedClickable(onClick = click, onLongClick = menu).padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AsyncImage(song.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(5.dp)))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(song.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (song.isExplicit) Text(stringResource(Res.string.modern_explicit_badge), color = AppleStyleColors.Muted,
+                    style = AppleStyleTypography.caption)
+            }
+            val subtitle = song.album?.name ?: song.artists.joinToString(", ") { it.name }
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
+        }
+        if (like != null) AppleIconButton(if (liked) AppleIcons.StarFilled else AppleIcons.Star,
+            stringResource(Res.string.action_like), like, selected = liked, size = 32.dp, glyphSize = 16.dp)
+        AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), menu,
+            modifier = Modifier.navigationPopupSource(), size = 36.dp, glyphSize = 20.dp)
+    }
+}
