@@ -21,15 +21,20 @@ internal fun AppleArtistActions(
     unblock: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AppleIconButton(AppleIcons.Play, stringResource(Res.string.play), play,
-                modifier = Modifier.background(Color.White, CircleShape), size = 56.dp, tint = Color.Black)
-            AppleIconButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle,
-                modifier = Modifier.appleGlass(CircleShape), size = 56.dp)
-            Spacer(Modifier.weight(1f))
-            if (showSubscribe) Text(stringResource(if (subscribed) Res.string.subscribed else Res.string.subscribe),
-                style = AppleStyleTypography.button, color = Color.White,
-                modifier = Modifier.appleGlass(CircleShape).clickable(onClick = subscribe).padding(horizontal = 18.dp, vertical = 14.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                AppleIconButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle,
+                    modifier = Modifier.appleGlass(CircleShape), size = 56.dp)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                AppleIconButton(AppleIcons.Play, stringResource(Res.string.play), play,
+                    modifier = Modifier.background(Color.White, CircleShape), size = 56.dp, tint = Color.Black)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (showSubscribe) AppleIconButton(if (subscribed) AppleIcons.StarFilled else AppleIcons.Star,
+                    stringResource(if (subscribed) Res.string.subscribed else Res.string.subscribe), subscribe,
+                    modifier = Modifier.appleGlass(CircleShape), selected = subscribed, size = 56.dp)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             if (blocked) Text(stringResource(Res.string.unblock), style = AppleStyleTypography.caption, color = Color.White,

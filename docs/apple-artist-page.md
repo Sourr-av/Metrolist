@@ -2,14 +2,14 @@
 
 Branch: `arena/53e64247-metrolist`. Starting point: `8bcf7c5`.
 
-This is an Android/mobile, non-TV modern-toggle implementation using the supplied visual references for layout and hierarchy, not a pixel-perfect claim. The existing desktop/TV gate is unchanged. No sandbox Gradle build, install, phone render, Kotlin test execution, GPU benchmark or spring-duration measurement was performed.
+This is an Android/mobile, non-TV modern-toggle implementation using the supplied visual references for layout and hierarchy, not a pixel-perfect claim. The existing desktop/TV gate is unchanged. Later refinements arrange equal-width Shuffle / Play / Subscribe-star slots (Play remains exactly centered) and replace the plain header name with an optional real Apple artist wordmark. No sandbox Gradle build, install, phone render, Kotlin test execution, GPU benchmark or spring-duration measurement was performed.
 
 ## Ordered section checkpoints
 
 1. `ecf1066` — full-bleed square hero slot, existing matched Apple media, neutral fallback and glass back/star/more navigation. Concert badge omitted: there is no concert feed in the current artist model.
 2. `35a9ff3` — custom top-only pull stretch. Raw unconsumed downward motion maps 1:1 into extra height, capped at 40%; scale is 1.0–1.10. One return spring drives height and scale. Damping 0.65, stiffness 700, approximately 300ms visual target (not measured). The final integration adds arithmetic helpers/tests. No fixed Nord 4 geometry.
 3. `db7db8a` — white SF Display large-title token over a black lower hero gradient, including no-photo fallback. Subsequent refinement overlays the real monthly-listener count in the existing gap beneath the title without changing the title or hero geometry. Recognized counts display in millions; unfamiliar localized units retain their source text rather than guessing a magnitude.
-4. `04297d7` — circular neutral Play/Shuffle, Subscribe pill, and retained Mix/Refresh/Unblock routes. Neutral controls intentionally replace Apple's red. Subsequent refinement removes Mix/Refresh from modern actions, retaining their old row height to avoid shifting other sections; an error/loading retry remains available.
+4. `04297d7` — circular neutral Play/Shuffle and subscription control, and retained Mix/Refresh/Unblock routes. Neutral controls intentionally replace Apple's red. Subsequent refinement removes Mix/Refresh from modern actions, retaining their old row height to avoid shifting other sections; an error/loading retry remains available.
 5. `31a2f98` — Top Songs: horizontally paged two-column preview, 52dp covers, real explicit flags, current-song semantics, like/more/long-press and existing swipe container. Up to eight preview tracks when a full browse route exists; otherwise all supplied tracks remain accessible across two columns. Queue callbacks retain the original server section key and complete host queue. The final integration adds unavailable-item dimming and explicit-badge accessibility.
 6. `10eb0be` — Latest Release card, full-size artwork, real year only, plus/check library toggle through existing AlbumLikeState and real loaded album songs, play/menu and album artwork navigation. No new database schema or reset. Save is a user-triggered operation; no phone data has been changed by the agent.
 7. `ea4e15c` — album/single shelves, response-provided headings, same AppleFullArtwork 1600 request/key, album artwork transition sources and pagination.
@@ -24,6 +24,7 @@ Under `shared/src/commonMain/kotlin/com/metrolist/shared/`:
 - `ui/apple/AppleArtistPage.kt`: modern page assembly/order, media loading and video callbacks, lazy scrolling, top glass navigation and supplied shelf/browse/continuation wiring.
 - `ui/apple/AppleArtistHeroStretch.kt`: named motion constants, top-only nested scrolling and one spring; no normal-scroll consumption when not stretched.
 - `ui/apple/AppleArtistActions.kt`: neutral actions and existing callback wiring; Mix/Refresh removed without collapsing the row space.
+- `ui/apple/AppleArtistName.kt`: independently load/decode the verified artist header logo, preserve PNG alpha/colour, fit without cropping, and retain the accessible text name on absence/error.
 - `ui/apple/AppleArtistAudience.kt`: conservative monthly-listener count formatting in millions; no subscriber/listener substitution.
 - `ui/apple/AppleArtistSongs.kt`: two-column song presentation and row callbacks/status/explicit semantics.
 - `ui/apple/AppleArtistLatestRelease.kt`: latest release card, existing real year and library/play/menu buttons.
@@ -35,10 +36,16 @@ Under `shared/src/commonMain/kotlin/com/metrolist/shared/`:
 
 Other files:
 
-- Android `ui/screens/ArtistScreenHost.kt`: observe latest saved state only in modern mode; plus/check delegates to existing AlbumLikeState after loading actual album songs, with error and in-flight handling. Existing playback/download/menu wiring is unchanged.
+- `api/artwork/ModernArtistLogo.kt`: bounded Apple artist-page HTML lookup and strict artist-header/ID/storefront parser; HTTPS Apple image PNGs only; runtime-only 15-minute/100-entry cache. No new artist search or popularity fallback.
+- `api/artwork/AnimatedArtworkService.kt`: small separate optional-logo loader hook and cache clearing; existing media resolver/disambiguation logic untouched.
+- `viewmodels/ArtistViewModel.kt`: expose the optional logo lookup to the modern Android host.
+- `ui/apple/AppleArtistPhoto.kt`: pass the already name/ID-verified Apple identity/storefront to the name overlay. Hero image/video selection, native sizing and cache-key construction unchanged.
+
+- Android `ui/screens/ArtistScreenHost.kt`: observe latest saved state only in modern mode; plus/check delegates to existing AlbumLikeState after loading actual album songs, with error and in-flight handling. Existing playback/download/menu wiring is unchanged. Also injects the optional name-logo loader.
 - `shared/src/commonMain/composeResources/values/strings.xml`: new “Top Songs” and monthly-listener resources. Existing labels reused elsewhere; no translation catalogs edited.
 - `shared/src/commonTest/kotlin/com/metrolist/shared/ui/apple/AppleArtistHeroStretchTest.kt`: cap, 1:1 pull and zoom-bound regression cases; added, not executed.
 - `shared/src/commonTest/kotlin/com/metrolist/shared/ui/apple/AppleArtistAudienceTest.kt`: whole/compact count, missing/unknown input and small-count cases; added, not executed.
+- `shared/src/commonTest/kotlin/com/metrolist/shared/api/artwork/ModernArtistLogoTest.kt`: synthetic artist-header fixtures for matching identity, missing assets/schema and rejected URLs; added, not executed.
 - This report.
 
 ## Data and limitations
@@ -47,7 +54,7 @@ Other files:
 - AlbumItem has a year, not a full release date. The card shows only a supplied year. Existing repository latest-release selection is year-based/server-order for ties, not a verified day-level latest release.
 - Related sections depend on the actual server response/offline availability. No empty or synthetic related shelf.
 - Bio is the supplied YouTube description/host Last.fm fallback. Audience fields are nullable; each is omitted independently when absent. No invented genres, dates or listeners.
-- Metadata/Apple image/video pipeline and its cache are unchanged. No bundled media. Cold-start network delay can remain.
+- Existing Apple image/video matching, selection, requests and cache are unchanged. Logo retrieval is separate and optional. No bundled media. Cold-start network delay can remain.
 - Only album cards use the explicit 1600 request. Song and related-avatar images use the existing thumbnail component.
 - Typography uses AppleStyleTypography exclusively; token definitions and font binaries are untouched. Display/Text threshold, tracking, real font weights and no-faux-bold policy stay centralized in AppleStyleTheme.
 - Existing source-dependent artist links remain available through the existing item/artist menus, related cards and About route. Artist header star and Subscribe intentionally share the existing subscription callback.
@@ -55,7 +62,7 @@ Other files:
 
 ## Static validation
 
-Kotlin tree-sitter syntax, resource-reference checks, XML parse/unique names, equal-RGB new colour checks, request/key guards, and protected-file/legacy-body comparisons passed. These are not Kotlin compilation or device verification. Player/mini/Home/bottom navigation/fullscreen video, shared typography/artwork helpers and Apple resolver are unmodified.
+Kotlin tree-sitter syntax, resource-reference checks, XML parse/unique names, equal-RGB new colour checks, request/key guards, and protected-file/legacy-body comparisons passed. These are not Kotlin compilation or device verification. Player/mini/Home/bottom navigation/fullscreen video, shared typography/album-artwork helpers and Apple identity-selection logic are unmodified. The artist media result now also carries its verified ID/storefront for the optional logo lookup.
 
 ## Phone acceptance checks
 
@@ -77,3 +84,11 @@ adb shell monkey -p com.metrolist.music.debug.modern -c android.intent.category.
 ```
 
 No logcat is required for the first visual pass. If needed, existing ModernArtwork/ArtworkVideo diagnostics remain available; Control+C exits logcat. No uninstall, data clearing, database downgrade, or device storage operation is part of the handoff.
+
+## Optional artist name logos
+
+The runtime reads `artistLogo.dictionary` from Apple's `serialized-server-data` artist-detail header, **only after** the existing full-name/catalog matching has selected an Apple artist ID. It requires that same ID in both the page intent and artist header descriptor, and checks storefront when provided. It never uses an arbitrary embedded album/related-artist asset. Header PNGs retain their actual branding colours; UI controls remain neutral white/grey. No generated scripts/fonts, guessed URLs, screenshots, local logo catalog or bundled Apple files.
+
+This is an undocumented page-data format, not a guaranteed logo API. Missing logo, changed schema, oversized page, timeout, HTTP/decode failure or unsupported host all leave the ordinary text title. Lookup and PNG decode are independent of the hero; no waiting for the logo before showing photo/video. Artist-image setting OFF also disables logos. Logo decode is capped to a 1600px longest edge for the overlay, with a separate `modern-artist-logo` key; this does not alter the native hero-photo or 1600px album requests. No Apple network response or logo rendering was verified in the sandbox.
+
+Device follow-up: compare a logo-enabled artist (such as the supplied Zara reference) and a plain-name artist; confirm accurate branding and preserved transparency, name fallback while offline/with setting off, monthly listeners still below the name, no prior-artist logo flashing during navigation, and centered Play between working Shuffle/Subscribe-star controls.

@@ -30,7 +30,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlin.time.TimeSource
 
-internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null)
+internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null,
+    val appleArtistId: Long? = null, val storefront: String? = null)
 
 /** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
 @Composable
@@ -68,7 +69,8 @@ internal fun rememberAppleArtistPhoto(
                 nameMatch = modernAppleArtistNamesMatch(artistName, candidate?.appleArtistName)
                 videoUrl = candidate?.videoUrl?.takeIf { videoAllowed && nameMatch && candidate?.appleArtistId != null }
                 // Start the resolved hero video while the independently cached photo decodes.
-                value = AppleArtistMedia(videoUrl = videoUrl)
+                value = AppleArtistMedia(videoUrl = videoUrl,
+                    appleArtistId = candidate?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront)
                 val url = candidate?.imageUrl
                 val width = candidate?.imageWidth ?: 0
                 val height = candidate?.imageHeight ?: 0
@@ -118,7 +120,8 @@ internal fun rememberAppleArtistPhoto(
             stage = "video"
             reason = "awaiting_first_frame"
         }
-        value = AppleArtistMedia(decoded, videoUrl)
+        value = AppleArtistMedia(decoded, videoUrl,
+            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront)
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
             .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"" } ?: "none"
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.

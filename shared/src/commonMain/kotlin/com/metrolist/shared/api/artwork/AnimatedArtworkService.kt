@@ -168,6 +168,7 @@ class AnimatedArtworkService internal constructor(
     private val cacheMutex = Mutex()
     private val artistCache = mutableMapOf<String, ArtistCacheEntry>()
     private val modernArtistMediaCache = ModernArtistMediaCache()
+    private val modernArtistLogoLookup = ModernArtistLogoLookup(httpClient)
     private var saveJob: Job? = null
     private var artistSaveJob: Job? = null
     private var cacheGeneration = 0L
@@ -374,6 +375,12 @@ class AnimatedArtworkService internal constructor(
             Settings.shared.lastResolvedContentLanguage.lowercase(), Settings.shared.enableAppleMusicArtistImages.toString(),
             videoAllowed.toString(), Settings.shared.appleMusicArtistVideoResolution.name)
         return modernArtistMediaCache.getOrLoad(key, artist) { fetchModernArtistMediaUncached(artist, referenceTitles, videoAllowed) }
+    }
+
+    /** Only called with the ID/name already verified by the modern media resolver. */
+    suspend fun fetchModernArtistLogo(artistId: Long, artistName: String, storefront: String): ModernArtistLogo? {
+        if (!Settings.shared.enableAppleMusicArtistImages) return null
+        return modernArtistLogoLookup.load(artistId, artistName, storefront)
     }
 
     private suspend fun fetchModernArtistMediaUncached(artist: String, referenceTitles: List<String>, includeVideo: Boolean): ModernArtistPhotoLookup {
@@ -703,6 +710,7 @@ class AnimatedArtworkService internal constructor(
 
     suspend fun clearCache() {
         modernArtistMediaCache.clear()
+        modernArtistLogoLookup.clear()
         cacheLoadJob.join()
         cacheMutex.withLock {
             cache.clear()

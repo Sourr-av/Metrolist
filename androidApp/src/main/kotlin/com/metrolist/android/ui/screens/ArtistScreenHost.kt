@@ -203,6 +203,7 @@ fun ArtistScreenHost(
         artist = if (modernArtistHeader) info else displayArtist,
         artistId = artistId,
         modernArtistPhotoLoader = viewModel.shared::loadModernArtistPhoto,
+        modernArtistLogoLoader = viewModel.shared::loadModernArtistLogo,
         modernArtistVideoAllowed = Settings.shared.enableAppleMusicArtistVideos && artworkAllowedOnNetwork,
         modernArtistVideoLayer = { url, modifier, onError, onReady ->
             AnimatedCoverVideo(url = url, modifier = modifier, onError = onError, onReadyChanged = onReady)

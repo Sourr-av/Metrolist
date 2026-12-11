@@ -67,6 +67,7 @@ internal fun AppleArtistPage(
     onUnblockClick: () -> Unit = {},
     description: String? = artist.description,
     onAboutClick: (() -> Unit)? = null,
+    modernArtistLogoLoader: suspend (Long, String, String) -> com.metrolist.shared.api.artwork.ModernArtistLogo? = { _, _, _ -> null },
     modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
     modernArtistVideoAllowed: Boolean = false,
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
@@ -112,7 +113,7 @@ internal fun AppleArtistPage(
                     }
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
-                    Text(artist.title, style = AppleStyleTypography.largeTitle, color = Color.White,
+                    AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
                         modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 24.dp))
                     // Overlay only in the existing 24dp below the title; hero/title/actions do not move.
                     monthlyListeners?.let { listeners ->
