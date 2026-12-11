@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.apple
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,10 +29,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -43,13 +45,16 @@ import coil3.size.Scale
 import com.metrolist.shared.ui.utils.pixelsToImageBitmap
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.sizedArtworkUrl
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
-private const val SplitBlurRadiusPx = 50f
-private val ArtworkFade = 40.dp
+private const val SplitBlurRadiusPx = 90f
+private val ArtworkFade = 28.dp
+private val ArtworkTopFade = 32.dp
 
 /** 90caa0c's full-width presentation, with the requested independent blurred lower extension. */
 @Composable
@@ -64,12 +69,11 @@ internal fun AppleSplitArtworkBackground(
 ) {
     val tint = rememberAppleArtworkTint(artwork.albumSquareUrl)
     val neutral = tint == AppleStyleColors.NeutralTint
-    val muted = if (neutral) Color(0xFF101010) else lerp(tint, Color(0xFF101010), 0.8f)
     LaunchedEffect(tint) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
-            "mutedTintArgb=${muted.toArgb().toUInt().toString(16)} neutral=$neutral " +
-            "backdropBlurPath=$splitBackdropBlurPath radiusPx=$SplitBlurRadiusPx saturation=${if (neutral) 0f else 0.8f} " +
-            "zoom=1.14 decodePx=256 fadeDp=${ArtworkFade.value}")
+            "colourOverlay=none neutral=$neutral " +
+            "backdropBlurPath=$splitBackdropBlurPath radiusPx=$SplitBlurRadiusPx saturation=${if (neutral) 0f else 1f} " +
+            "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
     }
     val noise = remember {
         // Deterministic procedural 32px tile: 3% black/white, no asset or per-frame random work.
@@ -84,21 +88,35 @@ internal fun AppleSplitArtworkBackground(
     }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
         val progress = { if (nextArtworkUrl == null) 0f else artworkCrossfadeProgress().coerceIn(0f, 1f) }
-        // One backdrop effect, on the artwork layer only. Never captures the glass or any controls.
-        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1.14f; scaleY = 1.14f }
-            .splitBackdropBlur(SplitBlurRadiusPx)) {
-            SplitBackdropImage(artwork.albumSquareUrl, neutral, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
+        val geometry = splitArtworkGeometry(maxWidth.value, maxHeight.value)
+        val density = LocalDensity.current
+        LaunchedEffect(geometry, density.density) {
+            Logger.d("ModernLayout", "sharpVisibleTopPx=${geometry.top * density.density} " +
+                "sharpVisibleBottomPx=${geometry.bottom * density.density} " +
+                "sharpSizeDp=${geometry.size} sharpBottomFraction=0.545 zoom=1.04")
+        }
+        // Mirror the SAME square mapping at its edges, then blur the whole continuous surface.
+        // A 180-degree rotation would reverse left/right and break pixel alignment at the join.
+        Box(Modifier.fillMaxSize().splitBackdropBlur(SplitBlurRadiusPx)) {
+            SplitBackdropImage(artwork.albumSquareUrl, neutral, geometry,
+                Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
             if (nextArtworkUrl != null) {
-                SplitBackdropImage(nextArtworkUrl, neutral, Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
+                SplitBackdropImage(nextArtworkUrl, neutral, geometry,
+                    Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
             }
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-            muted.copy(alpha = 0.60f), muted.copy(alpha = 0.80f), Color.Black.copy(alpha = 0.85f),
-        ))).drawWithCache { onDrawBehind { drawRect(noise) } })
+        // No sampled-colour wash: preserve the actual blurred colours and only dim for legibility.
+        val dim = if (neutral) listOf(0.85f, 0.90f, 0.93f) else listOf(0.06f, 0.10f, 0.24f)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(dim.map { Color.Black.copy(alpha = it) }))
+            .drawWithCache { onDrawBehind { drawRect(noise) } })
 
         if (!lyricsVisible) {
-            // Width alone sets the square: no 70%-height crop, status inset, radius or playback-state scale.
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).then(modernPlayerMeasuredRow("artworkBox"))
+            // Move the square down, rather than stretching/cropping it to the marked lower edge.
+            // Centre-pivot 1.04x zoom adds half the extra height on each side of this layout frame.
+            val frameTop = geometry.top + (geometry.size - maxWidth.value) / 2f
+            Box(Modifier.fillMaxWidth().offset(y = frameTop.dp).aspectRatio(1f)
+                .then(modernPlayerMeasuredRow("artworkBox"))
+                .graphicsLayer { scaleX = 1.04f; scaleY = 1.04f }
                 .then(artworkModifier)) {
                 AppleFullArtwork(
                     url = artwork.albumSquareUrl, role = "player:split", nextUrl = nextArtworkUrl,
@@ -106,9 +124,17 @@ internal fun AppleSplitArtworkBackground(
                     modifier = Modifier.fillMaxSize()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithCache {
+                            val top = (ArtworkTopFade.toPx() / size.height).coerceIn(0f, 0.4f)
+                            val bottom = (1f - ArtworkFade.toPx() / size.height).coerceIn(0.6f, 1f)
                             val mask = Brush.verticalGradient(
-                                colors = listOf(Color.White, Color.Transparent),
-                                startY = (size.height - ArtworkFade.toPx()).coerceAtLeast(0f), endY = size.height,
+                                0f to Color.Transparent,
+                                top * 0.3f to Color.White.copy(alpha = 0.15f),
+                                top * 0.7f to Color.White.copy(alpha = 0.85f),
+                                top to Color.White,
+                                bottom to Color.White,
+                                (bottom + (1f - bottom) * 0.3f) to Color.White.copy(alpha = 0.85f),
+                                (bottom + (1f - bottom) * 0.7f) to Color.White.copy(alpha = 0.15f),
+                                1f to Color.Transparent,
                             )
                             onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
                         },
@@ -116,20 +142,17 @@ internal fun AppleSplitArtworkBackground(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { feedback() }
             }
         }
-        val panelTop = if (lyricsVisible) 0.dp else (maxWidth - ArtworkFade).coerceAtLeast(0.dp)
+        val panelTop = if (lyricsVisible) 0.dp else (geometry.bottom.dp - ArtworkFade).coerceAtLeast(0.dp)
         val panelHeight = (maxHeight - panelTop).coerceAtLeast(0.dp)
-        // Flat full-width glass, blended into the last 40dp of the hero, not a rounded floating card.
+        // Flat glass softly enters at the new lower artwork edge, without a ruled seam.
         Box(Modifier.fillMaxWidth().offset(y = panelTop).height(panelHeight)
             .drawWithCache {
                 val blendEnd = ArtworkFade.toPx().coerceAtMost(size.height).coerceAtLeast(1f)
-                val fill = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.10f)), endY = blendEnd)
-                val dark = Brush.verticalGradient(listOf(Color.Transparent, muted.copy(alpha = 0.36f)), endY = blendEnd)
-                val edge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f)), endY = 1.dp.toPx())
+                val fill = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.04f)), endY = blendEnd)
+                val dark = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = if (neutral) 0.30f else 0.10f)), endY = blendEnd)
                 onDrawBehind {
                     drawRect(fill)
                     drawRect(dark)
-                    // Attenuate the 1dp highlight into the overlap rather than exposing a bright seam.
-                    drawRect(edge, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()), alpha = 0.2f)
                 }
             })
     }
@@ -137,7 +160,7 @@ internal fun AppleSplitArtworkBackground(
 
 /** Independently decoded 256px source; it cannot reuse or change the 1600px full-artwork key. */
 @Composable
-private fun SplitBackdropImage(url: String?, neutral: Boolean, modifier: Modifier) {
+private fun SplitBackdropImage(url: String?, neutral: Boolean, geometry: SplitArtworkGeometry, modifier: Modifier) {
     val context = LocalPlatformContext.current
     val bitmap by produceState<ImageBitmap?>(null, context, url) {
         value = null
@@ -154,14 +177,36 @@ private fun SplitBackdropImage(url: String?, neutral: Boolean, modifier: Modifie
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            Logger.d("ModernLayout", "backdropLoad=failed fallback=darkSampledTint")
+            Logger.d("ModernLayout", "backdropLoad=failed fallback=nearBlack")
         }
     }
     val desaturate = remember(neutral) {
-        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(if (neutral) 0f else 0.8f) })
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(if (neutral) 0f else 1f) })
     }
-    bitmap?.let {
-        Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop,
-            filterQuality = FilterQuality.High, colorFilter = desaturate, modifier = modifier)
-    }
+    val image = bitmap
+    val density = LocalDensity.current.density
+    Box(modifier.drawWithCache {
+        val tileSize = geometry.size * density
+        val tileTop = geometry.top * density
+        val tileLeft = (size.width - tileSize) / 2f
+        val sourceSide = image?.let { minOf(it.width, it.height) } ?: 0
+        val sourceOffset = image?.let { IntOffset((it.width - sourceSide) / 2, (it.height - sourceSide) / 2) } ?: IntOffset.Zero
+        val first = kotlin.math.floor((-tileTop - SplitBlurRadiusPx * 3) / tileSize).toInt()
+        val last = ceil((size.height - tileTop + SplitBlurRadiusPx * 3) / tileSize).toInt()
+        onDrawBehind {
+            if (image != null && sourceSide > 0) {
+                for (index in first..last) {
+                    val y = tileTop + index * tileSize
+                    withTransform({
+                        if (index % 2 != 0) scale(1f, -1f, pivot = Offset(0f, y + tileSize / 2f))
+                    }) {
+                        drawImage(image, srcOffset = sourceOffset, srcSize = IntSize(sourceSide, sourceSide),
+                            dstOffset = IntOffset(tileLeft.roundToInt(), y.roundToInt()),
+                            dstSize = IntSize(tileSize.roundToInt().coerceAtLeast(1), tileSize.roundToInt().coerceAtLeast(1)),
+                            colorFilter = desaturate, filterQuality = FilterQuality.High)
+                    }
+                }
+            }
+        }
+    })
 }
