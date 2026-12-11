@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -157,6 +158,8 @@ fun AlbumScreen(
                 withContext(Dispatchers.Default) { ids.toSet() }
             }
         }.collectAsState(emptySet())
+    val isAlbumDownloaded by remember(database, albumId) { database.dao().isAlbumDownloaded(albumId) }
+        .collectAsStateWithLifecycle(initialValue = false)
     val songs = remember(albumPage, downloadedSongIds) { albumPage?.songs.orEmpty().withDownloadsPlayable(downloadedSongIds) }
 
     val currentSong by playerConnection?.currentSong?.collectAsState(initial = null)
@@ -194,6 +197,18 @@ fun AlbumScreen(
                         getPluralString(Res.plurals.queued_songs, total, completed, total),
                         Toast.LENGTH_SHORT,
                     ).show()
+            }
+        }
+    }
+
+    fun downloadAlbum() {
+        coroutineScope.launch {
+            try {
+                downloadSongs(viewModel.allSongs(applyContentFilters = false))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(context, getString(Res.string.error_unknown), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -354,6 +369,8 @@ fun AlbumScreen(
                             // Modern collection: reuse this host's existing playback/menu/selection callbacks.
                             modernLayout = useModernLayout,
                             onShare = { shareAlbum(info.id) },
+                            onDownload = ::downloadAlbum,
+                            isDownloaded = isAlbumDownloaded,
                             onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                             album = info,
                             songs = songs,
@@ -470,7 +487,7 @@ fun AlbumScreen(
                     playerConnection?.shuffleQueue(songs, album.title, finite = true, playlistPage = albumPage?.playlistPage)
                     showMenu = false
                 },
-                onDownload = { withAllSongs(::downloadSongs) },
+                onDownload = ::downloadAlbum,
                 onPlayNext = {
                     withAllSongs { all ->
                         playerConnection?.addDownloadedAlbumToQueue(all, downloadedSongIds, playNext = true)

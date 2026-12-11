@@ -137,6 +137,8 @@ fun AlbumContent(
     isTrackSelected: (SongItem) -> Boolean = { false },
     modernLayout: Boolean = false,
     onShare: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
+    isDownloaded: Boolean = false,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -243,7 +245,7 @@ fun AlbumContent(
                         176.dp
                     }
                 val playbackActions: @Composable (() -> Unit)? =
-                    if (showPlayback || onFavorite != null) {
+                    if (showPlayback || onFavorite != null || onDownload != null) {
                         {
                             PlaylistHeaderActions(
                                 onPlayAll = { onPlayAll(displayedSongs) },
@@ -254,6 +256,8 @@ fun AlbumContent(
                                 showPlayback = showPlayback,
                                 isFavorite = isFavorite,
                                 onFavorite = onFavorite,
+                                onDownload = onDownload,
+                                isDownloaded = isDownloaded,
                             )
                         }
                     } else {

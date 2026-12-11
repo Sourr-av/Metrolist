@@ -58,7 +58,8 @@ class AlbumViewModel(
 
     fun loadMore(lastVisibleSongIndex: Int) = sharedViewModel.loadMore(lastVisibleSongIndex)
 
-    suspend fun allSongs(): List<SongItem> = sharedViewModel.allSongs()
+    suspend fun allSongs(applyContentFilters: Boolean = true): List<SongItem> =
+        sharedViewModel.allSongs(applyContentFilters)
 
     fun toggleFavorite(
         album: AlbumItem,

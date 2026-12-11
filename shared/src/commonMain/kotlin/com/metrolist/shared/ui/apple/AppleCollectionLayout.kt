@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.action_download
+import com.metrolist.shared.generated.resources.filter_downloaded
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.generated.resources.add_to_library
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
@@ -135,6 +138,8 @@ internal fun AppleCollectionActions(
     showPlayback: Boolean,
     isFavorite: Boolean,
     onFavorite: (() -> Unit)?,
+    onDownload: (() -> Unit)? = null,
+    isDownloaded: Boolean = false,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -155,7 +160,13 @@ internal fun AppleCollectionActions(
                 Text(stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
             }
         }
-        if (onFavorite != null) {
+        if (onDownload != null) {
+            AppleRoundButton(
+                if (isDownloaded) AppleIcons.Checkmark else MetrolistIcons.Outlined.Download,
+                stringResource(if (isDownloaded) Res.string.filter_downloaded else Res.string.action_download),
+                onDownload, selected = isDownloaded,
+            )
+        } else if (onFavorite != null) {
             AppleRoundButton(
                 if (isFavorite) AppleIcons.Checkmark else AppleIcons.Plus,
                 stringResource(if (isFavorite) Res.string.remove_from_library else Res.string.add_to_library),

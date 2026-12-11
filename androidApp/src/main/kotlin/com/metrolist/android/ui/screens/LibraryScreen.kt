@@ -190,13 +190,9 @@ fun LibraryScreen(
     val rootActive = LocalRootContentActive.current
     val modernOfflineLibrary = Settings.shared.modernLayout && !LocalIsTv.current &&
         !com.metrolist.shared.ui.navigation.LocalUseDesktopUi.current &&
-        LocalConfiguration.current.screenWidthDp < 600 &&
-        LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
-    var showOfflineAlbums by rememberSaveable { mutableStateOf(true) }
-    BackHandler(enabled = rootActive && modernOfflineLibrary && !showOfflineAlbums) { showOfflineAlbums = true }
-    if (modernOfflineLibrary && showOfflineAlbums) {
-        DownloadedAlbumLibrary(onNavigateToAlbum, LocalMiniPlayerBottomInset.current, scrollToTopEvents,
-            onShowLibrary = { showOfflineAlbums = false })
+        LocalConfiguration.current.smallestScreenWidthDp < 600
+    if (modernOfflineLibrary) {
+        DownloadedAlbumLibrary(onNavigateToAlbum, LocalMiniPlayerBottomInset.current, scrollToTopEvents)
         return
     }
     val shareAlbumText = stringResource(Res.string.share_album)

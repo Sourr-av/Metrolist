@@ -807,6 +807,9 @@ fun MetrolistApp(
         val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
         val modernHomeLayout = useModernNavigationDock && LocalConfiguration.current.screenWidthDp < 600 && !isLandscape
         val modernHomePage = modernHomeLayout && currentRoute == Screen.Home
+        val modernLibraryPage = useModernLayout && LocalConfiguration.current.smallestScreenWidthDp < 600 &&
+            currentRoute == Screen.Library
+        val modernRootHeader = modernHomePage || modernLibraryPage
         val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val activeDockGlass = if (modernSearchDock) searchGlass else dockGlass
@@ -1004,7 +1007,7 @@ fun MetrolistApp(
                             accountName = accountName,
                             accountThumbnail = accountThumbnail,
                             hasPendingUpdate = hasPendingUpdate,
-                            avatarSize = if (modernHomePage) 40.dp else 24.dp,
+                            avatarSize = if (modernRootHeader) 40.dp else 24.dp,
                         )
                     }
                     if (showAccountMenu) {
@@ -1441,7 +1444,7 @@ fun MetrolistApp(
                                 adaptiveLayout = adaptiveLayout,
                                 navigationSuiteType = navigationSuiteType,
                                 navigationVisible = shouldShowNavigationBar,
-                                containerColor = if (pureBlack || modernSearchDock || modernHomePage) Color.Black else MaterialTheme.colorScheme.surface,
+                                containerColor = if (pureBlack || modernSearchDock || modernRootHeader) Color.Black else MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
                                 floatingNavigation = useFloatingNavBar,
                                 onFloatingNavigationOccupiedHeightChanged = {
@@ -1508,7 +1511,7 @@ fun MetrolistApp(
                                         containerColor = Color.Transparent,
                                         contentWindowInsets = WindowInsets(0),
                                         topBar = {
-                                            if (shouldShowTopBar && modernHomePage) {
+                                            if (shouldShowTopBar && modernRootHeader) {
                                                 com.metrolist.shared.ui.apple.AppleStyleTheme {
                                                     Row(Modifier.fillMaxWidth()
                                                         .background(Color.Black)
@@ -1517,7 +1520,7 @@ fun MetrolistApp(
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.SpaceBetween) {
                                                         Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.CenterStart) {
-                                                            Text(stringResource(Res.string.home),
+                                                            Text(stringResource(if (modernLibraryPage) Res.string.filter_library else Res.string.home),
                                                                 style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
                                                                 color = Color.White)
                                                         }
@@ -1676,7 +1679,7 @@ fun MetrolistApp(
                                             }
                                         },
                                         modifier =
-                                            Modifier.then(if (modernHomePage) Modifier else
+                                            Modifier.then(if (modernRootHeader) Modifier else
                                                 Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)),
                                     ) { scaffoldPadding ->
                                         Box(

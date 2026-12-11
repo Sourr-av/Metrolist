@@ -116,12 +116,14 @@ class AlbumViewModel(
             }
     }
 
-    suspend fun allSongs(): List<SongItem> {
+    /** Download uses the full stored album; playback retains the user's content filters by default. */
+    suspend fun allSongs(applyContentFilters: Boolean = true): List<SongItem> {
         val initial = unfilteredAlbumPage ?: return emptyList()
-        val cursor = initial.playlistPage ?: return BlockedContent.filterSongs(initial.songs)
-        return withContext(Dispatchers.Default) {
-            BlockedContent.filterSongs(repository.completePlaylistPage(cursor, applyContentFilters = false).songs)
+        val all = withContext(Dispatchers.Default) {
+            initial.playlistPage?.let { repository.completePlaylistPage(it, applyContentFilters = false).songs }
+                ?: initial.songs
         }
+        return if (applyContentFilters) BlockedContent.filterSongs(all) else all
     }
 
     fun refresh() {

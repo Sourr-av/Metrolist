@@ -43,7 +43,7 @@ import org.koin.compose.koinInject
 /** Reads Metrolist's durable DOWNLOAD records, never YouTube Music's private storage. */
 @Composable
 internal fun DownloadedAlbumLibrary(onAlbumClick: (String) -> Unit, bottomInset: androidx.compose.ui.unit.Dp,
-    scrollToTopEvents: Flow<Long>, onShowLibrary: () -> Unit) {
+    scrollToTopEvents: Flow<Long>) {
     val database: MusicDatabase = koinInject()
     val audioCache: AudioCacheManager = koinInject()
     val albums by remember(database, audioCache) {
@@ -70,18 +70,6 @@ internal fun DownloadedAlbumLibrary(onAlbumClick: (String) -> Unit, bottomInset:
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp,
                     top = tabContentTopPadding() + 16.dp, bottom = bottomInset + 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(Res.string.albums), style = AppleStyleTypography.title, color = Color.White)
-                            Text(stringResource(Res.string.filter_downloaded), style = AppleStyleTypography.caption,
-                                color = Color.White.copy(alpha = 0.6f))
-                        }
-                        androidx.compose.material3.TextButton(onClick = onShowLibrary) {
-                            Text(stringResource(Res.string.library), color = Color.White)
-                        }
-                    }
-                }
                 if (albums == null) item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Color.White)
