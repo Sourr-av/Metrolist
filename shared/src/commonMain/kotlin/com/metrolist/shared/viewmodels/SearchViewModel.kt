@@ -98,13 +98,20 @@ class SearchViewModel(
         Settings.shared.searchHistory = SearchHistoryCodec.encode(history)
     }
 
-    fun onQueryChange(newQuery: String) {
+    fun onQueryChange(newQuery: String) = updateQuery(newQuery, minimumSuggestionLength = 2)
+
+    // Opt-in mobile search: refresh suggestions from the first letter, never submit a full search.
+    fun onModernQueryChange(newQuery: String) = updateQuery(newQuery, minimumSuggestionLength = 1)
+
+    private fun updateQuery(newQuery: String, minimumSuggestionLength: Int) {
         suggestionsJob?.cancel()
         searchJob?.cancel()
         filterJob?.cancel()
         cancelLoadMore()
-        _uiState.update { queryChangeState(it, newQuery) }
-        if (newQuery.length >= 2) {
+        _uiState.update {
+            if (minimumSuggestionLength == 1) modernSearchQueryChangeState(it, newQuery) else queryChangeState(it, newQuery)
+        }
+        if (newQuery.length >= minimumSuggestionLength && (minimumSuggestionLength != 1 || newQuery.isNotBlank())) {
             suggestionsJob =
                 scope.launch {
                     delay(300L.milliseconds)
@@ -709,6 +716,12 @@ fun queryChangeState(
         searchFailed = false,
         loadMoreFailed = false,
     )
+
+/** Modern live suggestions must not display matches from the previous letter while loading. */
+internal fun modernSearchQueryChangeState(
+    state: SearchViewModel.SearchUiState,
+    query: String,
+): SearchViewModel.SearchUiState = queryChangeState(state, query).copy(searchSuggestions = null)
 
 internal fun SearchViewModel.SearchUiState.clearUnavailableSearchFilter(
     hideVideoSongs: Boolean,

@@ -1,0 +1,387 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
+package com.metrolist.shared.ui.apple
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.model.*
+import com.metrolist.shared.settings.BlockedContent
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.ui.components.currentSongSemantics
+import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.screens.SearchScreenText
+import com.metrolist.shared.viewmodels.SearchViewModel.SearchUiState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.jetbrains.compose.resources.stringResource
+
+/** Search-only mobile layout; the legacy/TV/desktop tree remains outside this composable. */
+@Composable
+internal fun AppleSearchScreen(
+    state: SearchUiState, text: SearchScreenText,
+    onQueryChange: (String) -> Unit, onSearch: (String) -> Unit, onBack: () -> Unit,
+    onItemClick: (YTItem) -> Unit, onVideoItemClick: (YTItem) -> Unit,
+    onItemLongClick: (YTItem) -> Unit,
+    onHistoryItemClick: (String) -> Unit, onHistoryItemInsert: (String) -> Unit,
+    onClearHistory: () -> Unit, onRemoveHistoryItem: (String) -> Unit,
+    onRemoveRecentItem: (YTItem) -> Unit, onClearRecentItems: () -> Unit,
+    onFilterSelected: (SearchFilter?) -> Unit, onLoadMore: () -> Unit, onRetryLoadMore: () -> Unit,
+    currentSongId: String?, isPlaying: Boolean,
+    itemContainer: @Composable (YTItem, @Composable () -> Unit) -> Unit,
+    onMicrophoneClick: (() -> Unit)?, onRecognitionClick: (() -> Unit)?, focusRequester: FocusRequester,
+    showSearchBar: Boolean, contentPadding: PaddingValues, modifier: Modifier = Modifier,
+) {
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun dismiss() { keyboard?.hide(); focus.clearFocus() }
+    val openItem: (YTItem) -> Unit = { item ->
+        dismiss()
+        if (state.selectedFilter == SearchFilter.VIDEO) onVideoItemClick(item) else onItemClick(item)
+    }
+    val idle = state.query.isBlank() && !state.isQuerySubmitted
+    var categoryRetry by remember { mutableIntStateOf(0) }
+    val categories = rememberAppleSearchCategories(categoryRetry)
+    var confirmation by remember { mutableStateOf<SearchConfirmation?>(null) }
+    val listState = rememberLazyListState()
+    // A new query/filter starts at the first result; incoming suggestions do not steal input focus.
+    LaunchedEffect(state.query, state.isQuerySubmitted, state.selectedFilter) { listState.scrollToItem(0) }
+    val filtered = state.filteredResults
+    val items = remember(state.searchSummary, filtered, state.selectedFilter) {
+        modernSearchResultItems(state)
+    }
+    LaunchedEffect(state.query, state.isQuerySubmitted, state.selectedFilter, filtered?.continuation,
+        state.isSearching, state.isLoadingMore, state.loadMoreFailed) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index to listState.layoutInfo.totalItemsCount }
+            .distinctUntilChanged().collect { (last, total) ->
+                if (state.isQuerySubmitted && state.selectedFilter != null && filtered?.continuation != null &&
+                    !state.isSearching && !state.isLoadingMore && !state.loadMoreFailed &&
+                    total > 0 && last != null && last >= total - 3) onLoadMore()
+            }
+    }
+    AppleStyleTheme {
+        AppleArtistNeutralTheme {
+            Column(modifier.fillMaxSize().background(Color.Black)) {
+                if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
+                if (state.isQuerySubmitted) AppleSearchFilters(state.selectedFilter, text, onFilterSelected)
+                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 16.dp)) {
+                    if (idle) {
+                        if (categories.loading) item(key = "categories_loading") { AppleSearchLoading() }
+                        else if (categories.items.isEmpty()) item(key = "categories_empty") {
+                            AppleSearchMessage(stringResource(Res.string.nothing_to_show), stringResource(Res.string.retry)) { categoryRetry++ }
+                        }
+                        itemsIndexed(categories.items.chunked(2), key = { index, _ -> "categories:$index" }) { _, pair ->
+                            AppleSearchCategoryRow(pair, openItem)
+                        }
+                        if (state.searchHistory.isNotEmpty()) {
+                            item(key = "history_heading") {
+                                AppleSearchHeading(text.contentText.recentSearches, text.clear,
+                                    !state.isClearingSearchHistory) {
+                                    confirmation = SearchConfirmation(text.contentText.clearRecentSearchesQuestion,
+                                        text.contentText.deleteAllRecentSearchesQuestion, onClearHistory)
+                                }
+                            }
+                            itemsIndexed(state.searchHistory, key = { index, _ -> "history:$index" }) { _, query ->
+                                val description = text.contentText.removeRecentSearchDescription(query)
+                                AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
+                                    { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() },
+                                    text.contentText.useSuggestion, onRemove = { confirmation = SearchConfirmation(text.contentText.removeRecentSearchQuestion,
+                                        description, { onRemoveHistoryItem(query) }) }, removeLabel = text.contentText.removeRecentSearchAction)
+                            }
+                        }
+                        if (!Settings.shared.hideRecentSearches && state.recentSearchItems.isNotEmpty()) {
+                            item(key = "recent_heading") {
+                                AppleSearchHeading(text.contentText.recentFromSearches, text.clear, true) {
+                                    confirmation = SearchConfirmation(text.contentText.clearRecentFromSearchesQuestion,
+                                        text.contentText.deleteAllRecentFromSearchesQuestion, onClearRecentItems)
+                                }
+                            }
+                            itemsIndexed(state.recentSearchItems, key = { index, _ -> "recent:$index" }) { _, item ->
+                                val description = text.contentText.removeRecentItemDescription(item.title)
+                                AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) },
+                                    currentSongId == item.id, isPlaying, trailing = {
+                                        AppleIconButton(MetrolistIcons.Default.Clear, text.contentText.removeRecentSearchItemAction,
+                                            { confirmation = SearchConfirmation(text.contentText.removeFromRecentQuestion,
+                                                description, { onRemoveRecentItem(item) }) }, size = 40.dp, glyphSize = 18.dp)
+                                    })
+                            }
+                        }
+                    } else if (!state.isQuerySubmitted) {
+                        val queries = state.searchSuggestions?.queries.orEmpty().ifEmpty { listOf(state.query) }.take(5)
+                        itemsIndexed(queries, key = { index, _ -> "query:$index" }) { _, query ->
+                            AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
+                                { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() }, text.contentText.useSuggestion)
+                        }
+                        itemsIndexed(state.searchSuggestions?.recommendedItems.orEmpty(), key = { index, _ -> "suggested:$index" }) { _, item ->
+                            AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) }, currentSongId == item.id, isPlaying)
+                        }
+                    } else {
+                        if (state.isSearching) item(key = "loading") { AppleSearchLoading() }
+                        if (state.searchFailed) item(key = "error") {
+                            AppleSearchMessage(stringResource(Res.string.search_online_failed), stringResource(Res.string.retry)) {
+                                onFilterSelected(state.selectedFilter)
+                            }
+                        }
+                        if (!state.isSearching && !state.searchFailed && state.hasSearched && items.isEmpty()) item(key = "empty") {
+                            AppleSearchMessage(stringResource(Res.string.search_no_results))
+                        }
+                        itemsIndexed(items, key = { index, item -> "result:${item.id}:$index" }) { _, item ->
+                            itemContainer(item) {
+                                AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) }, currentSongId == item.id, isPlaying)
+                            }
+                        }
+                        if (state.isLoadingMore) item(key = "loading_more") { AppleSearchLoading() }
+                        if (state.loadMoreFailed) item(key = "retry_more") {
+                            AppleSearchMessage(stringResource(Res.string.search_load_more_failed), stringResource(Res.string.retry), onRetryLoadMore)
+                        }
+                    }
+                }
+                if (showSearchBar) AppleSearchField(state.query, text, onQueryChange, { dismiss(); onSearch(it) },
+                    { if (state.isQuerySubmitted) onBack() else { onQueryChange(""); dismiss() } },
+                    onMicrophoneClick, onRecognitionClick, focusRequester,
+                    Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = contentPadding.calculateBottomPadding() + 8.dp))
+            }
+            confirmation?.let { pending ->
+                AlertDialog(onDismissRequest = { confirmation = null }, containerColor = Color(0xFF202020),
+                    title = { Text(pending.title, style = AppleStyleTypography.title, color = Color.White) },
+                    text = { Text(pending.description, style = AppleStyleTypography.row, color = AppleStyleColors.Secondary) },
+                    confirmButton = {
+                        Text(text.contentText.delete, style = AppleStyleTypography.button, color = Color.White,
+                            modifier = Modifier.clip(CircleShape).clickable { confirmation = null; pending.action() }.padding(12.dp))
+                    }, dismissButton = {
+                        Text(text.contentText.cancel, style = AppleStyleTypography.button, color = Color.White,
+                            modifier = Modifier.clip(CircleShape).clickable { confirmation = null }.padding(12.dp))
+                    })
+            }
+        }
+    }
+}
+
+private data class SearchConfirmation(val title: String, val description: String, val action: () -> Unit)
+
+/** Pure presentation mapping: retain source ranking and remove duplicates across summary shelves. */
+internal fun modernSearchResultItems(state: SearchUiState): List<YTItem> =
+    (if (state.selectedFilter != null) state.filteredResults?.items.orEmpty()
+    else state.searchSummary?.summaries.orEmpty().flatMap { it.items })
+        .distinctBy { it::class.simpleName to it.id }
+
+@Composable
+private fun AppleSearchField(query: String, text: SearchScreenText, change: (String) -> Unit,
+    search: (String) -> Unit, close: () -> Unit, microphone: (() -> Unit)?, recognition: (() -> Unit)?, focusRequester: FocusRequester,
+    modifier: Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (recognition != null) AppleRoundButton(MetrolistIcons.Outlined.AudioCapture, stringResource(Res.string.recognize_music), recognition)
+        Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape).background(Color(0xFF202020)).padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(MetrolistIcons.Default.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
+            BasicTextField(value = query, onValueChange = change,
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 14.dp).focusRequester(focusRequester),
+                textStyle = AppleStyleTypography.row.copy(color = Color.White), singleLine = true,
+                cursorBrush = SolidColor(Color.White), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) search(query) }),
+                decorationBox = { inner ->
+                    Box {
+                        if (query.isEmpty()) Text(text.searchPlaceholder, style = AppleStyleTypography.row,
+                            color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        inner()
+                    }
+                })
+            if (query.isNotEmpty()) AppleIconButton(MetrolistIcons.Default.Clear, text.clear, { change("") }, size = 44.dp, glyphSize = 18.dp)
+            else if (microphone != null) AppleIconButton(MetrolistIcons.Rounded.Mic, text.microphoneContentDescription, microphone, size = 44.dp, glyphSize = 20.dp)
+        }
+        AppleRoundButton(MetrolistIcons.Default.Clear, stringResource(Res.string.close), close)
+    }
+}
+
+@Composable
+private fun AppleSearchFilters(selected: SearchFilter?, text: SearchScreenText, select: (SearchFilter?) -> Unit) {
+    val filters = SearchFilter.entries.toList().filterAvailableSearchFilters(Settings.shared.hideVideoSongs, Settings.shared.hidePodcasts)
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        itemsIndexed(listOf<SearchFilter?>(null) + filters, key = { _, filter -> filter?.name ?: "top" }) { _, filter ->
+            val label = when (filter) {
+                null -> stringResource(Res.string.top_results)
+                SearchFilter.SONG -> text.contentText.filterSongs
+                SearchFilter.ALBUM -> text.contentText.filterAlbums
+                SearchFilter.ARTIST -> text.contentText.filterArtists
+                SearchFilter.FEATURED_PLAYLIST -> text.contentText.filterFeaturedPlaylists
+                SearchFilter.COMMUNITY_PLAYLIST -> text.contentText.filterCommunityPlaylists
+                SearchFilter.VIDEO -> text.contentText.filterVideos
+                SearchFilter.PODCAST -> text.contentText.filterPodcasts
+                SearchFilter.EPISODE -> text.contentText.filterEpisodes
+                SearchFilter.PROFILE -> text.contentText.filterProfiles
+            }
+            Text(label, style = AppleStyleTypography.button, color = if (selected == filter) Color.Black else Color.White,
+                modifier = Modifier.clip(CircleShape).background(if (selected == filter) Color.White else Color.Transparent)
+                    .semantics { this.selected = selected == filter }
+                    .clickable(role = Role.Tab) { select(filter) }.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
+    }
+}
+
+internal fun modernSearchCategoryItems(page: BrowsePageData): List<BrowseItem> =
+    page.sections.flatMap { it.items }.filterIsInstance<BrowseItem>().distinctBy { it.id to it.params }
+
+private data class SearchCategories(val items: List<BrowseItem> = emptyList(), val loading: Boolean = true)
+
+@Composable
+private fun rememberAppleSearchCategories(retry: Int): SearchCategories {
+    val repository = remember { GlobalYouTubeRepository.instance }
+    val categories by produceState(SearchCategories(), repository, retry) {
+        repository.sessionFlow.collectLatest {
+            value = SearchCategories()
+            try {
+                val page = repository.getBrowsePageData("FEmusic_moods_and_genres", loadAllPages = false)
+                val items = BlockedContent.filterItems(modernSearchCategoryItems(page)).filterIsInstance<BrowseItem>()
+                value = SearchCategories(items, loading = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                value = SearchCategories(loading = false)
+            }
+        }
+    }
+    val blockedVersion by BlockedContent.version.collectAsState()
+    return remember(categories, blockedVersion) {
+        categories.copy(items = BlockedContent.filterItems(categories.items).filterIsInstance<BrowseItem>())
+    }
+}
+
+@Composable
+private fun AppleSearchCategoryRow(pair: List<BrowseItem>, onOpen: (YTItem) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        pair.forEach { item ->
+            Box(Modifier.weight(1f).aspectRatio(1.75f).clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF242424)).clickable { onOpen(item) }) {
+                // Only real source art: no fabricated artists or Apple-exclusive editorial tiles.
+                AsyncImage(item.thumbnail, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
+                Text(item.title, style = AppleStyleTypography.subtitle, color = Color.White, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
+            }
+        }
+        if (pair.size == 1) Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun AppleSearchQueryRow(query: String, search: () -> Unit, insert: () -> Unit, insertLabel: String,
+    onRemove: (() -> Unit)? = null, removeLabel: String = "") {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = search).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(MetrolistIcons.Default.Search, null, Modifier.size(22.dp), tint = Color.White)
+            Text(query, style = AppleStyleTypography.row, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp))
+            AppleIconButton(AppleIcons.Plus, insertLabel, insert, size = 40.dp, glyphSize = 18.dp)
+            if (onRemove != null) AppleIconButton(MetrolistIcons.Default.Clear, removeLabel, onRemove, size = 40.dp, glyphSize = 16.dp)
+        }
+        Box(Modifier.padding(start = 34.dp).fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
+    }
+}
+
+@Composable
+private fun AppleSearchItem(sourceItem: YTItem, text: SearchScreenText, click: () -> Unit, menu: () -> Unit,
+    current: Boolean, playing: Boolean, trailing: (@Composable () -> Unit)? = null) {
+    val item = if (sourceItem is SongItem) com.metrolist.shared.state.SongMetadataState.apply(sourceItem) else sourceItem
+    val enabled = !item.isUnavailable
+    val subtitle = when (item) {
+        is ArtistItem -> text.contentText.artist
+        is SongItem -> listOf(text.contentText.track, item.artists.joinToString(", ") { it.name }).filter { it.isNotBlank() }.joinToString(" · ")
+        is AlbumItem -> listOf(text.contentText.album, item.artists.joinToString(", ") { it.name }).filter { it.isNotBlank() }.joinToString(" · ")
+        is PlaylistItem -> listOfNotNull(text.contentText.playlist, item.author).joinToString(" · ")
+        is PodcastItem -> listOfNotNull(text.contentText.podcast, item.author).joinToString(" · ")
+        is EpisodeItem -> listOfNotNull(text.contentText.episode, item.author?.name).joinToString(" · ")
+        is BrowseItem -> item.subtitle.orEmpty()
+        else -> ""
+    }
+    Column(Modifier.padding(horizontal = 16.dp).alpha(if (enabled) 1f else 0.38f)) {
+        Row(Modifier.fillMaxWidth().navigationPopupSource().currentSongSemantics(current, current && playing)
+            .combinedClickable(onClick = { if (enabled) click() }, onLongClick = menu).onSecondaryClick(menu)
+            .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val art = Modifier.size(52.dp).clip(if (item is ArtistItem) CircleShape else RoundedCornerShape(5.dp)).background(Color(0xFF202020))
+            if (item is ArtistItem) AppleArtistProfileImage(item, art) else AsyncImage(item.thumbnail, art)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if ((item is SongItem && item.isExplicit) || (item is AlbumItem && item.isExplicit))
+                        Text(stringResource(Res.string.modern_explicit_badge), style = AppleStyleTypography.caption,
+                            color = AppleStyleColors.Secondary, maxLines = 1)
+                }
+                if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (trailing != null) trailing()
+            else if (item is SongItem || item is EpisodeItem) AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), menu,
+                modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
+            else Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = AppleStyleColors.Secondary)
+        }
+        Box(Modifier.padding(start = 64.dp).fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
+    }
+}
+
+@Composable
+private fun AppleSearchHeading(title: String, action: String, enabled: Boolean, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = AppleStyleTypography.title, color = Color.White, modifier = Modifier.weight(1f))
+        Text(action, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+            modifier = Modifier.clip(CircleShape).clickable(enabled = enabled, onClick = click).padding(12.dp))
+    }
+}
+
+@Composable
+private fun AppleSearchLoading() {
+    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+    }
+}
+
+@Composable
+private fun AppleSearchMessage(message: String, action: String? = null, click: () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(message, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary)
+        if (action != null) Text(action, style = AppleStyleTypography.button, color = Color.White,
+            modifier = Modifier.clip(CircleShape).clickable(onClick = click).padding(12.dp))
+    }
+}

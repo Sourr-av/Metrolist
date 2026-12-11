@@ -129,7 +129,23 @@ fun SearchScreen(
     showSearchBar: Boolean = true,
     searchBarEndPadding: Dp = 0.dp,
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
+    onRecognitionClick: (() -> Unit)? = null,
 ) {
+    if (com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()) {
+        com.metrolist.shared.ui.apple.AppleSearchScreen(
+            state = uiState, text = text, onQueryChange = onQueryChange, onSearch = onSearch, onBack = onBack,
+            onItemClick = onItemClick, onVideoItemClick = onVideoItemClick, onItemLongClick = onItemLongClick,
+            onHistoryItemClick = onHistoryItemClick, onHistoryItemInsert = onHistoryItemInsert,
+            onClearHistory = onClearHistory, onRemoveHistoryItem = onRemoveHistoryItem,
+            onRemoveRecentItem = onRemoveRecentItem, onClearRecentItems = onClearRecentItems,
+            onFilterSelected = onFilterSelected, onLoadMore = onLoadMore, onRetryLoadMore = onRetryLoadMore,
+            currentSongId = currentSongId, isPlaying = isPlaying, itemContainer = itemContainer,
+            onMicrophoneClick = onMicrophoneClick, onRecognitionClick = onRecognitionClick,
+            focusRequester = focusRequester, showSearchBar = showSearchBar,
+            contentPadding = contentPadding, modifier = modifier,
+        )
+        return
+    }
     val query = uiState.query
     val isQuerySubmitted = uiState.isQuerySubmitted
     val focusManager = LocalFocusManager.current

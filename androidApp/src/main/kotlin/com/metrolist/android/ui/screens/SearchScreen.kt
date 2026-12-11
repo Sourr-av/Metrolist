@@ -172,6 +172,11 @@ fun SearchScreen(
     onSearchResultsVisible: (Boolean) -> Unit = {},
     searchViewModel: SearchViewModel = koinViewModel(),
 ) {
+    val modernSearch = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
+    fun updateSearchQuery(value: String) {
+        if (modernSearch) searchViewModel.shared.onModernQueryChange(value)
+        else searchViewModel.shared.onQueryChange(value)
+    }
     val voiceSearchPromptText = stringResource(Res.string.voice_search_prompt)
     val voiceSearchUnavailableText = stringResource(Res.string.voice_search_unavailable)
     val shareSongText = stringResource(Res.string.share_song)
@@ -401,10 +406,10 @@ fun SearchScreen(
         if (initialQuery != null) onInitialQueryConsumed()
     }
 
-    LaunchedEffect(isQuerySubmitted, initialQuery, isTv, isPlayerExpanded) {
+    LaunchedEffect(isQuerySubmitted, initialQuery, isTv, isPlayerExpanded, modernSearch) {
         if (isTv || isPlayerExpanded) {
             keyboardController?.hide()
-        } else if (!isQuerySubmitted && initialQuery.isNullOrBlank()) {
+        } else if (!modernSearch && !isQuerySubmitted && initialQuery.isNullOrBlank()) {
             if (!searchViewModel.hasRequestedInitialFocus && query.isEmpty()) {
                 searchViewModel.hasRequestedInitialFocus = true
                 focusRequester.requestFocus()
@@ -453,7 +458,7 @@ fun SearchScreen(
                             .widthIn(max = 1400.dp)
                             .windowInsetsPadding(WindowInsets.statusBars)
                             .then(
-                                if (isResultsPage) {
+                                if (isResultsPage || modernSearch) {
                                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                                 } else {
                                     Modifier
@@ -473,7 +478,7 @@ fun SearchScreen(
                                 )
                             },
                         text = searchScreenText(),
-                        onQueryChange = searchViewModel.shared::onQueryChange,
+                        onQueryChange = ::updateSearchQuery,
                         onSearch = submitSearch,
                         onBack = returnToMainSearch,
                         onVideoItemClick = { item ->
@@ -512,6 +517,9 @@ fun SearchScreen(
                                     playSong(item.toSongItem(), playerConnection, scope)
                                 }
 
+                                is com.metrolist.shared.model.BrowseItem -> {
+                                    navigator.navigate(Screen.Browse(item.id, params = item.params, title = item.title))
+                                }
                                 else -> {}
                             }
                         },
@@ -532,7 +540,7 @@ fun SearchScreen(
                         onSongSave = { addToPlaylist(listOf(it)) },
                         onHistoryItemClick = submitSearch,
                         onHistoryItemInsert = { historyItem ->
-                            searchViewModel.shared.onQueryChange(historyItem)
+                            updateSearchQuery(historyItem)
                             focusRequester.requestFocus()
                             keyboardController?.show()
                         },
@@ -547,7 +555,7 @@ fun SearchScreen(
                         onRetryLoadMore = searchViewModel.shared::retryLoadMoreFilteredResults,
                         currentSongId = currentSong?.id,
                         isPlaying = isPlaying,
-                        contentPadding = PaddingValues(bottom = bottomOverlayInset + 24.dp),
+                        contentPadding = PaddingValues(bottom = bottomOverlayInset + if (modernSearch) 0.dp else 24.dp),
                         onArtistClick = { artistId ->
                             dismissKeyboardAndFocus()
                             navigator.navigate(Screen.Artist(artistId))
@@ -583,6 +591,7 @@ fun SearchScreen(
                             } else {
                                 { navigator.navigate(Screen.Recognition) }
                             },
+                        onRecognitionClick = { navigator.navigate(Screen.Recognition) },
                         focusRequester = focusRequester,
                         searchBarEndPadding = searchBarEndPadding,
                         modifier = Modifier.fillMaxSize(),
@@ -591,7 +600,7 @@ fun SearchScreen(
             }
 
             AnimatedVisibility(
-                visible = !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
+                visible = !modernSearch && !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
                 enter = fadeIn() + slideInVertically { it / 2 },
                 exit = fadeOut() + slideOutVertically { it / 2 },
                 modifier =
