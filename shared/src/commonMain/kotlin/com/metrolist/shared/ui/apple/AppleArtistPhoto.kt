@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlin.time.TimeSource
 
 internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null,
-    val appleArtistId: Long? = null, val storefront: String? = null)
+    val appleArtistId: Long? = null, val storefront: String? = null, val backdropUrl: String? = null)
 
 /** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
 @Composable
@@ -57,6 +57,7 @@ internal fun rememberAppleArtistPhoto(
         var displayedUrl: String? = null
         var decoded: ImageBitmap? = null
         var videoUrl: String? = null
+        var backdropUrl: String? = null
         try {
             if (enabled) {
                 stage = "lookup"
@@ -86,6 +87,9 @@ internal fun rememberAppleArtistPhoto(
                     }
                 }
                 if (nameMatch && candidate?.appleArtistId != null && !url.isNullOrBlank() && width > 0 && height > 0) {
+                    backdropUrl = url
+                    value = AppleArtistMedia(videoUrl = videoUrl, appleArtistId = candidate.appleArtistId,
+                        storefront = lookup.storefront, backdropUrl = backdropUrl)
                     stage = "image_decode"
                     reason = "image_request_failed"
                     decoded = withContext(Dispatchers.IO) {
@@ -121,7 +125,7 @@ internal fun rememberAppleArtistPhoto(
             reason = "awaiting_first_frame"
         }
         value = AppleArtistMedia(decoded, videoUrl,
-            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront)
+            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront, backdropUrl = backdropUrl)
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
             .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"" } ?: "none"
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.

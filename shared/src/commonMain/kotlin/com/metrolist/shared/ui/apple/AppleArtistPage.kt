@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -80,6 +79,7 @@ internal fun AppleArtistPage(
         rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
             references, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
+    val backdrop = rememberArtistBackdrop(media?.backdropUrl)
     var videoFailed by remember(media?.videoUrl) { mutableStateOf(false) }
     val videoUrl = media?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
     val monthlyMillions = remember(artist.monthlyListeners) { artistMonthlyListenersInMillions(artist.monthlyListeners) }
@@ -91,27 +91,34 @@ internal fun AppleArtistPage(
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
         val baseHeroHeight = maxWidth
         val density = LocalDensity.current
-        val stretch = rememberArtistHeroStretch(listState, with(density) { baseHeroHeight.toPx() })
+        val baseHeroPx = with(density) { baseHeroHeight.toPx() }
+        val stretch = rememberArtistHeroStretch(listState, baseHeroPx)
+        val heroScrollPx = {
+            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat()
+            else baseHeroPx + with(density) { ArtistHeroTopInset.toPx() }
+        }
+        AppleArtistBackdrop(backdrop, heroHeightPx = { baseHeroPx + stretch.extraPx }, heroScrollPx = heroScrollPx,
+            modifier = Modifier.fillMaxSize())
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(stretch.connection),
             overscrollEffect = null,
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
             item(key = "modern_artist_hero") {
-                Box(Modifier.fillMaxWidth().height(baseHeroHeight + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
+                val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
+                Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroTopInset + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
                     if (media?.bitmap != null || videoUrl != null) {
-                        AppleArtistPhoto(media?.bitmap, Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = stretch.zoom; scaleY = stretch.zoom
-                        },
+                        AppleArtistHeroArtwork(media?.bitmap, Modifier.fillMaxSize().padding(top = ArtistHeroTopInset)
+                            .artistHeroEdgeFade().graphicsLayer {
+                                scaleX = stretch.zoom; scaleY = stretch.zoom
+                                alpha = if (backdrop != null) 1f - blurProgress else 1f
+                            }.then(if (blurProgress > 0f) Modifier.splitBackdropBlur(ArtistHeroScrollBlurRadiusPx * blurProgress) else Modifier),
                             videoLayer = if (videoUrl != null) { { videoModifier ->
                                 modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
                                     videoFailed = true
                                     Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=error fallback=photo_or_neutral")
                                 }, { ready -> if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame") })
                             } } else null)
-                    } else {
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF181818), Color.Black))))
                     }
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                        0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+                    // The edge mask reveals the continuous backdrop, rather than a black lower band.
                     // Both controls belong to the scrolling hero, not a viewport-pinned toolbar.
                     Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()
                         .windowInsetsPadding(headerWindowInsets).padding(16.dp),
@@ -124,7 +131,7 @@ internal fun AppleArtistPage(
                     }
                     AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
-                    // Overlay only in the existing 24dp below the title; hero/title/actions do not move.
+                    // Keep the centered name/listener relationship as the media frame moves down.
                     monthlyListeners?.let { listeners ->
                         Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
