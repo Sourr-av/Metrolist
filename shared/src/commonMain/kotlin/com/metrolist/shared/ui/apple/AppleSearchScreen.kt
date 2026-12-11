@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
@@ -108,14 +109,15 @@ internal fun AppleSearchScreen(
     AppleStyleTheme {
         AppleArtistNeutralTheme {
             Box(modifier.fillMaxSize().background(Color.Black)) {
-                // Scene extends behind the floating footer; only the list is captured for glass.
+                // Capture a complete, clipped viewport (including empty black pixels), not a
+                // transparent list alone. Footer/effect nodes remain outside the source.
                 val glassSource = searchGlass
                 val footerHeight = remember { mutableStateOf(0.dp) }
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().appleGlassSource(glassSource)
+                    .clipToBounds().background(Color.Black)) {
                 if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
-                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()
-                        .appleGlassSource(glassSource),
+                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = footerHeight.value + 16.dp)) {
                     if (idle) {
                         if (state.searchHistory.isNotEmpty()) {
@@ -236,15 +238,18 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         AppleSearchCircle(AppleChromeIcons.Home, stringResource(Res.string.home), home)
         AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp)) {
-          Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+          Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).align(Alignment.Center)
+              .padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
             BasicTextField(value = query, onValueChange = change,
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 14.dp).focusRequester(focusRequester),
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp).focusRequester(focusRequester),
                 textStyle = AppleStyleTypography.row.copy(color = Color.White), singleLine = true,
                 cursorBrush = SolidColor(Color.White), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) search(query) }),
                 decorationBox = { inner ->
-                    Box {
+                    // One centered slot for both hint and editable text. No asymmetric
+                    // baseline/vertical padding between these two render paths.
+                    Box(Modifier.heightIn(min = 52.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) Text(text.searchPlaceholder, style = AppleStyleTypography.row,
                             color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         inner()

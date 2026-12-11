@@ -18,10 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -90,15 +90,14 @@ fun AppleMiniPlayer(
                         )
                     }
                 }
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).clipToBounds()) {
                     Text(
                         text = title,
                         style = AppleStyleTypography.miniTitle,
-                        fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = marqueeModifier,
+                        modifier = Modifier.clipToBounds().then(marqueeModifier),
                     )
                     Text(
                         text = artist,
@@ -106,7 +105,7 @@ fun AppleMiniPlayer(
                         color = Color.White.copy(alpha = 0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = marqueeModifier,
+                        modifier = Modifier.clipToBounds().then(marqueeModifier),
                     )
                 }
                 if (isLoading) {

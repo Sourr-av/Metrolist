@@ -71,7 +71,7 @@ object AppleStyleTypography {
         val lyrics: TextStyle,
     )
 
-    private fun styles(text: FontFamily, display: FontFamily): Styles {
+    internal fun styles(text: FontFamily, display: FontFamily): Styles {
         fun style(size: Int, weight: FontWeight): TextStyle = TextStyle(
             fontFamily = if (usesDisplay(size.toFloat())) display else text,
             fontSize = size.sp,
@@ -88,11 +88,11 @@ object AppleStyleTypography {
             playerTitle = style(22, FontWeight.SemiBold).copy(lineHeight = 26.sp),
             playerArtist = style(16, FontWeight.Normal).copy(lineHeight = 20.sp),
             playerTime = style(12, FontWeight.Normal).copy(lineHeight = 16.sp),
-            row = style(17, FontWeight.Medium),
+            row = style(17, FontWeight.Normal),
             collectionSubtitle = style(16, FontWeight.Normal),
             collectionMetadata = style(12, FontWeight.Normal),
             collectionRow = style(16, FontWeight.Normal),
-            miniTitle = style(15, FontWeight.SemiBold),
+            miniTitle = style(15, FontWeight.Medium),
             caption = style(13, FontWeight.Normal),
             button = style(16, FontWeight.SemiBold),
             lyrics = style(32, FontWeight.Bold),
