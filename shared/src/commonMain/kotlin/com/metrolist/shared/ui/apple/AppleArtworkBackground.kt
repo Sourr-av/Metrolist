@@ -52,7 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
-private const val SplitBlurRadiusPx = 90f
+private const val MaxSplitBlurRadiusPx = 110f
 private val ArtworkFade = 28.dp
 private val ArtworkTopFade = 32.dp
 
@@ -72,7 +72,7 @@ internal fun AppleSplitArtworkBackground(
     LaunchedEffect(tint) {
         Logger.d("ModernLayout", "dominantColourArgb=${tint.toArgb().toUInt().toString(16)} " +
             "colourOverlay=none neutral=$neutral " +
-            "backdropBlurPath=$splitBackdropBlurPath radiusPx=$SplitBlurRadiusPx saturation=${if (neutral) 0f else 1f} " +
+            "backdropBlurPath=$splitBackdropBlurPath radiiPx=8,45,110 progressiveDistanceDp=0..260 saturation=${if (neutral) 0f else 1f} " +
             "zoom=1.04 continuation=verticalMirror decodePx=256 fadeDp=${ArtworkFade.value}")
     }
     val noise = remember {
@@ -95,14 +95,19 @@ internal fun AppleSplitArtworkBackground(
                 "sharpVisibleBottomPx=${geometry.bottom * density.density} " +
                 "sharpSizeDp=${geometry.size} sharpBottomFraction=0.545 zoom=1.04")
         }
-        // Mirror the SAME square mapping at its edges, then blur the whole continuous surface.
-        // A 180-degree rotation would reverse left/right and break pixel alignment at the join.
-        Box(Modifier.fillMaxSize().splitBackdropBlur(SplitBlurRadiusPx)) {
-            SplitBackdropImage(artwork.albumSquareUrl, neutral, geometry,
-                Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
-            if (nextArtworkUrl != null) {
-                SplitBackdropImage(nextArtworkUrl, neutral, geometry,
-                    Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
+        // Decode once per source, then reuse the bitmap across three real blur levels.
+        val currentLevels = rememberSplitBackdropLevels(artwork.albumSquareUrl)
+        val nextLevels = rememberSplitBackdropLevels(nextArtworkUrl)
+        for ((index, stage) in SplitBlurStages.withIndex()) {
+            // Each stronger blurred image enters with a smooth distance mask. No control capture.
+            Box(Modifier.fillMaxSize().splitBlurDistanceMask(geometry, stage)
+                .splitBackdropBlur(stage.radiusPx)) {
+                SplitBackdropImage(currentLevels?.get(index), neutral, geometry,
+                    Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() })
+                if (nextArtworkUrl != null) {
+                    SplitBackdropImage(nextLevels?.get(index), neutral, geometry,
+                        Modifier.fillMaxSize().graphicsLayer { alpha = progress() })
+                }
             }
         }
         // No sampled-colour wash: preserve the actual blurred colours and only dim for legibility.
@@ -158,11 +163,36 @@ internal fun AppleSplitArtworkBackground(
     }
 }
 
-/** Independently decoded 256px source; it cannot reuse or change the 1600px full-artwork key. */
+/** Only mask the already-blurred artwork, never the panel or controls. */
+private fun Modifier.splitBlurDistanceMask(geometry: SplitArtworkGeometry, stage: SplitBlurStage): Modifier {
+    if (stage.fadeEndDp == 0f) return this
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val heightDp = (size.height / density).coerceAtLeast(1f)
+        val positions = buildList {
+            add(0f)
+            add(heightDp)
+            for (i in 0..8) {
+                val distance = stage.fadeStartDp + (stage.fadeEndDp - stage.fadeStartDp) * i / 8f
+                add((geometry.top - distance).coerceIn(0f, heightDp))
+                add((geometry.bottom + distance).coerceIn(0f, heightDp))
+            }
+        }.distinct().sorted()
+        val mask = Brush.verticalGradient(*positions.map { y ->
+            val distance = maxOf(geometry.top - y, y - geometry.bottom, 0f)
+            (y / heightDp) to Color.White.copy(alpha = splitBlurStageAlpha(stage, distance))
+        }.toTypedArray())
+        onDrawWithContent {
+            drawContent()
+            drawRect(mask, blendMode = BlendMode.DstIn)
+        }
+    }
+}
+
+/** One independent 256px decode per source, shared by all stages; never the 1600px hero key. */
 @Composable
-private fun SplitBackdropImage(url: String?, neutral: Boolean, geometry: SplitArtworkGeometry, modifier: Modifier) {
+private fun rememberSplitBackdropLevels(url: String?): List<ImageBitmap>? {
     val context = LocalPlatformContext.current
-    val bitmap by produceState<ImageBitmap?>(null, context, url) {
+    val levels by produceState<List<ImageBitmap>?>(null, context, url) {
         value = null
         if (url.isNullOrBlank()) return@produceState
         try {
@@ -172,7 +202,10 @@ private fun SplitBackdropImage(url: String?, neutral: Boolean, geometry: SplitAr
                     .precision(Precision.EXACT).scale(Scale.FILL)
                     .memoryCacheKey("modern-split-backdrop:$resolved:256").build()
                 val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image
-                image?.let(::prepareSplitBackdrop)
+                image?.let {
+                    val source = prepareSplitBackdrop(it)
+                    SplitBlurStages.map { stage -> prepareSplitBackdropLevel(source, stage.fallbackDivisor) }
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -180,10 +213,14 @@ private fun SplitBackdropImage(url: String?, neutral: Boolean, geometry: SplitAr
             Logger.d("ModernLayout", "backdropLoad=failed fallback=nearBlack")
         }
     }
+    return levels
+}
+
+@Composable
+private fun SplitBackdropImage(image: ImageBitmap?, neutral: Boolean, geometry: SplitArtworkGeometry, modifier: Modifier) {
     val desaturate = remember(neutral) {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(if (neutral) 0f else 1f) })
     }
-    val image = bitmap
     val density = LocalDensity.current.density
     Box(modifier.drawWithCache {
         val tileSize = geometry.size * density
@@ -191,8 +228,8 @@ private fun SplitBackdropImage(url: String?, neutral: Boolean, geometry: SplitAr
         val tileLeft = (size.width - tileSize) / 2f
         val sourceSide = image?.let { minOf(it.width, it.height) } ?: 0
         val sourceOffset = image?.let { IntOffset((it.width - sourceSide) / 2, (it.height - sourceSide) / 2) } ?: IntOffset.Zero
-        val first = kotlin.math.floor((-tileTop - SplitBlurRadiusPx * 3) / tileSize).toInt()
-        val last = ceil((size.height - tileTop + SplitBlurRadiusPx * 3) / tileSize).toInt()
+        val first = kotlin.math.floor((-tileTop - MaxSplitBlurRadiusPx * 3) / tileSize).toInt()
+        val last = ceil((size.height - tileTop + MaxSplitBlurRadiusPx * 3) / tileSize).toInt()
         onDrawBehind {
             if (image != null && sourceSide > 0) {
                 for (index in first..last) {

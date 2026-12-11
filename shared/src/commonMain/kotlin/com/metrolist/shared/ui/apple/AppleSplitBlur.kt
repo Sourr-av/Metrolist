@@ -8,3 +8,6 @@ import coil3.Image
 internal expect val splitBackdropBlurPath: String
 internal expect fun Modifier.splitBackdropBlur(radiusPx: Float): Modifier
 internal expect fun prepareSplitBackdrop(image: Image): ImageBitmap
+
+/** Older Android prepares distinct resolutions; hardware blur platforms reuse the same source. */
+internal expect fun prepareSplitBackdropLevel(source: ImageBitmap, divisor: Int): ImageBitmap

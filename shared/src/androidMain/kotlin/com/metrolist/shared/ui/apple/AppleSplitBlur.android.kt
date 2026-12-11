@@ -8,14 +8,14 @@ import androidx.annotation.RequiresApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import coil3.Image
 import com.metrolist.shared.ui.utils.toImageBitmap
-import coil3.toBitmap
 
 internal actual val splitBackdropBlurPath: String =
-    if (Build.VERSION.SDK_INT >= 31) "android_api_${Build.VERSION.SDK_INT}:RenderEffect" else "android_api_${Build.VERSION.SDK_INT}:256_to_16px_upscale_High"
+    if (Build.VERSION.SDK_INT >= 31) "android_api_${Build.VERSION.SDK_INT}:RenderEffect" else "android_api_${Build.VERSION.SDK_INT}:progressive_downsample_4_12_24_High"
 
 internal actual fun Modifier.splitBackdropBlur(radiusPx: Float): Modifier =
     if (Build.VERSION.SDK_INT >= 31) withSplitRenderEffect(radiusPx) else this
@@ -26,14 +26,13 @@ private fun Modifier.withSplitRenderEffect(radiusPx: Float): Modifier {
     return graphicsLayer { renderEffect = effect }
 }
 
-internal actual fun prepareSplitBackdrop(image: Image): ImageBitmap {
-    if (Build.VERSION.SDK_INT >= 31) return image.toImageBitmap()
-    var bitmap = image.toBitmap()
-    if (Build.VERSION.SDK_INT >= 26 && bitmap.config == Bitmap.Config.HARDWARE) {
-        bitmap = checkNotNull(bitmap.copy(Bitmap.Config.ARGB_8888, false))
-    }
-    // Deliberately downsample the independently decoded 256px image to 1/16 before High filtering.
-    // Never recycle Coil-owned bitmaps or mutate the full-artwork memory-cache entry.
-    return Bitmap.createScaledBitmap(bitmap, (bitmap.width / 16).coerceAtLeast(1),
-        (bitmap.height / 16).coerceAtLeast(1), true).asImageBitmap()
+internal actual fun prepareSplitBackdrop(image: Image): ImageBitmap = image.toImageBitmap()
+
+internal actual fun prepareSplitBackdropLevel(source: ImageBitmap, divisor: Int): ImageBitmap {
+    if (Build.VERSION.SDK_INT >= 31) return source
+    val bitmap = source.asAndroidBitmap()
+    // Three distinct resolutions approximate increasing softness on older Android. All processing
+    // happens once per source off the UI thread; never mutate/recycle Coil-owned pixels.
+    return Bitmap.createScaledBitmap(bitmap, (bitmap.width / divisor).coerceAtLeast(1),
+        (bitmap.height / divisor).coerceAtLeast(1), true).asImageBitmap()
 }

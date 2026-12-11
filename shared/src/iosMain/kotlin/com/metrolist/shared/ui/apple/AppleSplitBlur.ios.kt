@@ -13,3 +13,5 @@ internal actual fun Modifier.splitBackdropBlur(radiusPx: Float): Modifier = grap
     renderEffect = BlurEffect(radiusX = radiusPx, radiusY = radiusPx, edgeTreatment = TileMode.Clamp)
 }
 internal actual fun prepareSplitBackdrop(image: Image): ImageBitmap = image.toImageBitmap()
+
+internal actual fun prepareSplitBackdropLevel(source: ImageBitmap, divisor: Int): ImageBitmap = source
