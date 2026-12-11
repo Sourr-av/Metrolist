@@ -14,10 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.SongItem
@@ -37,6 +39,9 @@ internal fun AppleArtistSectionTitle(title: String, browse: (() -> Unit)? = null
             .padding(horizontal = 20.dp, vertical = 16.dp))
 }
 
+internal fun artistSongSlotHeight(titleLine: Dp, subtitleLine: Dp): Dp =
+    maxOf(52.dp, titleLine + subtitleLine + 10.5.dp) + 14.dp
+
 @Composable
 internal fun AppleArtistSongs(
     songs: List<SongItem>, browse: (() -> Unit)?, currentSongId: String?, playing: Boolean,
@@ -55,18 +60,21 @@ internal fun AppleArtistSongs(
             // Every column uses the same row slots. Include scaled SF line heights so larger
             // system text stays aligned too, rather than letting each song size its own row.
             val density = LocalDensity.current
-            val textHeight = with(density) {
-                AppleStyleTypography.row.lineHeight.toDp() + AppleStyleTypography.caption.lineHeight.toDp()
-            } + 10.5.dp // text-to-divider spacing plus divider
-            val rowHeight = maxOf(52.dp, textHeight) + 14.dp // artwork/content + 7dp each side
+            val rowHeight = with(density) {
+                artistSongSlotHeight(AppleStyleTypography.row.lineHeight.toDp(), AppleStyleTypography.caption.lineHeight.toDp())
+            }
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(shown.chunked(rows)) { _, column ->
                     Column(Modifier.width(columnWidth)) {
                         column.forEach { song -> key(song.id) {
-                            container(song) {
-                                AppleArtistSong(song, currentSongId == song.id, playing, { click(song) }, { menu(song) },
-                                    liked?.invoke(song.id) == true, like?.let { { it(song) } },
-                                    modifier = Modifier.height(rowHeight), reserveSubtitle = true)
+                            // Constrain the swipe host as well as its content. Its action icons
+                            // can otherwise impose a larger minimum than this row's own height.
+                            Box(Modifier.fillMaxWidth().requiredHeight(rowHeight).clipToBounds()) {
+                                container(song) {
+                                    AppleArtistSong(song, currentSongId == song.id, playing, { click(song) }, { menu(song) },
+                                        liked?.invoke(song.id) == true, like?.let { { it(song) } },
+                                        modifier = Modifier.requiredHeight(rowHeight), reserveSubtitle = true)
+                                }
                             }
                         } }
                     }

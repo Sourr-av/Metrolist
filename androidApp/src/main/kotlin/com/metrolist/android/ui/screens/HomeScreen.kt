@@ -66,6 +66,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
@@ -210,6 +212,17 @@ fun HomeScreen(
     val modernHome = com.metrolist.shared.ui.apple.LocalAppleHomeLayout.current
     LaunchedEffect(modernHome) {
         if (modernHome) selectedChip?.let(viewModel.shared::toggleChip)
+    }
+    val latestHomeState by rememberUpdatedState(uiState)
+    LifecycleResumeEffect(modernHome, rootActive) {
+        val state = latestHomeState
+        // Home is retained in navigation; returning/resuming must revalidate Listen Again
+        // rather than leaving the initial API/local-history snapshot indefinitely.
+        if (modernHome && rootActive && networkState.connected && state.selectedChip == null &&
+            !state.isLoading && !state.isRefreshing && !state.isRevalidating && !state.isContentLoading) {
+            viewModel.shared.refresh {}
+        }
+        onPauseOrDispose { }
     }
     val enablePullToRefresh = !isTv
     val topPadding = tabContentTopPadding()

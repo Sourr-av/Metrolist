@@ -1004,6 +1004,7 @@ fun MetrolistApp(
                             accountName = accountName,
                             accountThumbnail = accountThumbnail,
                             hasPendingUpdate = hasPendingUpdate,
+                            avatarSize = if (modernHomePage) 40.dp else 24.dp,
                         )
                     }
                     if (showAccountMenu) {
@@ -1510,14 +1511,19 @@ fun MetrolistApp(
                                             if (shouldShowTopBar && modernHomePage) {
                                                 com.metrolist.shared.ui.apple.AppleStyleTheme {
                                                     Row(Modifier.fillMaxWidth()
+                                                        .background(Color.Black)
                                                         .windowInsetsPadding(WindowInsets.statusBars)
-                                                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                                                        .height(64.dp).padding(horizontal = 20.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.SpaceBetween) {
-                                                        Text(stringResource(Res.string.home),
-                                                            style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
-                                                            color = Color.White, modifier = Modifier.weight(1f))
-                                                        appAccountButton(Modifier.size(48.dp))
+                                                        Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.CenterStart) {
+                                                            Text(stringResource(Res.string.home),
+                                                                style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
+                                                                color = Color.White)
+                                                        }
+                                                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                                            appAccountButton(Modifier.size(48.dp))
+                                                        }
                                                     }
                                                 }
                                             } else if (shouldShowTopBar) {
@@ -1670,8 +1676,8 @@ fun MetrolistApp(
                                             }
                                         },
                                         modifier =
-                                            Modifier
-                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                                            Modifier.then(if (modernHomePage) Modifier else
+                                                Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)),
                                     ) { scaffoldPadding ->
                                         Box(
                                             Modifier
@@ -2192,13 +2198,14 @@ private fun TopBarProfileAvatar(
     accountName: String,
     accountThumbnail: String,
     hasPendingUpdate: Boolean,
+    avatarSize: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
-    Box(modifier = Modifier.size(30.dp)) {
+    Box(modifier = Modifier.size(avatarSize + 6.dp)) {
         Box(
             modifier =
                 Modifier
                     .align(Alignment.Center)
-                    .size(24.dp)
+                    .size(avatarSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer),
             contentAlignment = Alignment.Center,
@@ -2222,7 +2229,7 @@ private fun TopBarProfileAvatar(
                         MetrolistIcons.Outlined.AccountCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(avatarSize),
                     )
                 }
                 CoilAsyncImage(
@@ -2240,7 +2247,7 @@ private fun TopBarProfileAvatar(
                     MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = stringResource(Res.string.profile),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(avatarSize),
                 )
             }
         }

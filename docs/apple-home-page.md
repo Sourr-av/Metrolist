@@ -27,3 +27,11 @@ Entering the modern layout clears an existing in-memory chip selection through t
 Added pure shelf-order fixtures for featured/recent promotion, exclusions, stable remaining order and empty/sparse data; **not executed**. Static touched-Kotlin syntax/resources, protected-source gates, callback wiring, API signatures and diff checks only. **No Gradle build, Kotlin test execution, device/rendering or pixel-perfect claim.**
 
 On the phone check: Home large title/account/History, signed-in/out, first load/restore, empty/offline/retry, pull-to-refresh/pagination, actual feature/recent order and hidden sections; card/song tap, long-press menus and overflow anchor, disabled offline items, video/podcast/album/artist navigation; font scaling, small screen, rotation into legacy landscape, modern OFF, tablet/rail/desktop; dock/mini-player overlap and scroll-to-top. Current sources and per-item metadata govern what cards are available.
+
+## Header alignment/pinning and Listen Again revalidation
+
+Home header now has a black, fixed **64dp content row** below status-bar insets. Title and profile each occupy a centered **48dp slot**. Modern Home's visible avatar grows from the legacy 24dp to 40dp to match the large-title scale; legacy avatar sizes and update badges retain their defaults. The modern Home Scaffold no longer attaches the collapsing top-app-bar nested-scroll connection, and its header has no scroll behavior. Only feed content scrolls; the opaque header prevents rows drawing through it.
+
+A modern-Home `LifecycleResumeEffect` revalidates on returning/resuming while active and connected, unless an initial load/refresh/revalidation/content load or chip reset is already in progress. This calls the existing refresh pipeline (API home plus fresh local most-played query) rather than only displaying the retained first snapshot. Existing pull-to-refresh remains. No DB data is modified and no fake/random reshuffle is added: the server can legitimately return the same Listen Again songs. No promise of a different ordering per request. Verify resume/navigation and playback→return→Home with signed-in/out accounts and offline states.
+
+Static checks only; no build/device or Kotlin-test execution.
