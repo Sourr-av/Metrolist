@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.apple.AppleHomeTheme
+import com.metrolist.shared.ui.apple.appleHomeShelves
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -214,6 +216,7 @@ fun HomeContent(
     header: (LazyListScope.() -> Unit)? = null,
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
+    modernLayout: Boolean = false,
 ) {
     val activeSongId =
         remember(currentSongId) {
@@ -221,66 +224,74 @@ fun HomeContent(
         }
     val localShelfCache = remember { HomeShelfCache() }
     val paginationScrollConnection = rememberHomePagination(uiState, listState, onLoadMore)
-    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val isWide = maxWidth > 840.dp
-        val effectiveShelves =
-            shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
+    AppleHomeTheme(modernLayout) {
+        BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val isWide = maxWidth > 840.dp
+            val effectiveShelves =
+                shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
 
-        DragScrollableColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().nestedScroll(paginationScrollConnection).desktopArrowScroll(listState),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
-        ) {
-            header?.invoke(this)
+            DragScrollableColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().nestedScroll(paginationScrollConnection).desktopArrowScroll(listState),
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
+            ) {
+                header?.invoke(this)
 
-            renderHomeShelves(
-                shelves = effectiveShelves,
-                shuffleLabel = text.shuffle,
-                onItemClick = onItemClick,
-                onVideoItemClick = onVideoItemClick,
-                onSpeedDialItemClick = onSpeedDialItemClick,
-                onItemLongClick = onItemLongClick,
-                onShuffleSongs = onShuffleSongs,
-                onPlaySongs = onPlaySongs,
-                onLibraryClick = onLibraryClick,
-                onLocalShelfClick = onLocalShelfClick,
-                onSpeedDialItemLongClick = onSpeedDialItemLongClick,
-                onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
-                onArtistClick = onArtistClick,
-                onAlbumClick = onAlbumClick,
-                onPlayAlbum = onPlayAlbum,
-                currentSongId = activeSongId,
-                isPlaying = isPlaying,
-                isItemEnabled = isItemEnabled,
-                onShowSurpriseMenu = onShowSurpriseMenu,
-                onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
-                isLandscape = isLandscape,
-                speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
-                isWide = isWide,
+                if (modernLayout) {
+                    appleHomeShelves(effectiveShelves, onItemClick, onVideoItemClick, onItemLongClick,
+                        onLocalShelfClick, activeSongId, isPlaying, isItemEnabled)
+                } else {
+                    renderHomeShelves(
+                        shelves = effectiveShelves,
+                        shuffleLabel = text.shuffle,
+                        onItemClick = onItemClick,
+                        onVideoItemClick = onVideoItemClick,
+                        onSpeedDialItemClick = onSpeedDialItemClick,
+                        onItemLongClick = onItemLongClick,
+                        onShuffleSongs = onShuffleSongs,
+                        onPlaySongs = onPlaySongs,
+                        onLibraryClick = onLibraryClick,
+                        onLocalShelfClick = onLocalShelfClick,
+                        onSpeedDialItemLongClick = onSpeedDialItemLongClick,
+                        onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
+                        onArtistClick = onArtistClick,
+                        onAlbumClick = onAlbumClick,
+                        onPlayAlbum = onPlayAlbum,
+                        currentSongId = activeSongId,
+                        isPlaying = isPlaying,
+                        isItemEnabled = isItemEnabled,
+                        onShowSurpriseMenu = onShowSurpriseMenu,
+                        onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
+                        isLandscape = isLandscape,
+                        speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
+                        isWide = isWide,
+                    )
+
+                }
+
+                if (uiState.isContentLoading || uiState.isLoadingMore) {
+                    item(key = "home_content_loading") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            ContainedLoadingIndicator(Modifier.semantics { contentDescription = text.loading })
+                        }
+                    }
+                }
+
+                if (!uiState.isLoading && uiState.error.isNullOrBlank() && uiState.loadMoreError && onLoadMore != null) {
+                    item(key = "home_load_more_retry") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = onLoadMore, shapes = ButtonDefaults.shapes()) { Text(text.tryAgain) }
+                        }
+                    }
+                }
+            }
+
+            HomeRevalidationIndicator(
+                visible = uiState.isRevalidating,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
             )
-
-            if (uiState.isContentLoading || uiState.isLoadingMore) {
-                item(key = "home_content_loading") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator(Modifier.semantics { contentDescription = text.loading })
-                    }
-                }
-            }
-
-            if (!uiState.isLoading && uiState.error.isNullOrBlank() && uiState.loadMoreError && onLoadMore != null) {
-                item(key = "home_load_more_retry") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = onLoadMore, shapes = ButtonDefaults.shapes()) { Text(text.tryAgain) }
-                    }
-                }
-            }
         }
-
-        HomeRevalidationIndicator(
-            visible = uiState.isRevalidating,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
-        )
     }
 }
 

@@ -805,6 +805,8 @@ fun MetrolistApp(
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
         val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
+        val modernHomeLayout = useModernNavigationDock && LocalConfiguration.current.screenWidthDp < 600 && !isLandscape
+        val modernHomePage = modernHomeLayout && currentRoute == Screen.Home
         val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val activeDockGlass = if (modernSearchDock) searchGlass else dockGlass
@@ -1013,7 +1015,7 @@ fun MetrolistApp(
                                 navigator.navigate(Screen.SwitchChannel)
                             },
                             onNavigateToHistory =
-                                if (navigationState.topLevelRoute == Screen.Library) {
+                                if (navigationState.topLevelRoute == Screen.Library || modernHomePage) {
                                     { navigator.navigate(Screen.History) }
                                 } else {
                                     null
@@ -1424,6 +1426,7 @@ fun MetrolistApp(
                             LocalImmersiveContent provides immersiveContent,
                             com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass.takeIf { useModernNavigationDock },
                             com.metrolist.shared.ui.apple.LocalAppleSearchGlassBackdrop provides searchGlass.takeIf { useModernNavigationDock },
+                            com.metrolist.shared.ui.apple.LocalAppleHomeLayout provides modernHomeLayout,
                             com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout provides
                                 if (modernSearchDock) com.metrolist.shared.ui.apple.AppleSearchDockLayout(
                                     bottomInset = if (isImeVisible) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else safeBottomPadding,
@@ -1437,7 +1440,7 @@ fun MetrolistApp(
                                 adaptiveLayout = adaptiveLayout,
                                 navigationSuiteType = navigationSuiteType,
                                 navigationVisible = shouldShowNavigationBar,
-                                containerColor = if (pureBlack || modernSearchDock) Color.Black else MaterialTheme.colorScheme.surface,
+                                containerColor = if (pureBlack || modernSearchDock || modernHomePage) Color.Black else MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
                                 floatingNavigation = useFloatingNavBar,
                                 onFloatingNavigationOccupiedHeightChanged = {
@@ -1504,7 +1507,20 @@ fun MetrolistApp(
                                         containerColor = Color.Transparent,
                                         contentWindowInsets = WindowInsets(0),
                                         topBar = {
-                                            if (shouldShowTopBar) {
+                                            if (shouldShowTopBar && modernHomePage) {
+                                                com.metrolist.shared.ui.apple.AppleStyleTheme {
+                                                    Row(Modifier.fillMaxWidth()
+                                                        .windowInsetsPadding(WindowInsets.statusBars)
+                                                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween) {
+                                                        Text(stringResource(Res.string.home),
+                                                            style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
+                                                            color = Color.White, modifier = Modifier.weight(1f))
+                                                        appAccountButton(Modifier.size(48.dp))
+                                                    }
+                                                }
+                                            } else if (shouldShowTopBar) {
                                                 val topBarTitle: @Composable () -> Unit = {
                                                     AppTitleWithUpdateWarning(
                                                         title =

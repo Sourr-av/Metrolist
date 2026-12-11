@@ -207,6 +207,10 @@ fun HomeScreen(
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val modernHome = com.metrolist.shared.ui.apple.LocalAppleHomeLayout.current
+    LaunchedEffect(modernHome) {
+        if (modernHome) selectedChip?.let(viewModel.shared::toggleChip)
+    }
     val enablePullToRefresh = !isTv
     val topPadding = tabContentTopPadding()
 
@@ -245,6 +249,7 @@ fun HomeScreen(
             )
         }
         HomeContent(
+            modernLayout = modernHome,
             uiState = uiState,
             shelfCache = viewModel.shared.shelfCache,
             onLoadMore = viewModel.shared::loadMoreSections,
@@ -339,7 +344,7 @@ fun HomeScreen(
                         }
                     }
 
-                    else -> {
+                    else -> if (!modernHome) {
                         item {
                             ChipShelf(
                                 options = uiState.chips,
@@ -391,7 +396,7 @@ fun HomeScreen(
             homeContent()
         }
 
-        if (!isTv) {
+        if (!isTv && !modernHome) {
             AnimatedVisibility(
                 visible = (LocalIsTv.current || showFloatingActions),
                 enter = fadeIn() + slideInVertically { it / 2 },
