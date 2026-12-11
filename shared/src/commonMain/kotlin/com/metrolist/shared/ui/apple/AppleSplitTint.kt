@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.lerp
 
 internal const val SplitTintStartDp = 24f
 internal const val SplitTintEndDp = 300f
-internal const val SplitTintMaxAlpha = 0.82f
+internal const val SplitTintMaxAlpha = 0.90f
 
 /** Keep the join natural; progressively suppress reflected shapes farther from the sharp artwork. */
 internal fun splitBackdropTintAlpha(distanceDp: Float): Float {

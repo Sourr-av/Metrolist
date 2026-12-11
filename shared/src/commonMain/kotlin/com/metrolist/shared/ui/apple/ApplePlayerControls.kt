@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -119,7 +120,7 @@ internal fun ApplePlayerControls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppleIconButton(AppleIcons.Previous, stringResource(Res.string.previous), onPrevious,
-                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 40.dp, glyphHeight = 22.dp,
+                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 46.dp, glyphHeight = 28.dp,
                     tint = Color.White.copy(alpha = 0.88f))
                 Box(playPauseModifier.size(48.dp), contentAlignment = Alignment.Center) {
                     if (isLoading && canControlPlayback) {
@@ -138,18 +139,21 @@ internal fun ApplePlayerControls(
                                 isPlaying -> Res.string.pause
                                 else -> Res.string.play
                             }),
-                            onClick = onTogglePlay, size = 48.dp, glyphWidth = 30.dp, glyphHeight = 38.dp, tint = Color.White,
+                            onClick = onTogglePlay, size = 48.dp, glyphWidth = 36.dp, glyphHeight = 44.dp, tint = Color.White,
                         )
                     }
                 }
                 AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
-                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 40.dp, glyphHeight = 22.dp,
+                    enabled = canControlPlayback, size = 48.dp, glyphWidth = 46.dp, glyphHeight = 28.dp,
                     tint = Color.White.copy(alpha = 0.88f))
             }
         }
         Spacer(Modifier.height(ApplePlayerMetrics.TransportToVolume))
-        Row(Modifier.fillMaxWidth().height(ApplePlayerMetrics.VolumeHeight).then(modernPlayerMeasuredRow("volume")), verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppleIcons.VolumeLow, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp))
+        // Correct the small observed ink overhang relative to the seek bar's rendered ends.
+        // Keep this inside the existing column; the taller slider touch target is unchanged.
+        Row(Modifier.fillMaxWidth().height(ApplePlayerMetrics.VolumeHeight).padding(horizontal = 2.dp)
+            .then(modernPlayerMeasuredRow("volume")), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppleIcons.VolumeLow, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp).clipToBounds())
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f).height(32.dp), contentAlignment = Alignment.Center) {
                 PlaybackProgressSlider(
@@ -164,7 +168,7 @@ internal fun ApplePlayerControls(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Icon(AppleIcons.VolumeHigh, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp))
+            Icon(AppleIcons.VolumeHigh, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp).clipToBounds())
         }
         Spacer(Modifier.height(ApplePlayerMetrics.VolumeToActions))
         BoxWithConstraints(Modifier.fillMaxWidth().height(ApplePlayerMetrics.ActionsHeight)
