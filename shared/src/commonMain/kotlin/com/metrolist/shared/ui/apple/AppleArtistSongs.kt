@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
@@ -51,13 +52,21 @@ internal fun AppleArtistSongs(
         BoxWithConstraints {
             val columnWidth = (maxWidth - 40.dp) * 0.90f
             val rows = ((shown.size + 1) / 2).coerceAtLeast(1)
+            // Every column uses the same row slots. Include scaled SF line heights so larger
+            // system text stays aligned too, rather than letting each song size its own row.
+            val density = LocalDensity.current
+            val textHeight = with(density) {
+                AppleStyleTypography.row.lineHeight.toDp() + AppleStyleTypography.caption.lineHeight.toDp()
+            } + 10.5.dp // text-to-divider spacing plus divider
+            val rowHeight = maxOf(52.dp, textHeight) + 14.dp // artwork/content + 7dp each side
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(shown.chunked(rows)) { _, column ->
                     Column(Modifier.width(columnWidth)) {
                         column.forEach { song -> key(song.id) {
                             container(song) {
                                 AppleArtistSong(song, currentSongId == song.id, playing, { click(song) }, { menu(song) },
-                                    liked?.invoke(song.id) == true, like?.let { { it(song) } })
+                                    liked?.invoke(song.id) == true, like?.let { { it(song) } },
+                                    modifier = Modifier.height(rowHeight), reserveSubtitle = true)
                             }
                         } }
                     }
@@ -69,9 +78,10 @@ internal fun AppleArtistSongs(
 
 @Composable
 internal fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean, click: () -> Unit, menu: (() -> Unit)?,
-    liked: Boolean, like: (() -> Unit)?, enabled: Boolean = !song.isUnavailable, showDuration: Boolean = false) {
+    liked: Boolean, like: (() -> Unit)?, enabled: Boolean = !song.isUnavailable, showDuration: Boolean = false,
+    modifier: Modifier = Modifier, reserveSubtitle: Boolean = false) {
     val explicitLabel = stringResource(Res.string.explicit)
-    Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.38f).currentSongSemantics(current, current && playing)
+    Row(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.38f).currentSongSemantics(current, current && playing)
         .combinedClickable(onClick = { if (enabled) click() else if (song.isUnavailable) UnavailableSongTaps.tapped() }, onLongClick = menu)
         .onSecondaryClick(menu).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -81,13 +91,14 @@ internal fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean,
                 Text(song.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (song.isExplicit) Text(stringResource(Res.string.modern_explicit_badge), color = AppleStyleColors.Muted,
-                    style = AppleStyleTypography.caption, modifier = Modifier.semantics { contentDescription = explicitLabel })
+                    maxLines = 1, overflow = TextOverflow.Clip, style = AppleStyleTypography.caption, modifier = Modifier.semantics { contentDescription = explicitLabel })
             }
             val subtitle = if (showDuration) listOfNotNull(
                 song.artists.joinToString(", ") { it.name }.takeIf(String::isNotBlank),
                 song.duration?.let { formatDuration(it * 1000) },
             ).joinToString(" · ") else song.album?.name ?: song.artists.joinToString(", ") { it.name }
-            if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+            if (reserveSubtitle || subtitle.isNotBlank()) Text(subtitle.ifBlank { if (reserveSubtitle) " " else "" },
+                style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
         }

@@ -174,3 +174,9 @@ Validation: static Kotlin syntax, framing/source guards and `git diff --check` o
 Restored the artist's media-only progressive scroll blur/crossfade (0–80px, full softness at 55% hero scroll) and added back source-only ramp coverage. The upper edge remains opaque at rest: no static top-edge fade into blur. Lower-edge fade and full-page blurred continuation remain unchanged; text/controls are outside the media blur.
 
 Expanded-list Play → Shuffle now starts at the same 20dp leading inset as the title and song artwork instead of centering the group. Top Songs layout gaps are equal at 20dp: title bottom 12 + actions top 8; actions bottom 13 + first song row top 7. This sits between the previous 28dp title-to-buttons and 15dp buttons-to-artwork spacing. The existing song-row padding/queues and main artist action order are unchanged. Static syntax/source/diff checks only; no build, test execution or device rendering verification.
+
+### Top Songs horizontal-column row alignment
+
+Top Songs preview columns now use identical row slots: max(52dp artwork, scaled title + subtitle line heights + 10.5dp divider spacing) + 14dp vertical padding. The slot is applied inside the existing swipe/action container, and the shelf reserves the subtitle line even when metadata is empty, so text/dividers do not shift between columns. Explicit badges are single-line to avoid growing a row at narrow widths. System font scaling is included instead of hard-clipping all rows to a fixed device-independent height. Expanded-list callers retain their existing natural-height sizing and subtitle behavior. Playback, queues, likes, menus, paging width and horizontal spacing are unchanged.
+
+Validation: touched Kotlin syntax, source guards, slot arithmetic and diff whitespace only; no build, Kotlin tests or device rendering verification. On-device check: swipe halfway between columns and compare all four artwork/text rows, including missing-subtitle and larger-system-text cases.
