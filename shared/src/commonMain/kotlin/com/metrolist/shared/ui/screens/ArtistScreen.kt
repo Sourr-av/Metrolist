@@ -2,6 +2,11 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
+import com.metrolist.shared.ui.apple.ArtistHeroStatus
+import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.ui.apple.AppleStyleGlass
+import com.metrolist.shared.ui.apple.appleGlass
 import com.metrolist.shared.ui.apple.AppleArtistHeroDiagnostic
 import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -468,16 +473,21 @@ private fun ArtistScreenContent(
         val titleBottom = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val surface = MaterialTheme.colorScheme.surface
         val headerTop = contentPadding.calculateTopPadding()
-        // PHASE 3A measurement gate only: no modern layout or displayed-image changes.
-        if (modernCollectionLayoutEnabled() && !isPlaceholder) {
-            AppleArtistHeroDiagnostic(
-                artistId = artist.id,
-                artistName = artist.title,
-                originalUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail,
-            )
-        }
+        // PHASE 3A-1 only: classify YouTube artwork before exposing the photo.
+        val modernArtist = modernCollectionLayoutEnabled()
+        val heroUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail
+        val heroStatus = if (modernArtist && !isPlaceholder) key(artist.id, artist.title, heroUrl) {
+            AppleArtistHeroDiagnostic(artistId = artist.id, artistName = artist.title, originalUrl = heroUrl)
+        } else ArtistHeroStatus.Loading
+        val noHero = modernArtist && heroStatus != ArtistHeroStatus.Photo
         // The picture stays put while the list scrolls; the page content slides up over it.
-        ArtistHeaderImage(
+        if (noHero) {
+            AppleArtistNoHeroHeader(
+                title = artist.displayTitle,
+                modifier = Modifier.padding(top = headerTop).fillMaxWidth().height(headerImageHeight),
+                titleModifier = Modifier.onGloballyPositioned { titleBottom.floatValue = it.boundsInWindow().bottom },
+            )
+        } else ArtistHeaderImage(
             imageUrl = if (squareHeader) artist.thumbnail ?: artist.banner else artist.banner ?: artist.thumbnail,
             square = squareHeader,
             headerVideoLayer = headerVideoLayer,
@@ -530,6 +540,7 @@ private fun ArtistScreenContent(
                     artist = artist,
                     isPlaceholder = isPlaceholder,
                     imageHeight = headerImageHeight,
+                    modernNoHero = noHero,
                     isWide = isWide,
                     isMedium = isMedium,
                     actionSize = actionSize,
@@ -604,9 +615,10 @@ private fun ArtistScreenContent(
             }
             LaunchedEffect(showAppBar) { onAppBarVisibleChange(showAppBar) }
             val progress by animateFloatAsState(if (showAppBar) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
-            val surface = MaterialTheme.colorScheme.surface
-            val iconColor = lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
-            val buttonModifier = Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
+            val surface = if (noHero) Color(0xFF080808) else MaterialTheme.colorScheme.surface
+            val iconColor = if (noHero) Color.White else lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
+            val buttonModifier = if (noHero) Modifier.appleGlass(CircleShape, AppleStyleGlass.ArtworkFill)
+                else Modifier.drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
             TopAppBar(
                 title = {
                     Text(
@@ -617,6 +629,8 @@ private fun ArtistScreenContent(
                                 .then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        style = if (noHero) AppleStyleTypography.rememberStyles().title else androidx.compose.material3.LocalTextStyle.current,
+                        color = if (noHero) Color.White else Color.Unspecified,
                     )
                 },
                 navigationIcon = {
@@ -849,6 +863,7 @@ private fun ArtistHeader(
     artist: ArtistItem,
     isPlaceholder: Boolean,
     imageHeight: Dp,
+    modernNoHero: Boolean = false,
     isWide: Boolean,
     isMedium: Boolean,
     actionSize: ArtistActionSize,
@@ -873,6 +888,7 @@ private fun ArtistHeader(
         Column(Modifier.widthIn(max = 1400.dp).fillMaxWidth()) {
             ArtistHeaderDetails(
                 artist = artist,
+                modernNoHero = modernNoHero,
                 isPlaceholder = isPlaceholder,
                 isWide = isWide,
                 isMedium = isMedium,
@@ -1008,6 +1024,7 @@ private fun Modifier.bannerEdgeMask(): Modifier =
 @Composable
 private fun ArtistHeaderDetails(
     artist: ArtistItem,
+    modernNoHero: Boolean = false,
     isPlaceholder: Boolean,
     isWide: Boolean,
     isMedium: Boolean,
@@ -1037,15 +1054,18 @@ private fun ArtistHeaderDetails(
                     },
             )
         val titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.boundsInWindow().bottom) }
-        if (isPlaceholder && artist.title.isBlank()) {
-            ArtistPlaceholderText(titleStyle, titleModifier.loadingShimmer(), 0.6f)
-        } else {
-            Text(
-                text = artist.displayTitle,
-                modifier = titleModifier.then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
-                style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        // The modern no-hero branch renders its title on the neutral gradient above.
+        if (!modernNoHero) {
+            if (isPlaceholder && artist.title.isBlank()) {
+                ArtistPlaceholderText(titleStyle, titleModifier.loadingShimmer(), 0.6f)
+            } else {
+                Text(
+                    text = artist.displayTitle,
+                    modifier = titleModifier.then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
+                    style = titleStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
         if (isPlaceholder) {
             Column(Modifier.loadingShimmer().clearAndSetSemantics {}) {

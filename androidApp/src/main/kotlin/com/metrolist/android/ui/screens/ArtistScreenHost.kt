@@ -180,10 +180,12 @@ fun ArtistScreenHost(
         }
     }
 
+    val modernArtistHeader = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
     ArtistScreen(
         listState = listState,
         onItemsVisible = viewModel.shared::loadItemMetadata,
-        artist = displayArtist,
+        // PHASE 3A-1: modern artist heroes use YouTube only, never Apple replacements.
+        artist = if (modernArtistHeader) info else displayArtist,
         artistId = artistId,
         currentSongId = currentSong?.id,
         isPlaying = isPlaying,
@@ -280,7 +282,7 @@ fun ArtistScreenHost(
         onAboutClick = { info?.let { onNavigateToAboutArtist(it) } },
         headerVideoLayer =
             uiState.appleMusicVideoUrl
-                ?.takeIf { Settings.shared.enableAppleMusicArtistVideos && artworkAllowedOnNetwork }
+                ?.takeIf { !modernArtistHeader && Settings.shared.enableAppleMusicArtistVideos && artworkAllowedOnNetwork }
                 ?.let { url -> { modifier -> AnimatedCoverVideo(url = url, modifier = modifier) } },
         contentPadding = PaddingValues(bottom = LocalMiniPlayerBottomInset.current),
         onAppBarVisibleChange = { appBarVisible = it },
