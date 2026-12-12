@@ -82,6 +82,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.metrolist.android.BuildConfig
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
 import com.metrolist.android.ui.screens.settings.UpdateDetailsScreen
@@ -196,7 +197,9 @@ class CrashActivity : ComponentActivity() {
                     val scope = rememberCoroutineScope()
                     var updatePrompt by remember { mutableStateOf<GitHubRelease?>(null) }
                     LaunchedEffect(Unit) {
-                        updatePrompt = AppUpdateManager.check(this@CrashActivity, crashRecovery = true)
+                        if (BuildConfig.UPDATER_ENABLED) {
+                            updatePrompt = AppUpdateManager.check(this@CrashActivity, crashRecovery = true)
+                        }
                     }
                     updatePrompt?.let { release ->
                         AlertDialog(
@@ -576,6 +579,7 @@ private class CrashViewModel(
 
 @Composable
 private fun CrashUpdateButton(onUpdate: () -> Unit) {
+    if (!BuildConfig.UPDATER_ENABLED) return
     val state by AppUpdateManager.state.collectAsState()
     val release =
         when (val value = state) {

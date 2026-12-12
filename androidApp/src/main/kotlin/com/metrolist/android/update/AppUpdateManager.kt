@@ -141,6 +141,19 @@ object AppUpdateManager {
     val state: StateFlow<AppUpdateState> = mutableState.asStateFlow()
     val releases: StateFlow<List<GitHubRelease>> = mutableReleases.asStateFlow()
 
+    /** Retire offers persisted by older installs without touching account or playback data. */
+    fun clearDisabledUpdaterNotices(context: Context) {
+        if (BuildConfig.UPDATER_ENABLED) return
+        Settings.shared.checkForUpdates = false
+        Settings.shared.updateNotifications = false
+        Settings.shared.cachedAvailableUpdateJson = ""
+        Settings.shared.pendingUpdateReleaseJson = ""
+        Settings.shared.updatePromptVersion = ""
+        Settings.shared.launchesSinceUpdatePrompt = 0
+        mutableState.value = AppUpdateState.Idle
+        context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+    }
+
     suspend fun checkAtStartup(
         context: Context,
         networkEnabled: Boolean,
@@ -250,6 +263,7 @@ object AppUpdateManager {
         crashRecovery: Boolean = false,
         skipVerification: Boolean = false,
     ) {
+        if (!BuildConfig.UPDATER_ENABLED) return
         if (!downloadOnce(context, release, crashRecovery, skipVerification) || !release.isNightly) return
         // A nightly rebuilt after the check replaced its asset. The fresh digest still comes from the GitHub API,
         // and the signing-key check still applies to the new package.
@@ -478,7 +492,7 @@ object AppUpdateManager {
         context: Context,
         release: GitHubRelease,
     ) {
-        if (!Settings.shared.updateNotifications) return
+        if (!BuildConfig.UPDATER_ENABLED || !Settings.shared.updateNotifications) return
         if (Settings.shared.lastNotifiedUpdateVersion == release.updateKey) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

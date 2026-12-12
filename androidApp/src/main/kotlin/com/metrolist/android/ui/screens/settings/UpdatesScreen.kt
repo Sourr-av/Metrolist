@@ -152,6 +152,7 @@ import java.io.File
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
+import com.metrolist.android.BuildConfig
 import com.metrolist.shared.settings.Settings as AppSettings
 
 @Composable
@@ -159,6 +160,10 @@ fun UpdatesScreen(
     onNavigateBack: () -> Unit,
     onOpenDetails: () -> Unit,
 ) {
+    if (!BuildConfig.UPDATER_ENABLED) {
+        LaunchedEffect(onNavigateBack) { onNavigateBack() }
+        return
+    }
     val context = LocalContext.current
     val state by AppUpdateManager.state.collectAsState()
     val releases by AppUpdateManager.releases.collectAsState()
@@ -382,6 +387,10 @@ fun UpdateDetailsScreen(
     onNavigateBack: () -> Unit,
     crashRecovery: Boolean = false,
 ) {
+    if (!BuildConfig.UPDATER_ENABLED) {
+        LaunchedEffect(onNavigateBack) { onNavigateBack() }
+        return
+    }
     val fileSizeFormatter =
         if (crashRecovery) {
             val units =

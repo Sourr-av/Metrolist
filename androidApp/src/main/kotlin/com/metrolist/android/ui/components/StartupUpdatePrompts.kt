@@ -53,6 +53,14 @@ internal class StartupUpdatePresentation {
 @Composable
 internal fun StartupUpdatePrompts(presentation: StartupUpdatePresentation, onOpenUpdateDetails: () -> Unit) {
     val context = LocalContext.current
+    if (!BuildConfig.UPDATER_ENABLED) {
+        LaunchedEffect(Unit) {
+            AppUpdateManager.clearDisabledUpdaterNotices(context)
+            presentation.installedReleaseNotes = null
+            Settings.shared.lastRunAppVersion = BuildConfig.VERSION_NAME
+        }
+        return
+    }
     var updatePrompt by remember { mutableStateOf<StartupUpdatePrompt?>(null) }
     val updateScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -150,6 +158,7 @@ internal fun StartupUpdatePrompts(presentation: StartupUpdatePresentation, onOpe
 /** Retain the release sheet's original navigation/platform composition locals. */
 @Composable
 internal fun StartupInstalledReleaseNotes(presentation: StartupUpdatePresentation) {
+    if (!BuildConfig.UPDATER_ENABLED) return
     presentation.installedReleaseNotes?.let { release ->
         ReleaseNotesSheet(
             release = release,
@@ -190,7 +199,7 @@ private fun GitHubRelease.changelogSnippet(): String {
 }
 
 internal val AppUpdateState.hasPendingUpdate: Boolean
-    get() = when (this) {
+    get() = BuildConfig.UPDATER_ENABLED && when (this) {
         is AppUpdateState.Available, is AppUpdateState.Downloading, is AppUpdateState.Downloaded -> true
         is AppUpdateState.Error -> release != null
         else -> false
