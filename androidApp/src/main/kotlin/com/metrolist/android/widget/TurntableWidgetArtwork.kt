@@ -64,12 +64,6 @@ internal fun renderTurntableRecord(artwork: Bitmap?, side: Int): Bitmap {
     paint.color = Color.argb(36, 255, 255, 255)
     canvas.drawCircle(cx, cy, radius - paint.strokeWidth, paint)
     canvas.drawCircle(cx, cy, radius * 0.96f, paint)
-    paint.style = Paint.Style.FILL
-    paint.color = Color.argb(180, 15, 15, 17)
-    canvas.drawCircle(cx, cy, (side * 0.009f).coerceAtLeast(1f), paint)
-    paint.style = Paint.Style.STROKE
-    paint.color = Color.argb(100, 255, 255, 255)
-    canvas.drawCircle(cx, cy, (side * 0.009f).coerceAtLeast(1f), paint)
 
     return record
 }

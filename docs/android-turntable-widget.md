@@ -4,7 +4,7 @@ The existing **Turntable** Android launcher widget is restyled in place; its
 provider name, widget IDs and play/pause action are retained. It now shows:
 
 - A transparent square containing the current cover, center-cropped into a true
-  circle, with a restrained record rim/groove and tiny spindle mark.
+  circle, with a restrained record rim/groove and no center spindle dot.
 - One overlapping play/pause circle at the **physical southwest** (lower-left),
   including RTL locales. No previous/next/like clusters or rectangular backplate.
 - Cover tap opens the app; the distinct playback target uses the existing widget
@@ -30,17 +30,34 @@ padding and cell dimensions remain controlled by the host, so identical physical
 pixel size cannot be guaranteed across launchers or placements. Default 2×2 and
 3×3-or-larger resizing are retained. Rectangular placements stay centered/square.
 
-The reference playback footprint is about 24% of the cover diameter, with its
-center 16.4% in from the cover's left and bottom edges. Those proportions replace
-the previous 40% control and southwest-rim positioning. The control stays fully
-inside the artwork bounding square while overlapping the circle's lower-left
-edge, rather than hanging below it. Its diameter clamps to 48–88dp for a usable
-minimum touch target and bounded growth on large placements. Small placements
-can therefore have a proportionally larger target than the reference. It remains
-**circular and glass-styled**; the reference's rounded-square button and Like
-control are not copied. Bitmap intrinsic dp dimensions define the actual
-wrap-content hit area on every supported API level. GPU and software lens sample
-coordinates use the same inset as the visible control and touch target.
+The playback circle is now larger than the screenshot reference, at **32% of
+the square's side, clamped to 60–104dp** (previously 24%, 48–88dp). It retains the
+southwest placement and circular glass style, without the reference's Like
+control or rounded-square shape. It grows inward when the larger diameter needs
+more room. A small inset of at least 6% of the control diameter reserves space
+for its press pulse without clipping against the widget bounds. Bitmap intrinsic
+dp dimensions define the wrap-content hit area on all supported API levels.
+GPU and CPU lens sampling use the same geometry as the control.
+
+## Control-only press motion
+
+A launcher-inflated XML StateListAnimator is attached **only to the playback
+container**. While enabled and pressed, its X/Y scale grows to 1.10 over 110ms;
+on release/cancel it returns to 1.0 over 260ms with a small overshoot. The circle
+and glyph scale together around their own center. Pressing again interrupts the
+current animation. The disabled state cannot enter the enlarged pressed state.
+System animator duration scale applies; no provider-side polling, bitmap frame
+stream or delayed playback command is added. The already-rendered glass texture
+scales for this brief pulse; it is not continuously re-shaded during the motion.
+
+The cover is a separate sibling with no StateListAnimator, pivot change,
+rotation, translation or scale action. Root/cover state animators are explicitly
+null, and ancestor child clipping is disabled so only the control can grow.
+The same shared record bitmap is reused for play/pause changes; its dimensions
+and center remain unchanged. The tiny spindle dot is removed from both rendered
+artwork and the initial/picker vector. Existing cover-open and playback actions
+are retained. This controls the widget's own motion, not any extra feedback a
+third-party launcher may independently apply to the entire host view.
 
 The square-padding helper is shared with Expressive, whose existing 2dp inset
 is preserved. Only Turntable opts into zero internal padding.
@@ -67,7 +84,7 @@ multiplying refraction and curve. It did not implement Liquid's SDF lens. Now
 refraction defines the curved edge region and curve defines the displacement,
 using Liquid's nonlinear lens-depth formula. At the requested 0.25 curve, edge
 samples can move by a quarter of the control width. The entire pre-control
-widget scene (currently the cover, rim and spindle) is bound as the `content`
+widget scene (currently the cover and rim) is bound as the `content`
 shader with the exact control-local translation/scale. This lets the lens bend
 artwork details and pull cover pixels across its circular edge rather than
 merely painting a tinted disk. The glyph stays sharp above the lens and is not
@@ -100,7 +117,7 @@ The launcher receives snapshots updated when the cover, control state or widget
 size changes, so the shader responds to **this widget's own content**. It still
 cannot capture/refract wallpaper, other widgets or launcher icons, or run a
 per-frame touch shader inside the launcher. No wallpaper or overlay permission
-is added. The glyph and placement from the supplied reference remain unchanged.
+is added. The glyph remains sharp; the larger control keeps the southwest placement.
 
 ## Rendering and lifecycle
 
@@ -130,7 +147,10 @@ other widget layouts are unchanged.
 Static Kotlin syntax/import/named-argument, XML/resource-reference and call-site
 inspection, plus `git diff --check` only. **No builds, tests or device execution.**
 Check adding/resizing 2×2 → 3×3 → larger/wide/tall, southwest placement and round
-geometry, touch area against its visible bounds, play/pause/buffering and disabled
+geometry, no center dot, larger touch area, press/release/cancel pulse on the
+control only, rapid alternating taps, holding then dragging outside to cancel,
+zero system animator duration scale, static cover bounds during playback changes,
+no clipped circle at 1.10 scale, play/pause/buffering and disabled
 controls, app launch, idle saved-queue resume, track changes, missing/offline art,
 process restart, launcher preview, RTL/TalkBack, light/dark wallpapers and API
 24–30, 31–32 software fallback and 33+ hardware shader rendering. Verify the GPU

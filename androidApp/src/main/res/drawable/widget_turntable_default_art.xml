@@ -4,6 +4,4 @@
     <path android:fillColor="#FF252527" android:pathData="M80,0 A80,80 0,1 1,80,160 A80,80 0,1 1,80,0" />
     <path android:fillColor="#00000000" android:strokeColor="#28FFFFFF" android:strokeWidth="0.75"
         android:pathData="M80,4 A76,76 0,1 1,80,156 A76,76 0,1 1,80,4 M80,8 A72,72 0,1 1,80,152 A72,72 0,1 1,80,8" />
-    <path android:fillColor="#FF111113" android:strokeColor="#55FFFFFF" android:strokeWidth="0.6"
-        android:pathData="M80,78 A2,2 0,1 1,80,82 A2,2 0,1 1,80,78" />
 </vector>

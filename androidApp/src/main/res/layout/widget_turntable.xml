@@ -5,6 +5,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:stateListAnimator="@null"
     android:padding="0dp"
     android:theme="@style/Theme.Widget.Metrolist">
 
@@ -13,6 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@string/album_art"
+        android:stateListAnimator="@null"
         android:scaleType="fitCenter"
         android:src="@drawable/widget_turntable_default_art" />
 
@@ -21,8 +25,10 @@
         android:id="@+id/widget_turntable_controls"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:paddingLeft="2dp"
-        android:paddingBottom="2dp">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingLeft="4dp"
+        android:paddingBottom="4dp">
         <!-- Bitmap intrinsic dp dimensions scale the actual hit target on every supported API. -->
         <FrameLayout
             android:id="@+id/widget_turntable_play_container"
@@ -31,7 +37,8 @@
             android:layout_gravity="bottom|left"
             android:clickable="true"
             android:contentDescription="@string/play_pause"
-            android:focusable="true">
+            android:focusable="true"
+            android:stateListAnimator="@animator/widget_turntable_playback_press">
             <ImageView
                 android:id="@+id/widget_turntable_play_pause"
                 android:layout_width="wrap_content"
