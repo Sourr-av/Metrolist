@@ -23,6 +23,18 @@ No history/network work was moved onto another dispatcher, no content is delayed
 
 Validation of this follow-up is static only in the sandbox. An on-device comparison using the same interactions is still needed to establish how much frame time improves, and to check footer/keyboard geometry and uninterrupted opening/closing gestures. Keep the debug trace sections for that comparison.
 
+## Scope isolation after the first follow-up
+
+The user reported that player opening and Search entry still showed only about three or four visible animation frames after the first follow-up; player closing remained smooth. The smaller invalidation changes above did not resolve that report. There is no new device capture of the scope-isolation change yet.
+
+Further source inspection found that the Android root `NavigationContentProvider` put the complete scaffold, dock, mini player and expanded player under `NavSharedTransitionLayout`. That layout creates a Compose shared-transition/lookahead scope. `PlayerScreen` also unconditionally created a second shared-transition layout around the modern player, although only the legacy portrait artwork branches used that scope. The modern pill morph uses its own retained layers and progress, not those legacy shared elements.
+
+On modern portrait phones, the root now retains popup/input-source bookkeeping without creating a shared-transition scope around the whole app. The existing page-level `NavSharedTransitionLayout` around `NavDisplay` owns navigation's shared-element scope instead. Album/artist page shared elements remain inside that scope; the sibling player and dock no longer belong to it. This selection depends on the layout mode, not on the current route, so opening Search does not switch the player's parent layout implementation.
+
+The modern audio player also uses a plain Box for its presentation host. Legacy, TV, desktop legacy and explicit video/fullscreen player branches still get their shared-artwork scope. No animation is disabled, no frame-clock delta is clamped, no artificial delay is added, and neither opening nor closing spring parameters change.
+
+This removes unnecessary lookahead membership and narrows layout coupling; it is not proof that every missed frame has been fixed. Static syntax/import/call-site checks are the available sandbox validation. Device checks must include repeated player open/close, Search entry, Home/Library/album navigation, album-artwork expansion, popup origins, queue/lyrics and explicit video/fullscreen switching. A repeat trace is needed if entry still skips frames.
+
 ## Capture on the phone
 
 Build/install the modern debug APK normally without clearing app data. Connect the phone to the Mac and enable USB debugging. If several devices are attached, set `ANDROID_SERIAL` first.

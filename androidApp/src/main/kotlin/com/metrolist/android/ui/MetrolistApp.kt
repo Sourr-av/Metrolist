@@ -1017,6 +1017,8 @@ fun MetrolistApp(
             LocalContextMenuAnchor provides menuAnchor,
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
+            // Route-independent: switching Home/Search must not reparent the player.
+            createRootSharedScope = !modernHomeLayout,
         ) {
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
                 val accountInteractions = remember { MutableInteractionSource() }
@@ -3023,12 +3025,15 @@ fun getEntryProvider(
 private fun NavigationContentProvider(
     miniPlayerInset: () -> Dp,
     vararg values: ProvidedValue<*>,
+    createRootSharedScope: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalMiniPlayerBottomInset provides miniPlayerInset(),
         *values,
-    ) { NavSharedTransitionLayout(content = content) }
+    ) {
+        NavSharedTransitionLayout(createSharedScope = createRootSharedScope, content = content)
+    }
 }
 
 val LocalImmersiveContent = staticCompositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }

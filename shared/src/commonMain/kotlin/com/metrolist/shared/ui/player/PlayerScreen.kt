@@ -12,6 +12,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -1271,7 +1272,8 @@ fun PlayerScreen(
                         }
                     }
 
-                    SharedTransitionLayout(
+                    PlayerPresentationLayout(
+                        useSharedArtwork = !useModernPlayer,
                         modifier =
                             Modifier
                                 .fillMaxSize()
@@ -1293,8 +1295,7 @@ fun PlayerScreen(
                                             queueSlideDirection
                                     }
                                 },
-                    ) {
-                        val sharedTransitionScope = this
+                    ) { sharedTransitionScope ->
                         // Presentation-only hook: legacy and video layouts remain below.
                         if (useModernPlayer) {
                             ApplePlayerAdapter(
@@ -1921,7 +1922,7 @@ fun PlayerScreen(
                                                                 bottomSheetState.isCollapsed
                                                         )
                                                     ) {
-                                                        with(sharedTransitionScope) {
+                                                        with(checkNotNull(sharedTransitionScope)) {
                                                             Box(
                                                                 modifier =
                                                                     Modifier
@@ -2024,7 +2025,7 @@ fun PlayerScreen(
                                                         contentScale = ContentScale.Crop,
                                                     )
                                                 } else {
-                                                    with(sharedTransitionScope) {
+                                                    with(checkNotNull(sharedTransitionScope)) {
                                                         Box(
                                                             modifier =
                                                                 Modifier
@@ -2715,6 +2716,21 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+}
+
+/** The modern pill morph has its own retained layers and no legacy shared-artwork elements. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun PlayerPresentationLayout(
+    useSharedArtwork: Boolean,
+    modifier: Modifier,
+    content: @Composable (SharedTransitionScope?) -> Unit,
+) {
+    if (useSharedArtwork) {
+        SharedTransitionLayout(modifier) { content(this) }
+    } else {
+        Box(modifier) { content(null) }
     }
 }
 

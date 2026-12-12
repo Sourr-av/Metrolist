@@ -101,8 +101,18 @@ fun rememberNavigationMotion(): NavigationMotion {
 fun NavSharedTransitionLayout(
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopStart,
+    createSharedScope: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    if (!createSharedScope) {
+        // Keep root input bookkeeping without putting sibling player/dock layouts in
+        // navigation's lookahead tree. The page host below creates its own scope.
+        Box(
+            modifier.fillMaxSize().resetPopupSource(LocalNavigationContainerState.current),
+            contentAlignment = contentAlignment,
+        ) { content() }
+        return
+    }
     val parent = LocalNavSharedTransitionScope.current
     val parentOverlay = LocalNavOverlayCoordinates.current
     if (parent != null) {
