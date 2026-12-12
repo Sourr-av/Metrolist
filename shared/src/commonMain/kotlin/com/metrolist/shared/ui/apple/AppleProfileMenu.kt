@@ -37,7 +37,7 @@ internal fun AppleProfileMenuContent(
     onSettings: () -> Unit,
     initialFocusRequester: FocusRequester?,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = AppleContextMenuMetrics.VerticalInset), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = AppleContextMenuMetrics.VerticalInset - AppleContextMenuMetrics.HighlightInset), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         if (onStatistics != null) {
             AppleProfileMenuRow(stringResource(Res.string.statistics), MetrolistIcons.Filled.SsidChart,
                 onStatistics, initialFocusRequester)
@@ -58,7 +58,8 @@ private fun AppleProfileMenuRow(title: String, icon: ImageVector, onClick: () ->
         .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner)).background(menuRowFill(active))
         .hoverable(interactions)
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = AppleContextMenuMetrics.RowPadding),
+        .padding(horizontal = AppleContextMenuMetrics.LabelInset - AppleContextMenuMetrics.HighlightInset,
+            vertical = AppleContextMenuMetrics.RowPadding),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppleContextMenuMetrics.IconGap)) {
         Icon(appleMenuSymbol(icon), null, Modifier.size(AppleContextMenuMetrics.IconSize), tint = Color.White)
         Text(title, style = AppleOverlayTypography.Menu, color = Color.White, modifier = Modifier.weight(1f))

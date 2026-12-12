@@ -47,7 +47,12 @@ internal fun AppleContextMenuSurface(modifier: Modifier = Modifier, content: @Co
     AppleSecondaryTheme {
         AppleGlassSurface(modifier.shadow(AppleContextMenuMetrics.Shadow, shape), shape = shape,
             material = AppleGlassMaterial.Menu, crossWindow = true) {
-            AppleMenuTouchHighlight(content)
+            // Outside the scrolling content so the gutter survives at both scroll edges.
+            // The inner contour is concentric with the glass, not just clipped by its rim.
+            Box(Modifier.padding(AppleContextMenuMetrics.HighlightInset)
+                .clip(RoundedCornerShape(AppleContextMenuMetrics.HighlightCorner))) {
+                AppleMenuTouchHighlight(content)
+            }
         }
     }
 }
@@ -114,9 +119,10 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
     val actions = (model.contextActions ?: (model.headerActions + model.primaryActions + model.actionGroups.flatten())
         .filterNot { candidate -> quick.any { it.title == candidate.title && it.icon == candidate.icon } })
         .filter { it.enabled }
-    Column(Modifier.fillMaxWidth().padding(vertical = if (quick.isEmpty()) AppleContextMenuMetrics.VerticalInset else 0.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = if (quick.isEmpty())
+        AppleContextMenuMetrics.VerticalInset - AppleContextMenuMetrics.HighlightInset else 0.dp)) {
         if (quick.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = AppleContextMenuMetrics.QuickInset), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = AppleContextMenuMetrics.QuickInset - AppleContextMenuMetrics.HighlightInset), horizontalArrangement = Arrangement.SpaceEvenly) {
                 quick.forEach { action ->
                     val thumbDown = action.icon.name.contains("ThumbDown")
                     val icon = if (thumbDown) SfSymbolVectors.HandThumbsup else appleMenuSymbol(action.icon)
@@ -168,7 +174,8 @@ private fun ContextTextAction(action: PlayerMenuAction) {
         .combinedClickable(interactionSource = interactions, indication = null,
             enabled = action.enabled, role = Role.Button,
             onClick = action.onClick, onLongClick = action.onLongClick)
-        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = AppleContextMenuMetrics.RowPadding),
+        .padding(horizontal = AppleContextMenuMetrics.LabelInset - AppleContextMenuMetrics.HighlightInset,
+            vertical = AppleContextMenuMetrics.RowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppleContextMenuMetrics.IconGap)) {
         val thumbDown = action.icon.name.contains("ThumbDown")
@@ -187,7 +194,7 @@ private fun ContextTextAction(action: PlayerMenuAction) {
 
 @Composable
 private fun ContextSectionDivider() {
-    HorizontalDivider(Modifier.padding(horizontal = AppleContextMenuMetrics.SectionInset),
+    HorizontalDivider(Modifier.padding(horizontal = AppleContextMenuMetrics.SectionInset - AppleContextMenuMetrics.HighlightInset),
         thickness = AppleContextMenuMetrics.DividerThickness, color = Color.White.copy(alpha = 0.12f))
 }
 

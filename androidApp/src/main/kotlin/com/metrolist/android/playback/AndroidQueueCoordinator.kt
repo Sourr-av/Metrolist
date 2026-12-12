@@ -184,8 +184,12 @@ internal class AndroidQueueCoordinator(
             resetQueueSession(
                 seedSongId = state.radioQueueSeedSongId ?: restoredSeed?.id,
                 queueTitle =
-                    state.queueTitle
-                        ?: restoredSeed?.title?.takeIf { restoredMix }?.let { context.getString(R.string.song_mix_title, it) },
+                    when {
+                        // Migrate saved song-mix titles too, without renaming ordinary playlists.
+                        restoredMix || (restoredSeed != null && state.queueTitle ==
+                            context.getString(R.string.song_mix_title, restoredSeed.title)) -> context.getString(R.string.radio)
+                        else -> state.queueTitle
+                    },
                 finite = state.radioQueueFinite ?: !restoredMix,
                 sessionId = state.queueSessionId,
             )
@@ -463,7 +467,7 @@ internal class AndroidQueueCoordinator(
         startPlaying: Boolean,
     ) {
         if (seed.isUnavailable || BlockedContent.isBlocked(seed)) return
-        val title = context.getString(R.string.song_mix_title, seed.title)
+        val title = context.getString(R.string.radio)
         val current = player.currentSong.value?.takeIf { it.id == seed.id }
         if (AndroidDeviceConnect.intercept(
                 DcPlaybackCommand(

@@ -7,6 +7,9 @@ internal object AppleContextMenuMetrics {
     const val Scale = 0.85f
     val Width = 250.dp * Scale
     val Corner = 32.dp * Scale
+    // Fixed viewport gutter: even a partially scrolled highlight cannot touch the glass rim.
+    val HighlightInset = 6.dp * Scale
+    val HighlightCorner = Corner - HighlightInset
     val RowHeight = 42.dp * Scale
     val IconRowHeight = 76.dp * Scale
     val RowCorner = 14.dp * Scale
