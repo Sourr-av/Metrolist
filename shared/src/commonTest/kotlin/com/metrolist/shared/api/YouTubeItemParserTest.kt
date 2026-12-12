@@ -674,22 +674,37 @@ class YouTubeItemParserTest {
     }
 
     @Test
-    fun commentsDiscoveryIgnoresRecommendationContinuations() {
+    fun musicCommentsDiscoveryUsesTheMusicTabNotWebOrRecommendations() {
         val watch = renderer(
             """{
-              "contents": [
-                {"itemSectionRenderer": {"sectionIdentifier": "related-videos", "contents": [
-                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "recommendations"}}}}
-                ]}},
-                {"itemSectionRenderer": {"sectionIdentifier": "comment-item-section", "contents": [
-                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "comments"}}}}
-                ]}}
-              ]
+              "contents": {"singleColumnMusicWatchNextResultsRenderer": {"tabbedRenderer": {
+                "watchNextTabbedResultsRenderer": {"tabs": [
+                  {"tabRenderer": {"title": "Lyrics", "endpoint": {"browseEndpoint": {"browseId": "lyrics"}}}},
+                  {"tabRenderer": {"title": "Bình luận", "content": {"sectionListRenderer": {
+                    "continuations": [{"reloadContinuationData": {"continuation": "music-comments"}}]
+                  }}}},
+                  {"tabRenderer": {"title": "Related", "endpoint": {"browseEndpoint": {"browseId": "related"}}}}
+                ]}
+              }}},
+              "engagementPanels": [{"engagementPanelSectionListRenderer": {
+                "targetId": "engagement-panel-comments-section", "content": {"itemSectionRenderer": {
+                  "contents": [{"continuationItemRenderer": {"continuationEndpoint": {
+                    "continuationCommand": {"token": "web-comments-not-music"}
+                  }}}]
+                }}
+              }}]
             }""",
         )
-        assertEquals("comments", YouTubeCommentsParser.initialContinuation(watch))
-        assertNull(YouTubeCommentsParser.initialContinuation(renderer("""{"contents": {"continuationItemRenderer": {
-          "continuationEndpoint": {"continuationCommand": {"token": "not-comments"}}}}}""")))
+        assertEquals("music-comments", YouTubeCommentsParser.initialContinuation(watch))
+        assertNull(YouTubeCommentsParser.initialContinuation(renderer("""{"contents": {"itemSectionRenderer": {
+          "sectionIdentifier": "comment-item-section", "contents": [{"continuationItemRenderer": {
+          "continuationEndpoint": {"continuationCommand": {"token": "web-only"}}}}]}}}""")))
+        assertNull(YouTubeCommentsParser.initialContinuation(renderer("""{"contents": {
+          "singleColumnMusicWatchNextResultsRenderer": {"tabbedRenderer": {"watchNextTabbedResultsRenderer": {"tabs": [
+            {"tabRenderer": {"unselectable": true, "content": {"messageRenderer": {
+              "text": {"simpleText": "Comments are turned off."}
+            }}}}
+          ]}}}}}""")))
     }
 
     @Test
@@ -722,6 +737,7 @@ class YouTubeItemParserTest {
         assertEquals("12", page.comments.single().likeCount)
         assertEquals("2 comments", page.countLabel)
         assertEquals("next-page", page.continuation)
+        assertEquals("replies-only", page.comments.single().repliesContinuation)
         assertFalse(page.unavailable)
     }
 
@@ -735,12 +751,17 @@ class YouTubeItemParserTest {
                   "contentText": {"runs": [{"text": "One "}, {"text": "two"}]},
                   "publishedTimeText": {"runs": [{"text": "yesterday"}]}
                 }},
-                "replies": {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "reply"}}}}
+                "replies": {"commentRepliesRenderer": {
+                  "contents": [{"commentRenderer": {"commentId": "preview", "contentText": {"simpleText": "Inline reply"}}}],
+                  "continuations": [{"nextContinuationData": {"continuation": "reply"}}]
+                }}
               }}
             ]}}]}""",
         ))
         assertEquals("One two", page.comments.single().text)
         assertEquals("yesterday", page.comments.single().publishedTime)
+        assertEquals("reply", page.comments.single().repliesContinuation)
+        assertEquals("Inline reply", page.comments.single().previewReplies.single().text)
         assertNull(page.continuation)
         val disabled = YouTubeCommentsParser.page(renderer(
             """{"onResponseReceivedEndpoints": [{"reloadContinuationItemsCommand": {"continuationItems": [
@@ -748,6 +769,75 @@ class YouTubeItemParserTest {
             ]}}]}""",
         ))
         assertTrue(disabled.unavailable)
+    }
+
+    @Test
+    fun musicCommentRepliesUseEntityKeysAndNeverBorrowHeaderOrNestedTokens() {
+        val response = renderer(
+            """{
+              "onResponseReceivedEndpoints": [
+                {"appendContinuationItemsAction": {"targetId": "related-music", "continuationItems": [
+                  {"musicResponsiveListItemRenderer": {"videoId": "not-a-comment"}},
+                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "recommendations-not-page"}}}}
+                ]}},
+                {"reloadContinuationItemsCommand": {"slot": "RELOAD_CONTINUATION_SLOT_HEADER", "continuationItems": [
+                  {"commentsHeaderRenderer": {"countText": {"simpleText": "4 comments"},
+                    "sortMenu": {"continuationCommand": {"token": "sort-not-page"}}}},
+                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "header-not-page"}}}}
+                ]}},
+                {"reloadContinuationItemsCommand": {"slot": "RELOAD_CONTINUATION_SLOT_BODY", "continuationItems": [
+                  {"commentThreadRenderer": {
+                    "commentViewModel": {"commentViewModel": {"commentId": "parent", "commentKey": "parent-key"}},
+                    "replies": {"commentRepliesRenderer": {
+                      "viewReplies": {"buttonRenderer": {"text": {"simpleText": "2 replies"}}},
+                      "subThreads": [{"continuationItemRenderer": {"continuationEndpoint": {
+                        "continuationCommand": {"token": "parent-replies"}
+                      }}}]
+                    }}
+                  }},
+                  {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "more-comments"}}}}
+                ]}}
+              ],
+              "frameworkUpdates": {"entityBatchUpdate": {"mutations": [
+                {"entityKey": "parent-key", "payload": {"commentEntityPayload": {
+                  "properties": {"content": {"content": "The song version"}}, "author": {"displayName": "Listener"}
+                }}}
+              ]}}
+            }""",
+        )
+        val page = YouTubeCommentsParser.page(response)
+        assertEquals("4 comments", page.countLabel)
+        assertEquals("more-comments", page.continuation)
+        assertEquals("parent", page.comments.single().id)
+        assertEquals("2 replies", page.comments.single().repliesLabel)
+        assertEquals("parent-replies", page.comments.single().repliesContinuation)
+
+        val repliesResponse = renderer(
+            """{
+              "onResponseReceivedEndpoints": [{"appendContinuationItemsAction": {"continuationItems": [
+                {"commentThreadRenderer": {"commentViewModel": {"commentViewModel": {"commentId": "r1", "commentKey": "key1"}}}},
+                {"commentViewModel": {"commentId": "r2", "commentKey": "key2"}},
+                {"commentRenderer": {"commentId": "r3", "contentText": {"simpleText": "Legacy reply"},
+                  "authorText": {"simpleText": "Third listener"}}},
+                {"continuationItemRenderer": {"button": {"buttonRenderer": {
+                  "command": {"continuationCommand": {"token": "more-replies"}}
+                }}}}
+              ]}}],
+              "frameworkUpdates": {"entityBatchUpdate": {"mutations": [
+                {"entityKey": "key1", "payload": {"commentEntityPayload": {
+                  "properties": {"content": {"content": "First reply"}}, "author": {"displayName": "First listener"}
+                }}},
+                {"entityKey": "key2", "payload": {"commentEntityPayload": {
+                  "properties": {"content": {"content": "Second reply"}}, "author": {"displayName": "Second listener"}
+                }}}
+              ]}}
+            }""",
+        )
+        val replies = YouTubeCommentsParser.page(repliesResponse, replies = true)
+        assertEquals(listOf("r1", "r2", "r3"), replies.comments.map { it.id })
+        assertEquals(listOf("First reply", "Second reply", "Legacy reply"), replies.comments.map { it.text })
+        assertEquals("more-replies", replies.continuation)
+        assertEquals(listOf("r1"), YouTubeCommentsParser.page(repliesResponse).comments.map { it.id })
     }
 
     @Test

@@ -196,6 +196,8 @@ import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.apple.ApplePlayerStatusText
 import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.utils.isDesktop
+import com.metrolist.shared.generated.resources.comments
+import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleSongCommentsSheet
 import com.metrolist.shared.ui.apple.ApplePlayerAdapter
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -756,8 +758,16 @@ fun PlayerScreen(
 
     // Modern audio presentation uses the same host state, sheets and platform actions.
     val useModernPlayer = useModernLayout && !isTv && !isFullscreen && !isVideoModeActive
-    LaunchedEffect(useModernPlayer, isPlayerContentVisible, isScreenVisible) {
-        if (!useModernPlayer || !isPlayerContentVisible || !isScreenVisible) showCommentsSheet = false
+    val commentsEnabled = useModernLayout && !isDesktop && !isTv
+    // Artwork presentation can lag a skip. Comment identity must follow committed playback metadata.
+    val commentsSong = uiState.currentSong
+    val commentsSongId = commentsSong?.takeUnless { it.isLocal || it.isUploaded }?.id
+    val commentsVideoId = if (isVideoModeActive) {
+        videoPlaybackResource?.takeIf { it.videoId == commentsSongId }?.let { it.musicVideoId ?: it.videoId }
+    } else commentsSongId
+    val commentsAreVideo = isVideoModeActive || commentsSong?.isVideoSong == true
+    LaunchedEffect(commentsEnabled, isPlayerContentVisible, isScreenVisible, isVideoModeResolving) {
+        if (!commentsEnabled || !isPlayerContentVisible || !isScreenVisible || isVideoModeResolving) showCommentsSheet = false
     }
 
     val isCanvasBackdropVisible =
@@ -1331,7 +1341,7 @@ fun PlayerScreen(
                                 onClose = onClose,
                                 onMore = { showPlayerMenu = true },
                                 onLyricsMenu = { showLyricsMenu = true },
-                                onComments = { showCommentsSheet = true },
+                                onComments = { if (!isVideoModeResolving) showCommentsSheet = true },
                                 onQueue = ::openQueueSheet,
                                 onVolumeChange = { playerConnection?.setVolume(it) },
                                 onTogglePlay = {
@@ -2574,9 +2584,11 @@ fun PlayerScreen(
                         LoadingScreen()
                     }
 
-                    if (showCommentsSheet && useModernPlayer && isPlayerContentVisible && isScreenVisible) {
+                    if (showCommentsSheet && commentsEnabled && isPlayerContentVisible && isScreenVisible && !isVideoModeResolving) {
                         AppleSongCommentsSheet(
-                            songId = currentSong?.takeUnless { it.isLocal || it.isUploaded }?.id, songTitle = currentSong?.title,
+                            songId = commentsVideoId,
+                            songTitle = commentsSong?.title,
+                            isVideoVersion = commentsAreVideo,
                             onDismiss = { showCommentsSheet = false },
                         )
                     }
@@ -2654,7 +2666,17 @@ fun PlayerScreen(
                                 showPlayerMenu = false
                                 showSongDetails = true
                             },
-                            extraActions = landscapeMenuActions,
+                            extraActions = landscapeMenuActions + if (commentsEnabled) listOf(
+                                PlayerMenuAction(
+                                    icon = AppleIcons.Comments,
+                                    title = stringResource(Res.string.comments),
+                                    enabled = commentsSong != null && !isVideoModeResolving,
+                                    onClick = {
+                                        showPlayerMenu = false
+                                        showCommentsSheet = true
+                                    },
+                                ),
+                            ) else emptyList(),
                         )
                     }
 

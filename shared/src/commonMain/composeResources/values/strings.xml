@@ -5634,7 +5634,7 @@
     <string name="modern_artist_monthly_listeners_millions">%1$sM monthly listeners</string>
     <string name="modern_dock_not_playing">Not Playing</string>
     <string name="comments">Comments</string>
-    <string name="comments_youtube">From YouTube · Read only</string>
+    <string name="comments_youtube">From YouTube Music · Read only</string>
     <string name="comments_empty">No comments yet.</string>
     <string name="comments_unavailable">Comments are disabled or unavailable for this upload.</string>
     <string name="comments_failed">Could not load comments. Please try again.</string>
@@ -5649,4 +5649,11 @@
     <string name="replay_top_songs_year">Replay Your Top Songs of %1$s</string>
     <string name="replay_find_playlists">Find in Playlists</string>
     <string name="replay_ranked_songs">Ranked songs</string>
+    <string name="comments_song_version">Song comments</string>
+    <string name="comments_video_version">Video comments</string>
+    <string name="comment_replies">Replies</string>
+    <string name="comment_view_replies">View replies</string>
+    <string name="comment_more_replies">Show more replies</string>
+    <string name="comment_replies_empty">No replies are available.</string>
+    <string name="comment_replies_failed">Could not load replies. Please try again.</string>
 </resources>
