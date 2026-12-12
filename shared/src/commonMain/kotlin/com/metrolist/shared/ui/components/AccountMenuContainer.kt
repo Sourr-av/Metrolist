@@ -58,7 +58,7 @@ internal fun AccountMenuContainer(
     if (modernCollectionLayoutEnabled()) {
         AppleModalTheme(enabled = true) {
             AppleModalSurface(modifier.popupMotion().semantics { isTraversalGroup = true }
-                .pointerInput(Unit) { detectTapGestures {} }, content)
+                .pointerInput(Unit) { detectTapGestures {} }, content = content)
         }
         return
     }

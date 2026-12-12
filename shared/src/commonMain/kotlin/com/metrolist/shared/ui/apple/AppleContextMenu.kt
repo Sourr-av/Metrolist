@@ -45,7 +45,9 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 internal fun AppleContextMenuSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(AppleContextMenuMetrics.Corner)
     AppleSecondaryTheme {
-        AppleGlassSurface(modifier.shadow(AppleContextMenuMetrics.Shadow, shape), shape = shape,
+        val surfaceModifier = if (popupGlassMorphSession() == null)
+            modifier.shadow(AppleContextMenuMetrics.Shadow, shape) else modifier
+        AppleGlassSurface(surfaceModifier, shape = shape,
             material = AppleGlassMaterial.Menu, crossWindow = true) {
             // Outside the scrolling content so the gutter survives at both scroll edges.
             // The inner contour is concentric with the glass, not just clipped by its rim.
@@ -135,7 +137,7 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
                         .background(menuRowFill(active))
                         .semantics { action.selected?.let { selected = it } }
                         .hoverable(interactions)
-                        .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
+                        .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner), glass = true)
                         .combinedClickable(interactionSource = interactions, indication = null,
                             enabled = action.enabled, role = Role.Button,
                             onClick = action.onClick, onLongClick = action.onLongClick)
@@ -170,7 +172,7 @@ private fun ContextTextAction(action: PlayerMenuAction) {
         .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner)).background(menuRowFill(active, action.selected == true))
         .semantics { action.selected?.let { selected = it } }
         .hoverable(interactions)
-        .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
+        .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner), glass = true)
         .combinedClickable(interactionSource = interactions, indication = null,
             enabled = action.enabled, role = Role.Button,
             onClick = action.onClick, onLongClick = action.onLongClick)

@@ -26,7 +26,7 @@ fun BasicAlertDialog(
     modifier: Modifier = Modifier,
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
-) {
+) = PopupSessionScope {
     val density = LocalDensity.current
     MaterialBasicAlertDialog(
         onDismissRequest,
@@ -64,10 +64,12 @@ fun AlertDialog(
         }
     }
     if (modernCollectionLayoutEnabled()) {
-        MaterialBasicAlertDialog(onDismissRequest, modifier.popupMotion(), properties) {
-            WithDensity(density) {
-                AppleModalTheme(enabled = true) {
-                    AppleAlertContent(action(confirmButton), dismissButton?.let(action), icon, title, text)
+        PopupSessionScope {
+            MaterialBasicAlertDialog(onDismissRequest, modifier.popupMotion(), properties) {
+                WithDensity(density) {
+                    AppleModalTheme(enabled = true) {
+                        AppleAlertContent(action(confirmButton), dismissButton?.let(action), icon, title, text)
+                    }
                 }
             }
         }

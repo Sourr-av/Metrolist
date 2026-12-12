@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,9 @@ internal class PopupSession {
     val state = PopupTransitionState()
     val alpha = Animatable(0f)
     val scale = Animatable(0.95f)
+    val glassProgress = Animatable(0f)
+    val glassTargetAttached = mutableStateOf(false)
+    var glassMorph = false
     val sheetVisible = mutableStateOf(false)
     var origin: NavigationPopupOrigin? = null
 }
@@ -71,7 +75,11 @@ internal fun popupSheetVisibility(
 private fun rememberPopupSession(visible: Boolean): PopupSession {
     val session = remember { PopupSession() }
     val containers = LocalNavigationContainerState.current
-    if (session.state.request(visible) && visible) session.origin = containers?.takePopupSource()
+    val modern = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
+    if (session.state.request(visible) && visible) {
+        session.origin = containers?.takePopupSource()
+        session.glassMorph = modern && session.origin?.glass == true
+    }
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     LaunchedEffect(visible) {
@@ -79,6 +87,11 @@ private fun rememberPopupSession(visible: Boolean): PopupSession {
             coroutineScope {
                 launch { session.alpha.animateTo(if (visible) 1f else 0f, effects) }
                 launch { session.scale.animateTo(if (visible) 1f else 0.95f, spatial) }
+                // App-tuned underdamped geometry spring, not an Apple private constant.
+                if (session.glassMorph) launch {
+                    session.glassProgress.animateTo(if (visible) 1f else 0f,
+                        spring(dampingRatio = 0.68f, stiffness = 380f))
+                }
             }
         }
     }
@@ -86,6 +99,13 @@ private fun rememberPopupSession(visible: Boolean): PopupSession {
         onDispose { session.state.dispose() }
     }
     return session
+}
+
+/** Standalone dialogs share the same source/session contract as PopupVisibility callers. */
+@Composable
+internal fun PopupSessionScope(content: @Composable () -> Unit) {
+    val session = LocalPopupSession.current ?: rememberPopupSession(true)
+    CompositionLocalProvider(LocalPopupSession provides session, content = content)
 }
 
 @Composable
@@ -113,9 +133,10 @@ fun PopupVisibility(
 fun Modifier.popupMotion(interactive: Boolean = true): Modifier {
     val session = LocalPopupSession.current ?: rememberPopupSession(true)
     return graphicsLayer {
-        alpha = session.alpha.value.coerceIn(0f, 1f)
-        scaleX = session.scale.value
-        scaleY = session.scale.value
+        val morphing = session.glassMorph && session.glassTargetAttached.value
+        alpha = if (morphing) 1f else session.alpha.value.coerceIn(0f, 1f)
+        scaleX = if (morphing) 1f else session.scale.value
+        scaleY = scaleX
     }.blockInput(!session.state.acceptsInput || !interactive)
 }
 
@@ -168,8 +189,9 @@ fun Dialog(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
+    val session = LocalPopupSession.current ?: rememberPopupSession(true)
     PlatformDialog(onDismissRequest, properties) {
-        CompositionLocalProvider(LocalDensity provides density) {
+        CompositionLocalProvider(LocalDensity provides density, LocalPopupSession provides session) {
             Box(Modifier.popupMotion()) { content() }
         }
     }
@@ -182,6 +204,10 @@ internal fun Popup(
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable () -> Unit,
 ) {
+    if (LocalPopupSession.current == null) {
+        PopupSessionScope { Popup(popupPositionProvider, onDismissRequest, properties, content) }
+        return
+    }
     val windowSize = LocalWindowInfo.current.containerSize
     val sourced = LocalPopupSession.current?.origin != null
     val position =

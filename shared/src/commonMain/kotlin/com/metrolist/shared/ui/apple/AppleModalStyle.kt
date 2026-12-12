@@ -77,7 +77,8 @@ internal fun AppleModalTheme(enabled: Boolean, content: @Composable () -> Unit) 
 internal fun AppleModalSurface(modifier: Modifier = Modifier, glassTuning: GlassTuning? = null,
     content: @Composable () -> Unit) {
     val shape = glassTuning?.let { RoundedCornerShape(it.corner.coerceIn(0f, 60f).dp) } ?: ModalShape
-    AppleGlassSurface(modifier.shadow(12.dp, shape), shape = shape,
+    val surfaceModifier = if (popupGlassMorphSession() == null) modifier.shadow(12.dp, shape) else modifier
+    AppleGlassSurface(surfaceModifier, shape = shape,
         material = AppleGlassMaterial.Panel, glassTuning = glassTuning, crossWindow = true) { content() }
 }
 

@@ -18,6 +18,7 @@ enum class HapticEvent {
     DRAG_SNAP,
     LONG_PRESS,
     SEGMENT_TICK,
+    TIMER_TICK,
     DICE_ROLL,
 }
 

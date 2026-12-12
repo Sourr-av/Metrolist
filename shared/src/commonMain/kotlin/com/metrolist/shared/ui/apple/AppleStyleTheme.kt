@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.apple
 
+import com.metrolist.shared.ui.navigation.navigationPopupSource
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -226,11 +228,12 @@ internal object AppleStyleGlass {
 @Composable
 internal fun Modifier.appleGlass(shape: Shape, fill: Color = AppleStyleGlass.PlayerFill): Modifier {
     val scene = LocalAppleButtonGlassBackdrop.current
+    val sourced = navigationPopupSource(shape, glass = true)
     return if (scene != null) {
         val surfaceShape = shape
-        clip(shape).liquid(scene.state) { appleLiquidMaterial(surfaceShape) }
+        sourced.clip(shape).liquid(scene.state) { appleLiquidMaterial(surfaceShape) }
             .appleGlassFinish(shape)
     } else {
-        clip(shape).background(fill, shape).border(AppleLiquidGlassStyle.OutlineWidth, AppleStyleGlass.Border, shape)
+        sourced.clip(shape).background(fill, shape).border(AppleLiquidGlassStyle.OutlineWidth, AppleStyleGlass.Border, shape)
     }
 }

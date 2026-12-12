@@ -2,7 +2,11 @@ package com.metrolist.shared.ui.navigation
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -26,10 +30,12 @@ internal data class NavigationPopupOrigin(
     val windowBounds: Rect,
     val screenBounds: Rect,
     val shape: Shape,
+    val glass: Boolean = false,
 )
 
 internal class NavigationPopupSource {
     var coordinates: LayoutCoordinates? = null
+    var morphOwner by mutableStateOf<Any?>(null)
 }
 
 internal fun Modifier.resetPopupSource(state: NavigationContainerState?): Modifier =
@@ -59,7 +65,7 @@ class PopupSourceResetHandler(
 }
 
 @Composable
-fun Modifier.navigationPopupSource(shape: Shape = CircleShape): Modifier {
+fun Modifier.navigationPopupSource(shape: Shape = CircleShape, glass: Boolean = false): Modifier {
     val state = LocalNavigationContainerState.current ?: return this
     val source = remember { NavigationPopupSource() }
 
@@ -69,13 +75,14 @@ fun Modifier.navigationPopupSource(shape: Shape = CircleShape): Modifier {
         val end = Offset(size.width, size.height)
         val window = Rect(coordinates.localToWindow(Offset.Zero), coordinates.localToWindow(end))
         val screen = Rect(coordinates.localToScreen(Offset.Zero), coordinates.localToScreen(end))
-        if (window.isUsable() && screen.isUsable()) state.pendingPopup = NavigationPopupOrigin(source, window, screen, shape)
+        if (window.isUsable() && screen.isUsable()) state.pendingPopup = NavigationPopupOrigin(source, window, screen, shape, glass)
     }
-    return onGloballyPositioned { source.coordinates = it }
+    val visibility = if (glass) graphicsLayer { alpha = if (source.morphOwner == null) 1f else 0f } else this
+    return visibility.onGloballyPositioned { source.coordinates = it }
         .onPreviewKeyEvent {
             if (it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.Spacebar || it.key == Key.DirectionCenter)) offer()
             false
-        }.pointerInput(source, state, shape) {
+        }.pointerInput(source, state, shape, glass) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)

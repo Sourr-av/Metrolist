@@ -20,6 +20,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.settings.GlassTuning
 import com.metrolist.shared.settings.Settings
 import io.github.fletchmckee.liquid.LiquidScope
@@ -152,6 +153,16 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     crossWindow: Boolean = false,
     propagateMinConstraints: Boolean = false,
     content: @Composable BoxScope.() -> Unit) {
+    val morphSession = popupGlassMorphSession()
+    if (morphSession != null) {
+        ApplePopupGlassMorph(modifier, morphSession, shapeProvider ?: { shape },
+            material = { animatedShape ->
+                AppleGlassSurface(Modifier.fillMaxSize(), shape = shape, sceneKey = sceneKey,
+                    shapeProvider = animatedShape, material = material, glassTuning = glassTuning,
+                    crossWindow = crossWindow, content = {})
+            }, propagateMinConstraints = propagateMinConstraints, content = content)
+        return
+    }
     val source = LocalAppleGlassBackdrop.current
     val density = LocalDensity.current
     // Liquid takes a radius, not Gaussian sigma: sigmaPx = 0.57735 * radiusPx + 0.5.
@@ -162,7 +173,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
         derivedStateOf(structuralEqualityPolicy()) { appleGlassSourceOverlaps(
             (if (crossWindow) source?.sourceScreenBounds else source?.sourceBounds)?.values?.toList().orEmpty(), effectBounds) }
     }
-    Box(modifier.onGloballyPositioned {
+    Box(modifier.navigationPopupSource(shape, glass = true).onGloballyPositioned {
         effectBounds = if (crossWindow) it.glassBoundsOnScreen() else it.boundsInWindow()
     }.graphicsLayer {
         this.shape = shapeProvider?.invoke() ?: surfaceShape

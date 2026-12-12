@@ -40,3 +40,22 @@ labels. Missing/invalid storage falls back to the original panel/inset defaults
 Static inspection only; no builds/tests run. Device follow-up should include
 per-preset isolation, advanced/active-state buttons, reopening after app restart,
 selected/all reset, and verifying other menus/dialogs remain unchanged.
+
+## Ruler selection haptics
+
+Dragging/flinging the modern ruler emits one `TIMER_TICK` for each **observed new
+selected minute**, including the final snap; it does not enqueue vibrations for
+all the intermediate minutes skipped by a fast fling. Idle layout/recomposition
+and programmatic preset/exact-time scrolling are silent. TalkBack progress
+adjustments emit one selection tick when the selected minute changes.
+
+The common haptics gate still honors `enableHapticFeedback`. Android had previously
+silenced all app events: this change enables **only** the new timer-specific event
+through ViewCompat's segment-tick feedback (respecting system/view haptic policy),
+without restoring press/drag/other app haptics. iOS maps it to its existing
+selection generator; desktop stays silent. Actual strength/support is device
+owned. No permissions, timer callbacks, duration or persistence behavior changed.
+
+The timer's full-window host and glass panel also participate in the shared
+[button-to-popup morph](apple-glass-popup-morph.md), retaining independent saved
+panel/button material settings. Hardware haptics and transitions remain untested.

@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.apple
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,6 +41,8 @@ import com.metrolist.shared.playback.SleepTimerState
 import com.metrolist.shared.playback.sleepTimerDurationMs
 import com.metrolist.shared.playback.sleepTimerFieldValue
 import com.metrolist.shared.settings.SleepTimerGlassElement
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import kotlinx.coroutines.flow.collect
@@ -70,7 +73,9 @@ internal fun AppleSleepTimerContent(
     var advanced by rememberSaveable { mutableStateOf(false) }
     val rulerValues = remember { (1..1439).toList() }
     val ruler = rememberLazyListState(initialFirstVisibleItemIndex = duration - 1)
+    val rulerDragged by ruler.interactionSource.collectIsDraggedAsState()
     val scope = rememberCoroutineScope()
+    val haptics = rememberMetrolistHaptics()
     val focus = LocalFocusManager.current
     val validDuration = sleepTimerDurationMs(hours, minutes)
     val minuteDisplay = validDuration?.let { "${it / 60_000}:00" } ?: "--:--"
@@ -85,18 +90,27 @@ internal fun AppleSleepTimerContent(
         choose(target)
         scope.launch { ruler.scrollToItem(target - 1) }
     }
-    LaunchedEffect(ruler, state.isActive) {
+    LaunchedEffect(ruler, state.isActive, haptics) {
         var scrolling = false
+        var lastTick = duration
+        var userScrolling = false
         if (!state.isActive) snapshotFlow {
             val layout = ruler.layoutInfo
             val centre = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
             // Content padding is part of the viewport; select the tick under the fixed pointer.
-            layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - centre) }?.index to ruler.isScrollInProgress
-        }.distinctUntilChanged().collect { (index, moving) ->
+            Triple(layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - centre) }?.index,
+                ruler.isScrollInProgress, rulerDragged)
+        }.distinctUntilChanged().collect { (index, moving, dragging) ->
             // Include the final snapped layout, not just the drag/fling frames.
+            if (dragging) userScrolling = true
             if (moving) scrolling = true
-            if (index != null && scrolling) choose(index + 1)
-            if (!moving) scrolling = false
+            if (index != null && scrolling) {
+                val minute = index + 1
+                if (userScrolling && minute != lastTick) haptics.perform(HapticEvent.TIMER_TICK)
+                lastTick = minute
+                choose(minute)
+            } else if (index != null) lastTick = index + 1
+            if (!moving && !dragging) { scrolling = false; userScrolling = false }
         }
     }
     AppleModalTheme(enabled = true) {
@@ -133,7 +147,11 @@ internal fun AppleSleepTimerContent(
                                     contentDescription = minuteLabel
                                     stateDescription = "$duration $minuteLabel"
                                     progressBarRangeInfo = ProgressBarRangeInfo(duration.toFloat(), 1f..1439f, 1437)
-                                    setProgress { value -> scrollTo(value.roundToInt()); true }
+                                    setProgress { value ->
+                                        val minute = value.roundToInt().coerceIn(1, 1439)
+                                        if (minute != duration) haptics.perform(HapticEvent.TIMER_TICK)
+                                        scrollTo(minute); true
+                                    }
                                 }
                                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                                 .drawWithContent {
