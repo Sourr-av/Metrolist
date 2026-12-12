@@ -128,6 +128,7 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
+import com.metrolist.shared.ui.apple.AppleLyricsAutoScrollButton
 import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.ui.apple.LocalModernLyrics
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -1726,7 +1727,12 @@ fun LyricsView(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 32.dp),
         ) {
-            FilledTonalButton(
+            if (modernLayout) {
+                AppleLyricsAutoScrollButton(autoScrollText) {
+                    pendingSeekLineIndex = null
+                    isAutoScrollEnabled = true
+                }
+            } else FilledTonalButton(
                 onClick = {
                     pendingSeekLineIndex = null
                     isAutoScrollEnabled = true

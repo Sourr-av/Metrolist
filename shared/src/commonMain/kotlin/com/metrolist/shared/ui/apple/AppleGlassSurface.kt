@@ -153,7 +153,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     val source = LocalAppleGlassBackdrop.current
     val density = LocalDensity.current
     // Liquid takes a radius, not Gaussian sigma: sigmaPx = 0.57735 * radiusPx + 0.5.
-    val menuFrost = with(density) { ((8.17.dp.toPx() - 0.5f).coerceAtLeast(0f) / 0.57735f).toDp() }
+    val menuFrost = with(density) { ((Settings.shared.menuGlassFrost.coerceIn(0f, 40f).dp.toPx() - 0.5f).coerceAtLeast(0f) / 0.57735f).toDp() }
     val surfaceShape = shape
     var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
     val canSample by remember(source, crossWindow) {
@@ -173,19 +173,17 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                 Box(Modifier.matchParentSize().liquid(source.state) {
                     appleLiquidMaterial(shapeProvider?.invoke() ?: surfaceShape)
                     if (material == AppleGlassMaterial.Menu) {
-                        // Menu-only translation into Liquid 1.1.1, not Apple's private material constants.
-                        // Keep the ~8.17dp Gaussian blur target; the supplied gray iPhone
-                        // reference has a much darker face than the earlier lifted-gray tint.
-                        // This is an Android approximation, not Apple's private adaptive shader.
+                        // Independent text-heavy menu preset, adjustable without changing controls/dialogs.
+                        val settings = Settings.shared
                         frost = menuFrost
-                        refraction = 0.18f
-                        curve = 0.32f
-                        edge = 0.16f
-                        dispersion = 0f
-                        saturation = 0.68f
-                        contrast = 0.60f
+                        refraction = settings.menuGlassRefraction.coerceIn(0f, 1f)
+                        curve = settings.menuGlassCurve.coerceIn(0f, 1f)
+                        edge = settings.menuGlassEdge.coerceIn(0f, 1f)
+                        dispersion = settings.menuGlassDispersion.coerceIn(0f, 1f)
+                        saturation = settings.menuGlassSaturation.coerceIn(0f, 2f)
+                        contrast = settings.menuGlassContrast.coerceIn(0f, 2f)
                         val hasEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
-                        tint = if (hasEffects) Color.Black.copy(alpha = 0.55f) else AppleLiquidGlassStyle.Fallback
+                        tint = if (hasEffects) Color.Black.copy(alpha = settings.menuGlassTint.coerceIn(0f, 1f)) else AppleLiquidGlassStyle.Fallback
                     } else if (material != AppleGlassMaterial.Standard) {
                         val inset = material != AppleGlassMaterial.Panel
                         frost = if (inset) 8.dp else 24.dp

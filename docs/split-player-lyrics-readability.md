@@ -40,3 +40,7 @@ Open lyrics, then close them to check both views. No logs or data reset needed i
 ## Lyrics control selected-state correction
 
 The modern player's 40dp Lyrics utility button now renders a 16%-white circular fill and full-white 22dp glyph while `lyricsVisible` is true. When false, the fill is transparent and glyph returns to 60%-white. The selected accessibility semantics, click/long-press callbacks, press response, hit target and layout remain unchanged. This is a state fill, not an extra nested glass layer; shared menu quick-action neutral-state behavior is unaffected. Static Kotlin checks only; no build/tests. Check toggle on/off, opening Queue (which hides lyrics), track changes, and long-press lyrics options on device.
+
+## Auto-scroll recovery button
+
+The modern lyrics renderer now uses an independent Liquid Glass inset pill for the **Auto-scroll** affordance shown after manual scrolling. It has an SF-style downward chevron (18dp) instead of the Material Sync icon, compact regular 14.45sp menu typography, a minimum 44dp target and existing press feedback. It samples the player's passive glass source; no effect/source ancestor recursion or extra lyrics capture is introduced. Visibility guards, bottom placement, enter/exit animation, pending-seek reset and follow-playback callback are unchanged. Legacy/TV/desktop keep the original tonal button. Static checks only, no build/tests; verify manual scroll → button → playback-follow, selection mode, track changes and large fonts on device.

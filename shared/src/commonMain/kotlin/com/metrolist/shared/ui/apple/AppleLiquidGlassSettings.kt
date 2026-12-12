@@ -14,7 +14,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.menu.MediaMenuModel
+import com.metrolist.shared.ui.apple.symbols.SfSymbolVectors
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /** Uses the production glass renderer and independent sibling source/effect nodes. */
@@ -25,7 +32,7 @@ internal fun AppleLiquidGlassSettings(onChanged: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         ApplePressTextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Liquid Glass · Hide controls" else "Liquid Glass · Preview and sliders") }
         if (!expanded) return@Column
-        Text("Scroll the preview behind the pills. Changes apply to existing glass controls only.", style = MaterialTheme.typography.bodySmall)
+        Text("Scroll the preview behind the pills. This preset controls ordinary glass; menus have independent controls below.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(12.dp))
         AppleLiquidGlassPreview()
         Text("Full refraction requires Android 13+. Older devices use the supported blur/tint fallback.",
@@ -45,6 +52,28 @@ internal fun AppleLiquidGlassSettings(onChanged: () -> Unit) {
             settings.liquidGlassSaturation = 1f; settings.liquidGlassCorner = 30f
             settings.liquidGlassDispersion = 0f; onChanged()
         }) { Text("Reset original preset") }
+        Spacer(Modifier.height(20.dp))
+        Text("Menu Liquid Glass", style = MaterialTheme.typography.titleMedium)
+        Text("Separate material for song, artist and profile menus. These sliders do not change player buttons, dialogs or the Search backdrop.",
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+        AppleLiquidGlassPreview(menu = true)
+        Text("Frost is Gaussian blur strength in dp. Tint darkens the menu face; lower values reveal more of the page. Fixed menu size, spacing and highlight clearance are preserved.",
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+        GlassSlider("Menu frost", settings.menuGlassFrost, 0f..40f, "dp", onChanged) { settings.menuGlassFrost = it }
+        GlassSlider("Menu refraction", settings.menuGlassRefraction, 0f..1f, "", onChanged) { settings.menuGlassRefraction = it }
+        GlassSlider("Menu curve", settings.menuGlassCurve, 0f..1f, "", onChanged) { settings.menuGlassCurve = it }
+        GlassSlider("Menu edge", settings.menuGlassEdge, 0f..1f, "", onChanged) { settings.menuGlassEdge = it }
+        GlassSlider("Menu saturation", settings.menuGlassSaturation, 0f..2f, "", onChanged) { settings.menuGlassSaturation = it }
+        GlassSlider("Menu contrast", settings.menuGlassContrast, 0f..2f, "", onChanged) { settings.menuGlassContrast = it }
+        GlassSlider("Menu tint", settings.menuGlassTint, 0f..1f, "", onChanged) { settings.menuGlassTint = it }
+        GlassSlider("Menu dispersion", settings.menuGlassDispersion, 0f..1f, "", onChanged) { settings.menuGlassDispersion = it }
+        ApplePressTextButton(onClick = {
+            settings.menuGlassFrost = 8.17f; settings.menuGlassRefraction = 0.18f
+            settings.menuGlassCurve = 0.32f; settings.menuGlassEdge = 0.16f
+            settings.menuGlassSaturation = 0.68f; settings.menuGlassContrast = 0.60f
+            settings.menuGlassTint = 0.55f; settings.menuGlassDispersion = 0f
+            onChanged()
+        }) { Text("Reset menu preset") }
     }
 }
 
@@ -54,12 +83,13 @@ private fun GlassSlider(label: String, value: Float, range: ClosedFloatingPointR
     Column {
         Text("$label  ${((value * 100).roundToInt() / 100f)}$unit", style = MaterialTheme.typography.labelLarge)
         Slider(value = value.coerceIn(range.start, range.endInclusive), valueRange = range,
+            modifier = Modifier.semantics { contentDescription = label },
             onValueChange = { update(it); changed() })
     }
 }
 
 @Composable
-private fun AppleLiquidGlassPreview() {
+private fun AppleLiquidGlassPreview(menu: Boolean = false) {
     val scene = rememberAppleGlassBackdrop()
     val palette = listOf(Color(0xFFF3F0DF), Color(0xFF102230), Color(0xFF7EB5CA), Color(0xFFE38C5B), Color.White, Color.Black)
     AppleStyleTheme {
@@ -79,7 +109,19 @@ private fun AppleLiquidGlassPreview() {
                 }
             }
             CompositionLocalProvider(LocalAppleGlassBackdrop provides scene) {
-                Row(Modifier.align(Alignment.Center).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (menu) {
+                    val credits = PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits), onClick = {})
+                    val model = MediaMenuModel(title = "", subtitle = null, thumbnail = null,
+                        quickActions = listOf(
+                            PlayerMenuAction(AppleIcons.ThumbUp, stringResource(Res.string.action_like), onClick = {}),
+                            PlayerMenuAction(SfSymbolVectors.TextLineFirstAndArrowtriangleForward, stringResource(Res.string.play_next), onClick = {})),
+                        topContextActions = listOf(credits),
+                        contextActions = listOf(credits,
+                            PlayerMenuAction(AppleIcons.Share, stringResource(Res.string.share), onClick = {}),
+                            PlayerMenuAction(AppleIcons.Download, stringResource(Res.string.action_download), onClick = {})))
+                    AppleContextMenuSurface(Modifier.align(Alignment.Center).widthIn(max = AppleContextMenuMetrics.Width)
+                        .fillMaxWidth().padding(horizontal = 4.dp)) { AppleContextMenuContent(model) }
+                } else Row(Modifier.align(Alignment.Center).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AppleGlassSurface(Modifier.weight(1f).height(56.dp)) {
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {

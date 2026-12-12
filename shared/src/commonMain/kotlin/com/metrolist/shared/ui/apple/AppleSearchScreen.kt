@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -377,14 +378,18 @@ private fun AppleSearchItem(sourceItem: YTItem, text: SearchScreenText, click: (
                         .background(Color(0xFF202020))
                     if (item is ArtistItem) AppleArtistProfileImage(item, art) else AsyncImage(item.thumbnail, art)
                     Text(item.title, style = AppleStyleTypography.row, color = Color.White,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 8.dp))
-                    if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption,
-                        color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 3.dp))
-                    if ((item is SongItem && item.isExplicit) || (item is AlbumItem && item.isExplicit))
-                        Text(stringResource(Res.string.modern_explicit_badge), style = AppleStyleTypography.caption,
-                            color = AppleStyleColors.Secondary, maxLines = 1)
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp).fillMaxWidth().clipToBounds().playbackMarquee())
+                    Row(Modifier.fillMaxWidth().padding(top = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(subtitle, style = AppleStyleTypography.caption,
+                            color = AppleStyleColors.Secondary, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).clipToBounds().playbackMarquee())
+                        if ((item is SongItem && item.isExplicit) || (item is AlbumItem && item.isExplicit))
+                            Text(stringResource(Res.string.modern_explicit_badge), style = AppleStyleTypography.caption,
+                                color = AppleStyleColors.Secondary, maxLines = 1)
+                    }
                 }
                 if (trailing != null) Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { trailing() }
             }
