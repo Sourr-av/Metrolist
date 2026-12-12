@@ -199,6 +199,7 @@ import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.generated.resources.comments
 import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleSongCommentsSheet
+import com.metrolist.shared.ui.apple.LocalApplePlayerMorph
 import com.metrolist.shared.ui.apple.ApplePlayerAdapter
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.BottomSheet
@@ -492,7 +493,12 @@ fun PlayerScreen(
             isScreenVisible = isScreenVisible,
             isInPipMode = LocalIsInPipMode.current,
         )
-    val uiState by viewModel.uiState.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    // Opening used to start these collectors together on the first moving frame.
+    // Keep only presentation StateFlows current for the retained modern phone player;
+    // position, lyrics fetches, canvas/video and marquee still use their visibility gates.
+    val keepModernPresentationWarm = useModernLayout && LocalApplePlayerMorph.current != null && !LocalIsInPipMode.current
+    val collectPresentation = isScreenVisible && (isPlayerContentVisible || keepModernPresentationWarm)
+    val uiState by viewModel.uiState.collectWhilePlayerActive(collectPresentation)
     val windowSize = LocalWindowInfo.current.containerSize
     val isLandscape = windowSize.width > windowSize.height
     val isImmersive = Settings.shared.immersivePlayer
@@ -525,21 +531,21 @@ fun PlayerScreen(
 
     val platform = LocalPlayerPlatform.current
     val playerConnection = LocalPlayerSession.current
-    val isReconnecting by playerConnection?.isReconnecting?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val isReconnecting by playerConnection?.isReconnecting?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(false) }
-    val isPlaybackLoading by playerConnection?.isPlaybackLoading?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val isPlaybackLoading by playerConnection?.isPlaybackLoading?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(false) }
-    val wantsPlayback by viewModel.wantsPlaybackState.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
-    val volume by playerConnection?.volume?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val wantsPlayback by viewModel.wantsPlaybackState.collectWhilePlayerActive(collectPresentation)
+    val volume by playerConnection?.volume?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableFloatStateOf(1f) }
-    val sleepTimerState by playerConnection?.sleepTimerState?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val sleepTimerState by playerConnection?.sleepTimerState?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(SleepTimerState()) }
-    val isPlayerConnected by playerConnection?.isConnected?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val isPlayerConnected by playerConnection?.isConnected?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(false) }
-    val playbackResource by playerConnection?.currentPlaybackResource?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val playbackResource by playerConnection?.currentPlaybackResource?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(null) }
     val videoPlaybackResource by playerConnection?.videoPlaybackResource?.collectWhilePlayerActive(
-        isPlayerContentVisible && isScreenVisible,
+        collectPresentation,
     )
         ?: remember { mutableStateOf(null) }
 
@@ -565,10 +571,10 @@ fun PlayerScreen(
         }
     }
 
-    val isVideoViewerVisible by playerConnection?.isVideoViewerVisible?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val isVideoViewerVisible by playerConnection?.isVideoViewerVisible?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(true) }
     val isListenTogetherGuest = platform.isListenTogetherGuest()
-    val castState by playerConnection?.castState?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible) ?: remember {
+    val castState by playerConnection?.castState?.collectWhilePlayerActive(collectPresentation) ?: remember {
         mutableStateOf(
             CastState(),
         )
@@ -579,9 +585,9 @@ fun PlayerScreen(
     var showCommentsSheet by remember { mutableStateOf(false) }
     var showDeviceConnectSheet by remember { mutableStateOf(false) }
     val openCastDialog = platform.rememberCastDialogLauncher { showDeviceConnectSheet = true }
-    val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(false) }
-    val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+    val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(collectPresentation)
         ?: remember { mutableStateOf(false) }
     val showVideoButton =
         Settings.shared.showPlayerVideoButton && platform.supportsVideoPlayback &&

@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,9 @@ internal class PlayerMorphEndpoint {
     var full by mutableStateOf<Rect?>(null)
     var layer: GraphicsLayer? = null
     var recorded = false
+    var fullReady by mutableStateOf(true)
+    var miniLayer: GraphicsLayer? = null
+    var miniRecorded = false
 }
 
 internal class ApplePlayerMorphState(val progress: () -> Float) {
@@ -51,8 +55,12 @@ internal class ApplePlayerMorphState(val progress: () -> Float) {
         endpoints.forEach { (part, endpoint) ->
             val start = endpoint.mini ?: return@forEach
             val end = endpoint.full ?: return@forEach
-            val layer = endpoint.layer ?: return@forEach
-            if (!endpoint.recorded || end.width <= 0f || end.height <= 0f) return@forEach
+            // Opening can precede the destination's first draw/decode. Keep drawing
+            // the live source leaf on the same path instead of losing it for a frame.
+            val layer = endpoint.layer?.takeIf { endpoint.recorded && endpoint.fullReady }
+                ?: endpoint.miniLayer?.takeIf { endpoint.miniRecorded }
+                ?: return@forEach
+            if (end.width <= 0f || end.height <= 0f) return@forEach
             val rect = lerp(start, end, p)
             // Text changes font size uniformly, rather than stretching its glyph widths.
             val text = part == PlayerMorphPart.Title || part == PlayerMorphPart.Artist
@@ -69,36 +77,43 @@ internal class ApplePlayerMorphState(val progress: () -> Float) {
 
 internal val LocalApplePlayerMorph = staticCompositionLocalOf<ApplePlayerMorphState?> { null }
 
-/** Record the actual full-player leaf, then draw it once in the sheet overlay during a drag. */
+/** Retain live source/destination leaves, without bitmap readback or a second motion clock. */
 @Composable
-internal fun Modifier.playerMorphElement(part: PlayerMorphPart, expanded: Boolean): Modifier {
+internal fun Modifier.playerMorphElement(part: PlayerMorphPart, expanded: Boolean, ready: Boolean = true): Modifier {
     val morph = LocalApplePlayerMorph.current ?: return this
     val endpoint = morph.endpoints.getValue(part)
-    val layer = if (expanded) rememberGraphicsLayer() else null
+    val layer = rememberGraphicsLayer()
     DisposableEffect(morph, part, expanded, layer) {
         if (expanded) { endpoint.layer = layer; endpoint.recorded = false }
+        else { endpoint.miniLayer = layer; endpoint.miniRecorded = false }
         onDispose {
             if (expanded && endpoint.layer === layer) {
                 endpoint.layer = null
                 endpoint.full = null
                 endpoint.recorded = false
-            } else if (!expanded) endpoint.mini = null
+                endpoint.fullReady = false
+            } else if (!expanded && endpoint.miniLayer === layer) {
+                endpoint.mini = null
+                endpoint.miniLayer = null
+                endpoint.miniRecorded = false
+            }
         }
     }
+    SideEffect { if (expanded && endpoint.layer === layer) endpoint.fullReady = ready }
     val positioned = onGloballyPositioned { child ->
         val parent = morph.coordinates
         if (parent != null && parent.isAttached && child.isAttached) {
             val rect = Rect(parent.localPositionOf(child, Offset.Zero),
                 parent.localPositionOf(child, Offset(child.size.width.toFloat(), child.size.height.toFloat())))
-            if (expanded) endpoint.full = rect else endpoint.mini = rect
+            if (expanded && endpoint.layer === layer) endpoint.full = rect
+            else if (!expanded && endpoint.miniLayer === layer) endpoint.mini = rect
         }
     }
-    if (layer == null) return positioned
     return positioned.drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
-        endpoint.recorded = true
-        // Recording does not retain a mini-player bitmap/title across track changes.
-        if (!morph.moving || endpoint.mini == null) drawLayer(layer)
+        if (expanded && endpoint.layer === layer) endpoint.recorded = true
+        else if (!expanded && endpoint.miniLayer === layer) endpoint.miniRecorded = true
+        if (!expanded || !morph.moving || endpoint.mini == null) drawLayer(layer)
     }
 }
 

@@ -1538,8 +1538,8 @@ fun MetrolistApp(
                                         topBar = {
                                             if (shouldShowTopBar && modernRootHeader) {
                                                 com.metrolist.shared.ui.apple.AppleStyleTheme {
-                                                    AppleRootGlassHeader(headerGlass) { titleAnchor ->
-                                                        Row(Modifier.fillMaxWidth().padding(bottom = 32.dp)
+                                                    AppleRootGlassHeader(headerGlass) {
+                                                        Row(Modifier.fillMaxWidth()
                                                             .windowInsetsPadding(WindowInsets.statusBars)
                                                             .height(64.dp).padding(horizontal = 20.dp),
                                                             verticalAlignment = Alignment.CenterVertically,
@@ -1547,7 +1547,7 @@ fun MetrolistApp(
                                                             Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.CenterStart) {
                                                                 Text(stringResource(if (modernLibraryPage) Res.string.filter_library else Res.string.home),
                                                                     style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
-                                                                    color = Color.White, modifier = titleAnchor)
+                                                                    color = Color.White)
                                                             }
                                                             if (modernLibraryPage) {
                                                                 ApplePressIconButton(onClick = { navigator.navigate(Screen.Downloads) }) {
