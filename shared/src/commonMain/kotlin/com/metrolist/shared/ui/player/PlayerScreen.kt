@@ -198,6 +198,10 @@ import com.metrolist.shared.ui.apple.ApplePlayerStatusText
 import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.generated.resources.comments
+import com.metrolist.shared.ui.apple.ApplePlayerMenuLayout
+import com.metrolist.shared.ui.apple.LocalApplePlayerMenuLayout
+import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
+import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleSongCommentsSheet
 import com.metrolist.shared.ui.apple.LocalApplePlayerMorph
@@ -903,7 +907,14 @@ fun PlayerScreen(
             }
         }
 
-    CompositionLocalProvider(LocalPlayerImmersiveMode provides shouldHideSystemBars) {
+    val inheritedGlass = LocalAppleGlassBackdrop.current
+    val playerGlass = rememberAppleGlassBackdrop()
+    val playerMenuLayout = remember { ApplePlayerMenuLayout() }
+    CompositionLocalProvider(
+        LocalPlayerImmersiveMode provides shouldHideSystemBars,
+        LocalAppleGlassBackdrop provides if (useModernPlayer) playerGlass else inheritedGlass,
+        LocalApplePlayerMenuLayout provides if (useModernPlayer) playerMenuLayout else null,
+    ) {
         BoxWithConstraints(
             modifier =
                 modifier

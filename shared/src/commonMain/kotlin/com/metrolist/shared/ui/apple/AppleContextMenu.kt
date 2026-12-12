@@ -67,10 +67,18 @@ private fun MediaContextPopup(model: MediaMenuModel, onDismiss: () -> Unit) {
     val density = LocalDensity.current
     val size = LocalWindowInfo.current.containerSize
     val width = with(density) { (size.width.toDp() - AppleContextMenuMetrics.ScreenMargin * 2).coerceIn(1.dp, AppleContextMenuMetrics.Width) }
-    val height = with(density) { (size.height.toDp() - 96.dp).coerceAtLeast(48.dp) }
+    val measuredRegion = LocalApplePlayerMenuLayout.current?.queueBounds
+    val seekGap = with(density) { 8.dp.toPx() }
+    val playerRegion = measuredRegion?.let { region ->
+        region.copy(bottom = (region.bottom - seekGap).coerceAtLeast(region.top + 1f))
+    }
+    val height = with(density) {
+        val available = playerRegion?.height?.toDp() ?: (size.height.toDp() - 96.dp)
+        available.coerceAtLeast(1.dp)
+    }
     val gap = with(density) { AppleContextMenuMetrics.AnchorGap.roundToPx() }
     val margin = with(density) { AppleContextMenuMetrics.ScreenMargin.roundToPx() }
-    val position = remember(gap, margin) {
+    val position = remember(gap, margin, playerRegion) {
         object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
                 layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
@@ -80,11 +88,16 @@ private fun MediaContextPopup(model: MediaMenuModel, onDismiss: () -> Unit) {
                     centred + popupContentSize.width > windowSize.width - margin -> anchorBounds.right - popupContentSize.width
                     else -> centred
                 }
+                val topLimit = maxOf(margin, playerRegion?.top?.toInt() ?: margin)
+                val bottomLimit = minOf(windowSize.height - margin, playerRegion?.bottom?.toInt() ?: (windowSize.height - margin))
+                val lastTop = (bottomLimit - popupContentSize.height).coerceAtLeast(topLimit)
                 val below = anchorBounds.bottom + gap
-                val y = if (below + popupContentSize.height <= windowSize.height - margin) below
+                // In the player, grow from the tapped control within the measured queue region.
+                // Tall menus scroll above seek rather than being clamped against the bottom of the screen.
+                val y = if (playerRegion != null) anchorBounds.top else if (below + popupContentSize.height <= bottomLimit) below
                     else anchorBounds.top - gap - popupContentSize.height
                 return IntOffset(x.coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)),
-                    y.coerceIn(margin, (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)))
+                    y.coerceIn(topLimit, lastTop))
             }
         }
     }

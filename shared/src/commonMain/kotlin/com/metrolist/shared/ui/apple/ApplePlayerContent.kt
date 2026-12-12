@@ -4,6 +4,9 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
@@ -34,6 +37,7 @@ import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.unlike
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -75,6 +79,11 @@ fun ApplePlayerContent(
     queueContent: (@Composable () -> Unit)? = null,
 ) {
     val artwork = LocalArtworkProvider.current.artwork(artworkRequest)
+    val playerGlass = LocalAppleGlassBackdrop.current
+    val menuLayout = LocalApplePlayerMenuLayout.current
+    DisposableEffect(queueVisible, menuLayout) {
+        onDispose { menuLayout?.queueBounds = null }
+    }
     val layoutLog = rememberModernPlayerLayoutLog()
     AppleButtonGlassScope {
         AppleStyleTheme {
@@ -84,6 +93,7 @@ fun ApplePlayerContent(
                         artwork = artwork, lyricsVisible = lyricsVisible || queueVisible,
                         nextArtworkUrl = nextArtworkUrl, artworkCrossfadeProgress = artworkCrossfadeProgress,
                         active = active, artworkModifier = artworkModifier, feedback = feedback,
+                        modifier = if (playerGlass != null) Modifier.appleGlassSource(playerGlass) else Modifier,
                     )
                     Box(
                         Modifier.fillMaxWidth().statusBarsPadding().height(40.dp)
@@ -102,7 +112,8 @@ fun ApplePlayerContent(
                         verticalArrangement = Arrangement.Bottom,
                     ) {
                         if (queueVisible && queueContent != null) {
-                            Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(top = 40.dp)) { queueContent() }
+                            Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(top = 40.dp)
+                                .onGloballyPositioned { menuLayout?.queueBounds = it.boundsInWindow() }) { queueContent() }
                         } else if (lyricsVisible) {
                             AppleLyricsContent(
                                 artworkUrl = artwork.albumSquareUrl, title = title, artist = artist, onMore = onMore,
@@ -136,6 +147,7 @@ fun ApplePlayerContent(
                                 }
                                 Spacer(Modifier.size(12.dp))
                                 AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMore,
+                                    modifier = Modifier.navigationPopupSource(),
                                     glass = true, size = 36.dp, glyphSize = 18.dp, tint = Color.White.copy(alpha = 0.9f))
                                 Spacer(Modifier.size(10.dp))
                                 AppleIconButton(

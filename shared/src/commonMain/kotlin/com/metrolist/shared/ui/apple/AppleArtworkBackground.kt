@@ -47,6 +47,7 @@ internal fun AppleSplitArtworkBackground(
     active: Boolean,
     artworkModifier: Modifier,
     feedback: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val currentLoad = rememberPlayerArtworkFrame(artwork.albumSquareUrl)
     val nextLoad = rememberPlayerArtworkFrame(nextArtworkUrl, allowNetwork = false)
@@ -65,7 +66,7 @@ internal fun AppleSplitArtworkBackground(
             "backdropBlurPath=$splitBackdropBlurPath blurProfile=uniform180px reflectionColour=unaltered dither=off " +
             "zoom=1.04 continuation=verticalMirror decodePx=1600 backdropPx=256 fallbackDivisor=32 fadeDp=${ArtworkFade.value}")
     }
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
         val progress = { if (nextFrame == null) 0f else artworkCrossfadeProgress().coerceIn(0f, 1f) }
         val geometry = splitArtworkGeometry(maxWidth.value, maxHeight.value)
         val windowDensity = LocalDensity.current

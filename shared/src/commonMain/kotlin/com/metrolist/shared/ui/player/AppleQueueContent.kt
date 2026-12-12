@@ -51,18 +51,13 @@ internal fun AppleQueueHeader(state: QueueScreenState, onEvent: (QueueEvent) -> 
             glass = true, size = 36.dp, glyphSize = 18.dp)
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(state.playlist?.name ?: stringResource(Res.string.queue), style = AppleStyleTypography.title,
-            color = Color.White, modifier = Modifier.weight(1f).appleButtonGlassSource(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Box {
-            AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), { options = true }, size = 36.dp, glyphSize = 18.dp)
+        Box(Modifier.weight(1f)) {
+            // Keep secondary queue operations available from the title, without another overflow button.
+            Text(state.playlist?.name ?: stringResource(Res.string.queue), style = AppleStyleTypography.title,
+                color = Color.White, modifier = Modifier.fillMaxWidth().appleButtonGlassSource()
+                    .combinedClickable(onClick = { options = true }, onLongClick = { options = true }),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             DropdownMenu(expanded = options, onDismissRequest = { options = false }) {
-                DropdownMenuItem(text = { Text(stringResource(Res.string.shuffle)) }, enabled = state.canControlPlayback,
-                    onClick = { options = false; onEvent(QueueEvent.ToggleShuffle) })
-                DropdownMenuItem(text = { Text(stringResource(when (state.repeatMode) {
-                    1 -> Res.string.repeat_mode_one; 2 -> Res.string.repeat_mode_all; else -> Res.string.repeat_mode_off
-                })) }, enabled = state.canControlPlayback, onClick = { options = false; onEvent(QueueEvent.CycleRepeat) })
-                DropdownMenuItem(text = { Text(stringResource(Res.string.sleep_timer)) },
-                    onClick = { options = false; onEvent(QueueEvent.ToggleSleepTimer) })
                 DropdownMenuItem(text = { Text(stringResource(if (Settings.shared.isQueueLocked) Res.string.unlock_queue else Res.string.lock_queue)) },
                     onClick = { options = false; Settings.shared.isQueueLocked = !Settings.shared.isQueueLocked })
                 DropdownMenuItem(text = { Text(stringResource(Res.string.select_all)) },
@@ -72,6 +67,22 @@ internal fun AppleQueueHeader(state: QueueScreenState, onEvent: (QueueEvent) -> 
                         onClick = { options = false; onEvent(QueueEvent.SelectChip(chip.id)) })
                 }
             }
+        }
+        Spacer(Modifier.width(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AppleIconButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle),
+                { onEvent(QueueEvent.ToggleShuffle) }, enabled = state.canControlPlayback,
+                selected = state.isShuffleOn, glass = true, size = 32.dp, glyphSize = 16.dp,
+                tint = Color.White.copy(alpha = if (state.isShuffleOn) 1f else 0.6f))
+            AppleIconButton(if (state.repeatMode == 1) AppleIcons.RepeatOne else AppleIcons.Repeat,
+                stringResource(when (state.repeatMode) {
+                    1 -> Res.string.repeat_mode_one; 2 -> Res.string.repeat_mode_all; else -> Res.string.repeat_mode_off
+                }), { onEvent(QueueEvent.CycleRepeat) }, enabled = state.canControlPlayback,
+                selected = state.repeatMode != 0, glass = true, size = 32.dp, glyphSize = 16.dp,
+                tint = Color.White.copy(alpha = if (state.repeatMode != 0) 1f else 0.6f))
+            AppleIconButton(MetrolistIcons.Outlined.Bedtime, stringResource(Res.string.sleep_timer),
+                { onEvent(QueueEvent.ToggleSleepTimer) }, enabled = state.canControlPlayback,
+                glass = true, size = 32.dp, glyphSize = 16.dp)
         }
     }
 }
@@ -83,6 +94,7 @@ internal fun AppleQueueTrackRow(track: QueueTrack, current: Boolean, playing: Bo
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
         .background(if (selected || current) Color.White.copy(alpha = 0.08f) else Color.Transparent)
         .currentSongSemantics(current, playing).semantics { this.selected = selected }
+        .navigationPopupSource(RoundedCornerShape(6.dp))
         .combinedClickable(onClick = onClick, onLongClick = { onEvent(QueueEvent.OpenTrackMenu(track.entryKey)) })
         .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(url = track.thumbnailUrl, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(5.dp)), contentDescription = null)
