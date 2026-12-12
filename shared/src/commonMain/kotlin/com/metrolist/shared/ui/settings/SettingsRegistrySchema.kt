@@ -64,6 +64,9 @@ enum class SettingsPageId {
     DEVICE_CONNECT,
     LISTEN_TOGETHER,
     EQUALIZER,
+    ACCOUNT,
+    HISTORY,
+    INTEGRATIONS,
 }
 
 enum class SettingsChangeEffect {
@@ -125,6 +128,7 @@ data class SharedSettingsHost(
     val playbackSpeedDescription: String? = null,
     val homeSections: List<SettingsHomeSection> = emptyList(),
     val onHomeSectionVisibilityChanged: (String, Boolean) -> Unit = { _, _ -> },
+    val accountActions: List<SettingsHostAction> = emptyList(),
     val fontPrimaryActions: List<SettingsHostAction> = emptyList(),
     val fontDownloadActions: List<SettingsHostAction> = emptyList(),
     val privacyDiagnosticActions: List<SettingsHostAction> = emptyList(),

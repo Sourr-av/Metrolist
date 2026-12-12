@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BasicAlertDialog
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -78,44 +80,31 @@ internal fun SettingsSliderDialog(
     val initial = item.sliderValue ?: return
     val range = item.sliderRange ?: return
     var value by remember(item.id, initial) { mutableStateOf(initial) }
-    SettingsDialogSurface(onDismiss) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(item.title, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                item.sliderValueFormatter?.invoke(value) ?: value.roundToInt().toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            val sliderState = rememberSliderState(value = value, steps = item.sliderSteps, trackRange = range)
-            sliderState.value = value
-            item.sliderPreview?.invoke(value)
-            Slider(
-                state = sliderState,
-                onValueChange = { value = it },
-                modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth(),
-                track = { state ->
-                    SliderDefaults.Track(
-                        sliderState = state,
-                        drawTick = { _, _ -> },
-                        drawStopIndicator = null,
-                    )
-                },
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
-                TextButton(
-                    onClick = {
-                        item.onSliderChanged?.invoke(value)
-                        onSettingValueChanged()
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.done)) }
-            }
-        }
+    SettingsEditorDialog(item.title, onDismiss, onConfirm = {
+        item.onSliderChanged?.invoke(value)
+        onSettingValueChanged()
+        onDismiss()
+    }) {
+        Text(
+            item.sliderValueFormatter?.invoke(value) ?: value.roundToInt().toString(),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        val sliderState = rememberSliderState(value = value, steps = item.sliderSteps, trackRange = range)
+        sliderState.value = value
+        item.sliderPreview?.invoke(value)
+        Slider(
+            state = sliderState,
+            onValueChange = { value = it },
+            modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth(),
+            track = { state ->
+                SliderDefaults.Track(
+                    sliderState = state,
+                    drawTick = { _, _ -> },
+                    drawStopIndicator = null,
+                )
+            },
+        )
     }
 }
 
@@ -127,56 +116,69 @@ internal fun SettingsTextDialog(
 ) {
     val textFieldState = remember(item.id, item.textValue) { TextFieldState(item.textValue.orEmpty()) }
     var secretVisible by remember(item.id) { mutableStateOf(false) }
-    SettingsDialogSurface(onDismiss) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(item.title, style = MaterialTheme.typography.headlineSmall)
-            if (item.secret) {
-                OutlinedSecureTextField(
-                    state = textFieldState,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = item.textPlaceholder?.let { placeholder -> ({ Text(placeholder) }) },
-                    textObfuscationMode = if (secretVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-                    trailingIcon = {
-                        IconButton(onClick = { secretVisible = !secretVisible }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                imageVector = if (secretVisible) MetrolistIcons.Filled.VisibilityOff else MetrolistIcons.Filled.Visibility,
-                                contentDescription =
-                                    stringResource(
-                                        if (secretVisible) Res.string.settings_hide_secret else Res.string.settings_show_secret,
-                                    ),
-                            )
-                        }
+    SettingsEditorDialog(item.title, onDismiss, onConfirm = {
+        item.onTextChanged?.invoke(textFieldState.text.toString())
+        onSettingValueChanged()
+        onDismiss()
+    }) {
+        if (item.secret) {
+            OutlinedSecureTextField(
+                state = textFieldState,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = item.textPlaceholder?.let { placeholder -> ({ Text(placeholder) }) },
+                textObfuscationMode = if (secretVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+                trailingIcon = {
+                    IconButton(onClick = { secretVisible = !secretVisible }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            imageVector = if (secretVisible) MetrolistIcons.Filled.VisibilityOff else MetrolistIcons.Filled.Visibility,
+                            contentDescription =
+                                stringResource(
+                                    if (secretVisible) Res.string.settings_hide_secret else Res.string.settings_show_secret,
+                                ),
+                        )
+                    }
+                },
+            )
+        } else {
+            OutlinedTextField(
+                state = textFieldState,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = item.textPlaceholder?.let { placeholder -> ({ Text(placeholder) }) },
+                lineLimits =
+                    if (item.multiline) {
+                        TextFieldLineLimits.MultiLine(
+                            minHeightInLines = 4,
+                            maxHeightInLines = 12,
+                        )
+                    } else {
+                        TextFieldLineLimits.SingleLine
                     },
-                )
-            } else {
-                OutlinedTextField(
-                    state = textFieldState,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = item.textPlaceholder?.let { placeholder -> ({ Text(placeholder) }) },
-                    lineLimits =
-                        if (item.multiline) {
-                            TextFieldLineLimits.MultiLine(
-                                minHeightInLines = 4,
-                                maxHeightInLines = 12,
-                            )
-                        } else {
-                            TextFieldLineLimits.SingleLine
-                        },
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
-                TextButton(
-                    onClick = {
-                        item.onTextChanged?.invoke(textFieldState.text.toString())
-                        onSettingValueChanged()
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.done)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsEditorDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (modernCollectionLayoutEnabled()) {
+        AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { content() } },
+            confirmButton = { TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.done)) } },
+            dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) } })
+    } else {
+        SettingsDialogSurface(onDismiss) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall)
+                content()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
+                    TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.done)) }
+                }
             }
         }
     }
@@ -208,6 +210,14 @@ internal fun SettingsConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (modernCollectionLayoutEnabled()) {
+        AlertDialog(onDismissRequest = onDismiss,
+            title = { Text(title) },
+            text = message?.takeIf { it.isNotBlank() }?.let { body -> { Text(body) } },
+            confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }, shapes = ButtonDefaults.shapes()) { Text(confirmLabel) } },
+            dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) } })
+        return
+    }
     SettingsDialogSurface(onDismiss) {
         Column(
             modifier = Modifier.padding(24.dp),

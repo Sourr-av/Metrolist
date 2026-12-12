@@ -230,6 +230,25 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.BLUE,
     )
 
+    if (host.accountActions.isNotEmpty()) {
+        builder.page(SettingsPageId.ACCOUNT, stringResource(Res.string.account),
+            icon = MetrolistIcons.Outlined.AccountCircle, tone = SettingsTone.NEUTRAL) {
+            group("account", stringResource(Res.string.account)) {
+                host.accountActions.forEach { item ->
+                    action(id = item.id, title = item.title, description = item.description,
+                        valueLabel = item.valueLabel, confirmationMessage = item.confirmationMessage, enabled = item.enabled, onClick = item.onClick)
+                }
+            }
+        }
+    }
+    customPage(SettingsPageId.HISTORY, stringResource(Res.string.menu_history), null,
+        MetrolistIcons.Filled.MusicHistory, SettingsTone.NEUTRAL)
+    customPage(SettingsPageId.INTEGRATIONS, stringResource(Res.string.integrations), null,
+        MetrolistIcons.Outlined.Api, SettingsTone.NEUTRAL)
+    val accountPages = listOf(SettingsPageId.ACCOUNT, SettingsPageId.HISTORY, SettingsPageId.INTEGRATIONS)
+        .filter { id -> id in host.availablePages }
+    if (accountPages.isNotEmpty()) builder.rootGroup(stringResource(Res.string.account), *accountPages.toTypedArray())
+
     builder.rootGroup(
         stringResource(Res.string.settings_interface),
         SettingsPageId.APPEARANCE,

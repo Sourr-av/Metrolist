@@ -88,6 +88,7 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.apple.AppleProfileMenuContent
 import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.ui.utils.segmentedGroupShape
@@ -120,6 +121,7 @@ fun AccountMenu(
     menuMaxWidth: Dp = 360.dp,
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
+    compactMenu: Boolean = false,
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val dismissal = remember { AccountMenuDismissal() }
@@ -177,7 +179,13 @@ fun AccountMenu(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            AccountMenuContent(
+            if (compactMenu) {
+                AppleProfileMenuContent(
+                    onStatistics = onNavigateToStatistics.takeIf { showStatistics }?.let { action -> { dismissal.dismiss(action) } },
+                    onSettings = { dismissal.dismiss(onNavigateToSettings) },
+                    initialFocusRequester = initialFocusRequester,
+                )
+            } else AccountMenuContent(
                 isSignedIn = isSignedIn,
                 accountName = accountName,
                 accountSubtitle = accountSubtitle,

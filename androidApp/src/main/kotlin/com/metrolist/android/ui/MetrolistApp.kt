@@ -2830,6 +2830,11 @@ fun getEntryProvider(
 
         entry<Screen.Settings>(metadata = navTabMetadata) {
             SettingsScreen(
+                onNavigateToHistory = { navigator.navigate(Screen.History) },
+                onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
+                onNavigateToLogin = { navigator.navigate(Screen.Login) },
+                onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
+                onNavigateToSwitchChannel = { navigator.navigate(Screen.SwitchChannel) },
                 onNavigateBack = {
                     val target = resolveAndPersistStartupScreen()
                     navigator.state.startRoute = target
@@ -2843,6 +2848,11 @@ fun getEntryProvider(
 
         entry<Screen.SettingsPage>(metadata = navTabMetadata) { route ->
             SettingsScreen(
+                onNavigateToHistory = { navigator.navigate(Screen.History) },
+                onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
+                onNavigateToLogin = { navigator.navigate(Screen.Login) },
+                onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
+                onNavigateToSwitchChannel = { navigator.navigate(Screen.SwitchChannel) },
                 initialPage = route.page,
                 onNavigateBack = {
                     val target = resolveAndPersistStartupScreen()

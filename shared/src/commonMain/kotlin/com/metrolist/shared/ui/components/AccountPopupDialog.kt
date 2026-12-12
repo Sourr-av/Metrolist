@@ -46,9 +46,10 @@ fun AccountPopupDialog(
     showIntegrations: Boolean = true,
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
+    compactMenu: Boolean = false,
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
-    if (LocalUseDesktopUi.current) {
+    if (LocalUseDesktopUi.current || compactMenu) {
         AccountMenu(
             onDismiss = onDismiss,
             isSignedIn = isSignedIn,
@@ -70,6 +71,8 @@ fun AccountPopupDialog(
             focusModifier = focusModifier,
             afterMenuContent = afterMenuContent,
             alignToAnchorEnd = true,
+            compactMenu = compactMenu,
+            menuMaxWidth = if (compactMenu) 260.dp else 360.dp,
         )
         return
     }

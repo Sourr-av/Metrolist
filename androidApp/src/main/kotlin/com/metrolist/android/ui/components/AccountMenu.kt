@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import com.metrolist.shared.auth.AuthManager
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.AccountPopupDialog
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -32,6 +34,7 @@ fun AccountMenu(
     RequestTvFocus(initialFocusRequester)
 
     AccountPopupDialog(
+        compactMenu = modernCollectionLayoutEnabled() && !LocalUseDesktopUi.current,
         isSignedIn = authManager.isLoggedIn,
         accountName = authManager.accountName.takeIf { it.isNotBlank() },
         accountSubtitle =

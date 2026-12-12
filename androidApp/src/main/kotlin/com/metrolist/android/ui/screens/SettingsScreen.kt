@@ -70,6 +70,14 @@ import com.metrolist.android.utils.QuickFontManager
 import com.metrolist.android.utils.SentryManager
 import com.metrolist.android.viewmodels.HomeViewModel
 import com.metrolist.android.viewmodels.SearchViewModel
+import com.metrolist.android.utils.startActivitySafely
+import com.metrolist.shared.auth.AuthManager
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.generated.resources.account_sign_in
+import com.metrolist.shared.generated.resources.account_login_with_token
+import com.metrolist.shared.generated.resources.switch_youtube_channel
+import com.metrolist.shared.generated.resources.action_logout
+import com.metrolist.shared.generated.resources.account_logout_confirm
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_font_active
 import com.metrolist.shared.generated.resources.app_font_applied
@@ -128,6 +136,11 @@ fun SettingsScreen(
     onNavigateToDownloads: () -> Unit,
     onNavigateToArtist: (String) -> Unit = {},
     initialPage: SettingsPageId? = null,
+    onNavigateToHistory: () -> Unit = {},
+    onNavigateToIntegrations: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {},
+    onNavigateToTokenLogin: () -> Unit = {},
+    onNavigateToSwitchChannel: () -> Unit = {},
 ) {
     val pageViewModels = rememberViewModelStoreProvider()
     var currentPage by remember { mutableStateOf<SettingsPageId?>(null) }
@@ -145,6 +158,29 @@ fun SettingsScreen(
         if (searchState.historyMutationFailures > 0) Toast.makeText(context, historyRemovalFailed, Toast.LENGTH_LONG).show()
     }
     val scope = rememberCoroutineScope()
+    val modern = modernCollectionLayoutEnabled()
+    val authManager = remember(context) { AuthManager() }
+    val accountActions = if (modern) buildList {
+        if (authManager.isLoggedIn) {
+            add(SettingsHostAction("switchChannel", stringResource(Res.string.switch_youtube_channel),
+                description = authManager.accountName, onClick = onNavigateToSwitchChannel))
+        } else {
+            add(SettingsHostAction("signIn", stringResource(Res.string.account_sign_in), onClick = onNavigateToLogin))
+        }
+        add(SettingsHostAction("tokenLogin", stringResource(Res.string.account_login_with_token), onClick = onNavigateToTokenLogin))
+        if (authManager.isLoggedIn) {
+            add(SettingsHostAction("signOut", stringResource(Res.string.action_logout),
+                valueLabel = stringResource(Res.string.action_logout),
+                confirmationMessage = stringResource(Res.string.account_logout_confirm), onClick = {
+                    scope.launch {
+                        authManager.clearAllCredentials()
+                        context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        }?.let(context::startActivitySafely)
+                    }
+                }))
+        }
+    } else emptyList()
     val requireDownloadNotifications = rememberDownloadPermissionGate()
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
@@ -333,6 +369,11 @@ fun SettingsScreen(
 
     val availablePages =
         buildSet {
+            if (modern) {
+                add(SettingsPageId.ACCOUNT)
+                add(SettingsPageId.HISTORY)
+                add(SettingsPageId.INTEGRATIONS)
+            }
             add(SettingsPageId.FONTS)
             add(SettingsPageId.PLAYER_STYLE)
             add(SettingsPageId.PLAYER_ARTWORK)
@@ -382,6 +423,7 @@ fun SettingsScreen(
             host =
                 SharedSettingsHost(
                     platform = SettingsPlatform.ANDROID,
+                    accountActions = accountActions,
                     lyricsPreview = { modifier ->
                         val viewModel: PlayerViewModel = koinInject()
                         val castState = playerConnection?.castState?.collectAsState()?.value
@@ -421,7 +463,7 @@ fun SettingsScreen(
                         },
                     availablePages = availablePages,
                     initialPage = initialPage,
-                    externalPages = setOf(SettingsPageId.SUPPORTED_LINKS),
+                    externalPages = setOf(SettingsPageId.SUPPORTED_LINKS, SettingsPageId.HISTORY, SettingsPageId.INTEGRATIONS),
                     onPageChanged = { page ->
                         if (page != currentPage) {
                             currentPage?.let(pageViewModels::clearKey)
@@ -493,7 +535,12 @@ fun SettingsScreen(
                     fontDownloadActions = fontDownloadActions,
                     onClearSearchHistory = searchViewModel.shared::clearSearchHistory,
                     onOpenPage = { page ->
-                        if (page == SettingsPageId.SUPPORTED_LINKS) openSupportedLinks()
+                        when (page) {
+                            SettingsPageId.SUPPORTED_LINKS -> openSupportedLinks()
+                            SettingsPageId.HISTORY -> onNavigateToHistory()
+                            SettingsPageId.INTEGRATIONS -> onNavigateToIntegrations()
+                            else -> Unit
+                        }
                     },
                     pageContent = { page, onBack, onNavigate ->
                         CompositionLocalProvider(
