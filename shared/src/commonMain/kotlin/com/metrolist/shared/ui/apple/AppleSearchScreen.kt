@@ -158,14 +158,23 @@ internal fun AppleSearchScreen(
                                                 text.contentText.deleteAllRecentFromSearchesQuestion, onClearRecentItems)
                                         }
                                     }
-                                    itemsIndexed(state.recentSearchItems, key = { index, _ -> "recent:${recentKeys[index]}" }, contentType = { _, item -> item.librarySearchKey().substringBefore(':') }) { _, item ->
-                                        val description = text.contentText.removeRecentItemDescription(item.title)
-                                        AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) },
-                                            currentSongId == item.id, isPlaying, trailing = {
-                                                AppleIconButton(MetrolistIcons.Default.Clear, text.contentText.removeRecentSearchItemAction,
-                                                    { confirmation = SearchConfirmation(text.contentText.removeFromRecentQuestion,
-                                                        description, { onRemoveRecentItem(item) }) }, size = 40.dp, glyphSize = 18.dp)
-                                            })
+                                    item(key = "recent_shelf", contentType = "horizontal_shelf") {
+                                        LazyRow(Modifier.fillMaxWidth(),
+                                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            itemsIndexed(state.recentSearchItems, key = { index, _ -> "recent:${recentKeys[index]}" },
+                                                contentType = { _, item -> item.librarySearchKey().substringBefore(':') }) { _, item ->
+                                                val description = text.contentText.removeRecentItemDescription(item.title)
+                                                AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) },
+                                                    currentSongId == item.id, isPlaying, horizontalCard = true, trailing = {
+                                                        AppleIconButton(MetrolistIcons.Default.Clear, text.contentText.removeRecentSearchItemAction,
+                                                            { confirmation = SearchConfirmation(text.contentText.removeFromRecentQuestion,
+                                                                description, { onRemoveRecentItem(item) }) },
+                                                            modifier = Modifier.background(Color.Black.copy(alpha = 0.65f), CircleShape),
+                                                            size = 40.dp, glyphSize = 18.dp)
+                                                    })
+                                            }
+                                        }
                                     }
                                 }
                                 if (state.searchHistory.isNotEmpty()) {
@@ -336,7 +345,8 @@ private fun AppleSearchQueryRow(query: String, search: () -> Unit, insert: () ->
 
 @Composable
 private fun AppleSearchItem(sourceItem: YTItem, text: SearchScreenText, click: () -> Unit, menu: () -> Unit,
-    current: Boolean, playing: Boolean, trailing: (@Composable () -> Unit)? = null) {
+    current: Boolean, playing: Boolean, horizontalCard: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null) {
     val item = if (sourceItem is SongItem) com.metrolist.shared.state.SongMetadataState.apply(sourceItem) else sourceItem
     val enabled = !item.isUnavailable
     val subtitle = when (item) {
@@ -348,6 +358,33 @@ private fun AppleSearchItem(sourceItem: YTItem, text: SearchScreenText, click: (
         is EpisodeItem -> listOfNotNull(text.contentText.episode, item.author?.name).joinToString(" · ")
         is BrowseItem -> item.subtitle.orEmpty()
         else -> ""
+    }
+    if (horizontalCard) {
+        Column(Modifier.width(144.dp).alpha(if (enabled) 1f else 0.38f)) {
+            // Removal is a sibling of the open/menu target, so it cannot open the media card.
+            Box {
+                Column(Modifier.fillMaxWidth().navigationPopupSource(RoundedCornerShape(6.dp))
+                    .currentSongSemantics(current, current && playing)
+                    .combinedClickable(onClick = { if (enabled) click() }, onLongClick = menu)
+                    .onSecondaryClick(menu)) {
+                    val art = Modifier.size(144.dp)
+                        .clip(if (item is ArtistItem) CircleShape else RoundedCornerShape(6.dp))
+                        .background(Color(0xFF202020))
+                    if (item is ArtistItem) AppleArtistProfileImage(item, art) else AsyncImage(item.thumbnail, art)
+                    Text(item.title, style = AppleStyleTypography.row, color = Color.White,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp))
+                    if (subtitle.isNotBlank()) Text(subtitle, style = AppleStyleTypography.caption,
+                        color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 3.dp))
+                    if ((item is SongItem && item.isExplicit) || (item is AlbumItem && item.isExplicit))
+                        Text(stringResource(Res.string.modern_explicit_badge), style = AppleStyleTypography.caption,
+                            color = AppleStyleColors.Secondary, maxLines = 1)
+                }
+                if (trailing != null) Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { trailing() }
+            }
+        }
+        return
     }
     Column(Modifier.padding(horizontal = 16.dp).alpha(if (enabled) 1f else 0.38f)) {
         Row(Modifier.fillMaxWidth().navigationPopupSource().currentSongSemantics(current, current && playing)

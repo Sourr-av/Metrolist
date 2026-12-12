@@ -108,3 +108,8 @@ The home-screen navigation circles used alpha to fade away on Search but remaine
 ## Idle section order
 
 The modern mobile Search landing page shows **From recent searches** (recent media) before **Recent searches** (query history), beneath the existing Search title. The recent-media visibility setting, stable lazy-list keys, clear/remove actions, playback actions and query insertion behavior are unchanged. Empty/hidden sections remain omitted. Submitted results and live suggestions are unaffected. Validated by static source inspection and Kotlin syntax checking only; no build/tests.
+
+
+### Horizontal recent-media shelf
+
+“From recent searches” is now a horizontally scrollable lazy shelf of 144dp artwork cards, with titles and media/artist subtitles beneath. Artist art remains circular; other artwork is rounded-square. The shelf stays above the vertical recent-query history. Stable media keys, current-song semantics, unavailable-state dimming, explicit labels, tap-to-open and long-press/secondary-click menus remain; the 40dp remove control is a sibling overlay rather than part of the open target and retains its confirmation. Hide/clear behavior is unchanged. Search suggestions and submitted-result rows remain vertical. Static inspection/syntax checks only; no build/tests.
