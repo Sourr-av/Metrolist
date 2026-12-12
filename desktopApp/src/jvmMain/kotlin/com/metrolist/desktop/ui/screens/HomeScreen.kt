@@ -44,8 +44,6 @@ import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.home_unavailable
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
-import com.metrolist.shared.generated.resources.refetch
-import com.metrolist.shared.generated.resources.refetch_desc
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.unpin_from_speed_dial
 import com.metrolist.shared.model.AlbumItem
@@ -194,17 +192,6 @@ fun HomeScreen() {
                         song = item,
                         expanded = contextMenu.expanded,
                         offset = contextMenu.offset,
-                        additionalActions =
-                            listOf(
-                                PlayerMenuAction(
-                                    MetrolistIcons.Outlined.Refresh,
-                                    stringResource(Res.string.refetch),
-                                    stringResource(Res.string.refetch_desc),
-                                ) {
-                                    HomeState.refetchSongMetadata(item)
-                                    dismissContextMenu()
-                                },
-                            ),
                         onDismiss = ::dismissContextMenu,
                     )
                 }

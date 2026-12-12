@@ -11,8 +11,6 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.details
 import com.metrolist.shared.generated.resources.details_desc
 import com.metrolist.shared.generated.resources.listen_together
-import com.metrolist.shared.generated.resources.refetch
-import com.metrolist.shared.generated.resources.refetch_desc
 import com.metrolist.shared.generated.resources.remove_from_queue
 import com.metrolist.shared.generated.resources.song_details
 import com.metrolist.shared.generated.resources.unlike
@@ -87,15 +85,6 @@ fun queueMediaMenuModel(
                     albumNavigationMenuAction(onDismiss, onGoToAlbum.takeUnless { albumName.isNullOrBlank() }, albumName),
                 ),
                 listOfNotNull(
-                    onRefetch?.let {
-                        action(
-                            MetrolistIcons.Outlined.Refresh,
-                            stringResource(Res.string.refetch),
-                            onDismiss,
-                            it,
-                            stringResource(Res.string.refetch_desc),
-                        )
-                    },
                     onShowInfo?.let {
                         PlayerMenuAction(
                             MetrolistIcons.Outlined.Info,

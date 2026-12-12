@@ -6,6 +6,8 @@ import androidx.compose.ui.unit.dp
 internal object AppleContextMenuMetrics {
     const val Scale = 0.85f
     val Width = 250.dp * Scale
+    // Account popup is narrower only; it shares the same row heights and typography.
+    val ProfileWidth = 210.dp * Scale
     val Corner = 32.dp * Scale
     // Fixed viewport gutter: even a partially scrolled highlight cannot touch the glass rim.
     val HighlightInset = 6.dp * Scale

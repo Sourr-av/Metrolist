@@ -56,7 +56,6 @@ import com.metrolist.shared.generated.resources.lyrics_romanization_show_origina
 import com.metrolist.shared.generated.resources.lyrics_romanize_title
 import com.metrolist.shared.generated.resources.lyrics_show_translations
 import com.metrolist.shared.generated.resources.no_lyrics_provider_results
-import com.metrolist.shared.generated.resources.refetch
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.sources
 import com.metrolist.shared.model.LyricsEntry
@@ -227,20 +226,6 @@ fun LyricsMenu(
                                         editText = TextFieldValue(LyricsUtils.lyricsForEditing(rawLyrics, lyrics))
                                         editorSong = songId to songTitle
                                         showEditDialog = true
-                                    },
-                                )
-                            },
-                            onRefetchLyrics?.let { refetch ->
-                                PlayerMenuAction(
-                                    icon = MetrolistIcons.Outlined.Cached,
-                                    title = stringResource(Res.string.refetch),
-                                    onClick = {
-                                        if (onLoadProviderResults != null) {
-                                            showRefreshMenu = true
-                                        } else {
-                                            refetch(searchTitle, searchArtist)
-                                            onDismiss()
-                                        }
                                     },
                                 )
                             },

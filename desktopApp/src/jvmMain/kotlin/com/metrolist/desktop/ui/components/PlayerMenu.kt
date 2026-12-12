@@ -76,7 +76,6 @@ import com.metrolist.shared.generated.resources.manual_translate_this_track
 import com.metrolist.shared.generated.resources.no_provider_results_found
 import com.metrolist.shared.generated.resources.no_track_playing
 import com.metrolist.shared.generated.resources.playback_speed
-import com.metrolist.shared.generated.resources.refetch
 import com.metrolist.shared.generated.resources.romanize_track
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.search
@@ -248,14 +247,6 @@ fun LyricsActionsMenuCard(
                     editText = LyricsUtils.lyricsForEditing(LyricsState.currentLyrics, LyricsState.currentLyricsEntries)
                     editingTrack = PlayerState.currentTrack
                     showEditDialog = true
-                }
-                LyricsActionChip(
-                    icon = MetrolistIcons.Outlined.Cached,
-                    label = stringResource(Res.string.refetch),
-                    colorScheme = colorScheme,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    showRefreshMenu = true
                 }
                 LyricsActionChip(
                     icon = MetrolistIcons.Outlined.Search,

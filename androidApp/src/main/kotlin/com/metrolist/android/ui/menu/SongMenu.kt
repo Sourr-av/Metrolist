@@ -25,8 +25,6 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.blocked_artists_count
 import com.metrolist.shared.generated.resources.disliked_song
-import com.metrolist.shared.generated.resources.refetch
-import com.metrolist.shared.generated.resources.refetch_desc
 import com.metrolist.shared.generated.resources.removed_dislike
 import com.metrolist.shared.generated.resources.share_song
 import com.metrolist.shared.generated.resources.song_updated
@@ -215,19 +213,6 @@ fun SongMenu(
             onGoToAlbum = onGoToAlbum,
             leadingPrimaryActions = listOfNotNull(switchToVideo) + leadingPrimaryActions,
             trailingPrimaryActions = trailingPrimaryActions,
-            additionalActions =
-                listOfNotNull(
-                    onRefetch?.let {
-                        PlayerMenuAction(
-                            MetrolistIcons.Outlined.Refresh,
-                            stringResource(Res.string.refetch),
-                            stringResource(Res.string.refetch_desc),
-                        ) {
-                            it()
-                            onDismiss()
-                        }
-                    },
-                ),
         )
     if (showDetails) {
         SongDetailsSheet(song = song, onDismiss = onDismiss)

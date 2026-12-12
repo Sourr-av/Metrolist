@@ -44,7 +44,6 @@ import com.metrolist.shared.generated.resources.lyrics_romanize_title
 import com.metrolist.shared.generated.resources.lyrics_show_translations
 import com.metrolist.shared.generated.resources.no_provider_results_found
 import com.metrolist.shared.generated.resources.offset_ms
-import com.metrolist.shared.generated.resources.refetch
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.sources
 import com.metrolist.shared.model.LyricsProvider
@@ -201,11 +200,6 @@ fun LyricsMenu(
                                 editorSong = song.id to song.title
                                 showEditDialog = true
                             },
-                        ),
-                        PlayerMenuAction(
-                            icon = MetrolistIcons.Outlined.Cached,
-                            title = stringResource(Res.string.refetch),
-                            onClick = { showRefreshMenu = true },
                         ),
                         PlayerMenuAction(
                             icon = MetrolistIcons.Outlined.Search,

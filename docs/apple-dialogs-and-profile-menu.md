@@ -29,3 +29,11 @@ Artist menus retain their supported actions and Play Next quick control. Artist 
 ## Validation
 
 Static Kotlin parsing, duplicate import/named-argument and resource-reference checks, source/caller inspection, early-return label checks and `git diff --check` only. No Gradle build, tests, emulator, installation or device rendering checks were run. Verify real page sampling behind alerts and anchored menus, inset button contrast and enabled/disabled labels, light text, large-text sizing, touch accuracy, menu ordering, credits transitions and outside/Back dismissal on the existing populated installation. Never clear app data or uninstall it to test.
+
+## Narrower account popup / Refetch removal
+
+The compact modern account/avatar popup now has its own **178.5dp maximum width** (210 × 0.85), down from the media-menu width of 212.5dp. Only horizontal sizing changes: row height, vertical padding, font/icon sizes, glass preset, inset highlight clearance, anchor placement and actions remain unchanged. Other media menus and noncompact account screens retain their existing widths. Long translations and large fonts may still wrap for accessibility.
+
+Removed the Refetch entry from Android song/queue menus, shared/Android lyrics menus, and desktop Home song/lyrics menus. Metadata/lyrics fetching implementations, callbacks and automatic loading remain intact, as does the explicit Refetch button within the lyrics provider-results dialog; that is not a menu entry. Sources/search and other menu actions are unchanged. No resource translations are deleted.
+
+Static Kotlin syntax, duplicate import/named-argument and resource-reference checks plus `git diff --check` only; no builds/tests. Device checks: account popup width and unchanged row proportions; Home/library/player/queue song menus and lyrics menus without Refetch; sources/provider selection still usable; profile anchoring, narrow screens and larger fonts.

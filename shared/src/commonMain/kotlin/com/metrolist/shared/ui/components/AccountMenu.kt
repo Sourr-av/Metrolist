@@ -130,7 +130,7 @@ fun AccountMenu(
     val windowWidth = with(density) { windowSize.width.toDp() }
     val windowHeight = with(density) { windowSize.height.toDp() }
     val menuWidth = (windowWidth - (if (compactMenu) AppleContextMenuMetrics.ScreenMargin * 2 else 16.dp))
-        .coerceIn(1.dp, if (compactMenu) AppleContextMenuMetrics.Width else menuMaxWidth)
+        .coerceIn(1.dp, if (compactMenu) AppleContextMenuMetrics.ProfileWidth else menuMaxWidth)
     val maxMenuHeight = (windowHeight - 64.dp).coerceIn(240.dp, 640.dp)
     val popupPositionProvider =
         remember(popupSpacing, popupMargin, alignToAnchorEnd, compactMenu) {
