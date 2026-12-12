@@ -34,11 +34,4 @@ class AppleSearchPresentationTest {
         assertEquals(listOf(song), modernSearchResultItems(state.copy(filteredResults = SearchResultPage(listOf(song)))))
     }
 
-    @Test
-    fun realCategoryDestinationsKeepDistinctParamsAndSourceArtwork() {
-        val pop = BrowseItem("genre", "Pop", "https://example.invalid/source.png", "pop")
-        val rock = pop.copy(title = "Rock", params = "rock")
-        val page = BrowsePageData(sections = listOf(HomeSection("Categories", listOf(pop, song, pop, rock))))
-        assertEquals(listOf(pop, rock), modernSearchCategoryItems(page))
-    }
 }

@@ -35,6 +35,20 @@ The modern audio player also uses a plain Box for its presentation host. Legacy,
 
 This removes unnecessary lookahead membership and narrows layout coupling; it is not proof that every missed frame has been fixed. Static syntax/import/call-site checks are the available sandbox validation. Device checks must include repeated player open/close, Search entry, Home/Library/album navigation, album-artwork expansion, popup origins, queue/lyrics and explicit video/fullscreen switching. A repeat trace is needed if entry still skips frames.
 
+## Category removal and transition-boundary work
+
+After scope isolation, the user reported that most of the player-opening motion was smooth, with a short initial hitch still visible. Search entry and exit remained choppy. The user explicitly chose removal of the idle genre/mood category tiles, not the result-filter chips.
+
+Modern Search no longer creates the category producer, observes category/session updates, fetches `FEmusic_moods_and_genres`, renders category rows or decodes their images. Recents, suggestions, mixed results, result filters, video selection and pagination remain. The obsolete category-mapping helper and its corresponding presentation test were removed; no UI/motion test was added or run. Other platforms' legacy Search paths were not changed.
+
+The Android host now supplies stable Search dock metrics whenever the modern dock layout is in use, rather than withdrawing them immediately when Search stops being the current route. Outgoing Search remains composed by navigation during exit, so dropping those metrics previously changed its footer reservation and list padding during the exit transition. The mini player's route-specific Search lift still behaves as before.
+
+The modern dock's side controls remain composed while the player moves, but are not placed while hidden. This avoids tearing down their glass/press nodes on the first moving frame and prevents hidden pointer targets. Hidden semantics and focus entry are also disabled. The dock returns at the collapsed endpoint; it is not painted over the expanded player. Route changes, immersive content and PiP keep their existing dock-presence gates.
+
+Modern player motion no longer switches the opaque navigation layer to forced offscreen compositing at its first moving frame. The existing graphics layer and underlying glass source remain, with the same covered/visible alpha; the legacy compositing branch is unchanged. This removes one avoidable render-target request at motion start, not all offscreen rendering used by glass.
+
+These are targeted changes to the remaining entry/exit work, not a measured frame-rate result. Sandbox validation remains static. Check Search entry/exit with and without media and with the keyboard, repeated pill expansion/collapse, side-control input/accessibility, and audio/video/fullscreen transitions on the phone.
+
 ## Capture on the phone
 
 Build/install the modern debug APK normally without clearing app data. Connect the phone to the Mac and enable USB debugging. If several devices are attached, set `ANDROID_SERIAL` first.

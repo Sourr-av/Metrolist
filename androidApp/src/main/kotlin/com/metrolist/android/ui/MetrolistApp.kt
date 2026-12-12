@@ -934,8 +934,10 @@ fun MetrolistApp(
         val onSearchRowHeight: (Dp) -> Unit = remember {
             { height -> if (modernSearchRowHeight != height) modernSearchRowHeight = height }
         }
-        val searchDockLayout = remember(modernSearchDock, searchDockBottomInset, searchDockPlayerSpace) {
-            if (modernSearchDock) {
+        // Outgoing Search remains composed during navigation. Keep its footer metrics
+        // valid on both sides of that transition instead of dropping them with the route.
+        val searchDockLayout = remember(useModernNavigationDock, searchDockBottomInset, searchDockPlayerSpace) {
+            if (useModernNavigationDock) {
                 AppleSearchDockLayout(searchDockBottomInset, searchDockPlayerSpace, onSearchRowHeight)
             } else {
                 null
@@ -1504,9 +1506,12 @@ fun MetrolistApp(
                                             onEnter = { if (isPlayerExpandedOrExpanding) cancelFocusChange() }
                                         }.focusGroup()
                                         .graphicsLayer {
-                                            // Cache the static content as a texture during sheet motion to avoid redrawing it each frame.
+                                            // Modern content stays opaque until covered; forcing an offscreen
+                                            // target here can request a full-screen buffer on the first moving frame.
                                             compositingStrategy =
-                                                if (playerBottomSheetState.progress > 0f && !playerBottomSheetState.isSettledExpanded) {
+                                                if (!useModernNavigationDock && playerBottomSheetState.progress > 0f &&
+                                                    !playerBottomSheetState.isSettledExpanded
+                                                ) {
                                                     CompositingStrategy.Offscreen
                                                 } else {
                                                     CompositingStrategy.Auto
@@ -2063,9 +2068,15 @@ fun MetrolistApp(
                     }
 
                     // Keep navigation outside the player's morph clip: only the middle pill expands.
-                    if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && !contentObscured &&
-                        !isPlayerExpandedOrExpanding && (!hasMedia || (!modernSearchDock && playerBottomSheetState.isCollapsed))
-                    ) {
+                    if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && (!hasMedia || !modernSearchDock)) {
+                        // Keep the glass nodes alive across player motion. Unplacing the dock
+                        // hides it without disposal on the first frame or invisible hit targets.
+                        val dockVisible by remember(playerBottomSheetState, hasMedia) {
+                            derivedStateOf {
+                                (!hasMedia || playerBottomSheetState.isCollapsed) &&
+                                    !playerBottomSheetState.isExpanded && playerBottomSheetState.progress <= 0f
+                            }
+                        }
                         CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides activeDockGlass) {
                         com.metrolist.shared.ui.apple.AppleNavigationDock(
                             route = currentRoute as? Screen,
@@ -2084,7 +2095,15 @@ fun MetrolistApp(
                             modifier = Modifier.align(Alignment.BottomCenter)
                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
                                 .padding(bottom = hiddenMiniPlayerBottomOffset)
-                                .height(miniPlayerHeight).zIndex(2f),
+                                .height(miniPlayerHeight).zIndex(2f)
+                                .layout { measurable, constraints ->
+                                    val child = measurable.measure(constraints)
+                                    layout(child.width, child.height) {
+                                        if (dockVisible) child.placeRelative(0, 0)
+                                    }
+                                }
+                                .semantics { if (!dockVisible) hideFromAccessibility() }
+                                .focusProperties { onEnter = { if (!dockVisible) cancelFocusChange() } },
                         )
                         }
                     }

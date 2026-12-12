@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -44,9 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
-import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -54,9 +51,7 @@ import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.SearchScreenText
 import com.metrolist.shared.viewmodels.SearchViewModel.SearchUiState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,8 +83,6 @@ internal fun AppleSearchScreen(
         if (state.selectedFilter == SearchFilter.VIDEO) onVideoItemClick(item) else onItemClick(item)
     }
     val idle = state.query.isBlank() && !state.isQuerySubmitted
-    var categoryRetry by remember { mutableIntStateOf(0) }
-    val categories = rememberAppleSearchCategories(categoryRetry)
     var confirmation by remember { mutableStateOf<SearchConfirmation?>(null) }
     val listState = rememberLazyListState()
     // A new query/filter starts at the first result; incoming suggestions do not steal input focus.
@@ -173,13 +166,6 @@ internal fun AppleSearchScreen(
                                                         description, { onRemoveRecentItem(item) }) }, size = 40.dp, glyphSize = 18.dp)
                                             })
                                     }
-                                }
-                                if (categories.loading) item(key = "categories_loading") { AppleSearchLoading() }
-                                else if (categories.items.isEmpty()) item(key = "categories_empty") {
-                                    AppleSearchMessage(stringResource(Res.string.nothing_to_show), stringResource(Res.string.retry)) { categoryRetry++ }
-                                }
-                                itemsIndexed(categories.items.chunked(2), key = { index, _ -> "categories:$index" }) { _, pair ->
-                                    AppleSearchCategoryRow(pair, openItem)
                                 }
                             } else if (!state.isQuerySubmitted) {
                                 val queries = state.searchSuggestions?.queries.orEmpty().ifEmpty { listOf(state.query) }.take(5)
@@ -313,52 +299,6 @@ private fun AppleSearchFilters(selected: SearchFilter?, text: SearchScreenText, 
                         .padding(horizontal = 14.dp, vertical = 10.dp))
             }
         }
-    }
-}
-
-internal fun modernSearchCategoryItems(page: BrowsePageData): List<BrowseItem> =
-    page.sections.flatMap { it.items }.filterIsInstance<BrowseItem>().distinctBy { it.id to it.params }
-
-private data class SearchCategories(val items: List<BrowseItem> = emptyList(), val loading: Boolean = true)
-
-@Composable
-private fun rememberAppleSearchCategories(retry: Int): SearchCategories {
-    val repository = remember { GlobalYouTubeRepository.instance }
-    val categories by produceState(SearchCategories(), repository, retry) {
-        repository.sessionFlow.collectLatest {
-            value = SearchCategories()
-            try {
-                val page = repository.getBrowsePageData("FEmusic_moods_and_genres", loadAllPages = false)
-                val items = BlockedContent.filterItems(modernSearchCategoryItems(page)).filterIsInstance<BrowseItem>()
-                value = SearchCategories(items, loading = false)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                value = SearchCategories(loading = false)
-            }
-        }
-    }
-    val blockedVersion by BlockedContent.version.collectAsState()
-    return remember(categories, blockedVersion) {
-        categories.copy(items = BlockedContent.filterItems(categories.items).filterIsInstance<BrowseItem>())
-    }
-}
-
-@Composable
-private fun AppleSearchCategoryRow(pair: List<BrowseItem>, onOpen: (YTItem) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        pair.forEach { item ->
-            Box(Modifier.weight(1f).aspectRatio(1.75f).clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF242424)).clickable { onOpen(item) }) {
-                // Only real source art: no fabricated artists or Apple-exclusive editorial tiles.
-                AsyncImage(item.thumbnail, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
-                Text(item.title, style = AppleStyleTypography.subtitle, color = Color.White, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
-            }
-        }
-        if (pair.size == 1) Spacer(Modifier.weight(1f))
     }
 }
 
