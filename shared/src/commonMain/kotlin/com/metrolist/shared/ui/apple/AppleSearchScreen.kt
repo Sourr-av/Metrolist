@@ -246,10 +246,11 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
     search: (String) -> Unit, home: () -> Unit, microphone: (() -> Unit)?, recognition: (() -> Unit)?, focusRequester: FocusRequester,
     modifier: Modifier) {
     val fieldInteractions = remember { MutableInteractionSource() }
+    val dockHeight = modernNavigationDockHeight(LocalDensity.current)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         AppleSearchCircle(AppleChromeIcons.Home, stringResource(Res.string.home), home)
-        AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp).applePressResponse(fieldInteractions)) {
-          Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).align(Alignment.Center)
+        AppleGlassSurface(Modifier.weight(1f).height(dockHeight).applePressResponse(fieldInteractions)) {
+          Row(Modifier.fillMaxWidth().height(dockHeight).align(Alignment.Center)
               .padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(AppleChromeIcons.Search, null, Modifier.size(AppleDockIconSize), tint = AppleStyleColors.Secondary)
             BasicTextField(value = query, onValueChange = change, interactionSource = fieldInteractions,
@@ -260,7 +261,7 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
                 decorationBox = { inner ->
                     // One centered slot for both hint and editable text. No asymmetric
                     // baseline/vertical padding between these two render paths.
-                    Box(Modifier.heightIn(min = 52.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.height(dockHeight).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) Text(text.searchPlaceholder, style = AppleStyleTypography.row,
                             color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         inner()
@@ -279,7 +280,7 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
 private fun AppleSearchCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String,
     click: () -> Unit, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, longClickLabel: String? = null) {
     val interactions = remember { MutableInteractionSource() }
-    AppleGlassSurface(Modifier.size(52.dp).applePressResponse(interactions, enabled)
+    AppleGlassSurface(Modifier.size(modernNavigationDockHeight(LocalDensity.current)).applePressResponse(interactions, enabled)
         .combinedClickable(interactionSource = interactions, indication = null, enabled = enabled, role = Role.Button, onClick = click,
             onLongClick = onLongClick, onLongClickLabel = longClickLabel), shape = CircleShape) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

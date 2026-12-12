@@ -743,7 +743,9 @@ fun MetrolistApp(
                 })
         }
         val activeDockGlass = if (modernSearchDock) searchGlass else dockGlass
-        var modernSearchRowHeight by remember { mutableStateOf(66.dp) }
+        // Match the Search field/circles to the home dock, including the row's 6dp + 8dp padding.
+        val initialSearchRowHeight = com.metrolist.shared.ui.apple.modernNavigationDockHeight(LocalDensity.current) + 14.dp
+        var modernSearchRowHeight by remember { mutableStateOf(initialSearchRowHeight) }
         val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
         val useFloatingNavBar =

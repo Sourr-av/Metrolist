@@ -93,3 +93,8 @@ The compact music pill keeps 32dp artwork, 24dp controls and 48dp control touch 
 Collection loading returns before the toolbar scaffold. Its glass indicator samples a dedicated, current black loading scene through Liquid instead of explicitly clearing the backdrop; it does not sample the previous destination or its own spinner. Home featured cards no longer reserve two empty description lines; nonblank playlist descriptions remain, with natural height.
 
 Static Kotlin parsing/argument inspection and whitespace checks only. No build, tests or device rendering checks were run. Verify Search enter/exit, rapid direction changes, expanding/dragging the music sheet mid-transition, IME, no media and system animation scale zero on device.
+
+
+## Search controls match the Home dock height
+
+Search's field, Home circle and Voice circle now use the same `modernNavigationDockHeight(LocalDensity.current)` as the Home dock instead of independent 52dp surfaces. At default font scaling all are 48dp tall; they share the existing font-scale-aware height policy at larger text sizes. The single-line field's outer surface, inner row and text/hint slot use that same height, retaining centered text and the existing 24dp glyphs. The 8dp gaps and 12dp outer margins are unchanged. The host's first-frame row-height estimate now uses this dock height plus the existing 14dp vertical footer padding; measured row height still drives the player lift and footer reservation. Input, clear, Home and Voice callbacks and keyboard behavior are unchanged. No menu changes while awaiting the user's iPhone reference. Static checks only, no builds/tests/device verification.
