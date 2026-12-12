@@ -494,11 +494,11 @@ fun MiniPlayer(
             arcAlpha = arcAlpha,
             dragOffset = dragOffset,
             onExpand = {
-                hapticManager.perform(HapticEvent.PRESS)
+                if (!useModernLayout) hapticManager.perform(HapticEvent.PRESS)
                 onExpand()
             },
             onDpadExpand = {
-                hapticManager.perform(HapticEvent.PRESS)
+                if (!useModernLayout) hapticManager.perform(HapticEvent.PRESS)
                 onDpadExpand()
             },
             onTogglePlayPause = {

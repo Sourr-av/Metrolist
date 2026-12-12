@@ -397,9 +397,14 @@ fun BottomSheet(
                     ) { }
                 }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
                     val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-                    val rect = playerSheetBounds(container.bounds ?: Rect(Offset.Zero, full), full, state.progress)
-                    val child = measurables.single().measure(Constraints.fixed(rect.width.roundToInt().coerceAtLeast(1), rect.height.roundToInt().coerceAtLeast(1)))
                     layout(constraints.maxWidth, constraints.maxHeight) {
+                        // The host always occupies the viewport. Read progress and measure
+                        // only its material child during placement, so motion invalidates
+                        // placement rather than the host's measurement and its ancestors.
+                        val rect = playerSheetBounds(container.bounds ?: Rect(Offset.Zero, full), full, state.progress)
+                        val child = measurables.single().measure(
+                            Constraints.fixed(rect.width.roundToInt().coerceAtLeast(1), rect.height.roundToInt().coerceAtLeast(1)),
+                        )
                         child.placeRelative(rect.left.roundToInt(), rect.top.roundToInt())
                     }
                 }

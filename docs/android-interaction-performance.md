@@ -49,6 +49,16 @@ Modern player motion no longer switches the opaque navigation layer to forced of
 
 These are targeted changes to the remaining entry/exit work, not a measured frame-rate result. Sandbox validation remains static. Check Search entry/exit with and without media and with the keyboard, repeated pill expansion/collapse, side-control input/accessibility, and audio/video/fullscreen transitions on the phone.
 
+## Opening feedback and material measurement
+
+The user confirmed the Home frost correction, but still reported fewer apparent frames during player opening than YouTube Music. This comparison does not establish the actual frame rate or which thread is limiting it.
+
+The modern Android mini-player no longer sends PRESS haptics for tap or directional expansion. Playback, skip, swipe, dismissal and legacy-player feedback are unchanged.
+
+The morph material host has fixed viewport dimensions. It previously read progress and measured the changing glass child in its measure policy, requesting host remeasurement every animation frame. The host now returns its fixed size without reading progress. Its placement block reads the current bounds/progress, measures the glass child once at its actual interpolated size, and places it. Compose permits child measurement during placement; this confines animation-driven sizing to that child and the host's placement phase rather than the host's measurement phase. It does not remove glass rendering costs or full-player work triggered by other state changes.
+
+The same spring, interruption/gesture behavior, bounds interpolation, frost settings and foreground handoff remain. No raster-scaled glass substitute, duration increase, frame interpolation or startup delay was added. Static syntax/import/argument and diff checks only; no build, UI test, device trace or measured smoothness claim. Check first/repeated tap openings, slow/reversed drags, collapse/Back, Home/Search dock positions, rotation and explicit video/legacy paths. If frame skips remain, capture a fresh trace using the existing script below, after this revision, before changing more animation code.
+
 ## Capture on the phone
 
 Build/install the modern debug APK normally without clearing app data. Connect the phone to the Mac and enable USB debugging. If several devices are attached, set `ANDROID_SERIAL` first.
