@@ -149,3 +149,10 @@ This preserves the existing frost, refraction, tint, artwork requests, album con
 Modern album artwork no longer fades its upper 64 dp into the blurred continuation. Its top stays sharp and fully opaque. The reflected background is clipped to start at the cover's existing lower fade, so it cannot paint a blurred glow into the status-area margin above the cover. The lower 96 dp fade, reflected continuation, cover size and navigation-button glass are unchanged. The shared edge-mask helper keeps its existing two-edge behavior by default; only albums opt out of its top fade.
 
 Static Kotlin/import/named-argument and diff checks were performed. An edge-mask fixture covers the opaque album top and unchanged bottom fade, but was not executed. No build or device tests were run. Verify the album's upper cover/status area and lower reflection, including scrolling, while Home and Library retain their separate frosted headers.
+
+
+## Modern mobile scrollbar visibility
+
+The shared `LazyListScrollbar`/`Scrollbar` overlay is disabled when the modern mobile layout gate is active. This removes both the visible rail/thumb and its edge drag target from modern album/collection and other shared-scrollbar callers. The modern artist page already has no explicit scrollbar. Normal list/column touch scrolling, list state and pagination remain; desktop, TV and modern-OFF keep their existing scrollbars. No artwork padding, cropping, centering or width is changed: the scrollbar was an overlay, not a reserved gutter, so its removal alone is not evidence of a centering fix.
+
+Static Kotlin syntax/import/argument and whitespace checks only; no builds/tests or device rendering. Verify album/artist pages and long modern lists, right-edge touch scrolling, and desktop/legacy rails.

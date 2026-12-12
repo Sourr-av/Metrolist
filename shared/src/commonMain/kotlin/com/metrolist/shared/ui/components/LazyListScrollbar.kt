@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.utils.isDesktop
 import kotlin.math.roundToInt
 
@@ -58,6 +59,9 @@ private fun Scrollbar(
     modifier: Modifier,
     scrollTo: (Float) -> Unit,
 ) {
+    // Modern mobile pages scroll directly; don't draw an edge rail or install its drag target.
+    // This is an overlay, so removing it must not add compensating artwork offsets/padding.
+    if (modernCollectionLayoutEnabled()) return
     var isDragging by remember(state) { mutableStateOf(false) }
     val alpha by animateFloatAsState(
         targetValue = if (isDesktop || state.isScrollInProgress || isDragging) 1f else 0f,
