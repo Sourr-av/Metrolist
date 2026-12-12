@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
 import io.github.fletchmckee.liquid.LiquidScope
@@ -75,7 +76,7 @@ private fun LayoutCoordinates.glassBoundsOnScreen(): Rect {
     return Rect(origin.x, origin.y, origin.x + size.width, origin.y + size.height)
 }
 
-internal enum class AppleGlassMaterial { Standard, Panel, InsetAction, PrimaryInsetAction }
+internal enum class AppleGlassMaterial { Standard, Menu, Panel, InsetAction, PrimaryInsetAction }
 
 internal fun appleGlassSourceOverlaps(sources: List<Rect>, effect: Rect?): Boolean =
     effect != null && effect.width > 0f && effect.height > 0f &&
@@ -150,6 +151,9 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     propagateMinConstraints: Boolean = false,
     content: @Composable BoxScope.() -> Unit) {
     val source = LocalAppleGlassBackdrop.current
+    val density = LocalDensity.current
+    // Liquid takes a radius, not Gaussian sigma: sigmaPx = 0.57735 * radiusPx + 0.5.
+    val menuFrost = with(density) { ((8.17.dp.toPx() - 0.5f).coerceAtLeast(0f) / 0.57735f).toDp() }
     val surfaceShape = shape
     var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
     val canSample by remember(source, crossWindow) {
@@ -168,7 +172,20 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
             key(source, sceneKey) {
                 Box(Modifier.matchParentSize().liquid(source.state) {
                     appleLiquidMaterial(shapeProvider?.invoke() ?: surfaceShape)
-                    if (material != AppleGlassMaterial.Standard) {
+                    if (material == AppleGlassMaterial.Menu) {
+                        // Menu-only translation into Liquid 1.1.1, not Apple's private material constants.
+                        // Independent dark pop-up measurement: ~8.17dp Gaussian blur. The face
+                        // transfer below is a linear endpoint approximation, not the measured nonlinear curve.
+                        frost = menuFrost
+                        refraction = 0.18f
+                        curve = 0.32f
+                        edge = 0.16f
+                        dispersion = 0f
+                        saturation = 0.68f
+                        contrast = 0.60f
+                        val hasEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
+                        tint = if (hasEffects) Color(0xFF373737).copy(alpha = 0.51f) else AppleLiquidGlassStyle.Fallback
+                    } else if (material != AppleGlassMaterial.Standard) {
                         val inset = material != AppleGlassMaterial.Panel
                         frost = if (inset) 8.dp else 24.dp
                         refraction = if (inset) 0.10f else 0.18f

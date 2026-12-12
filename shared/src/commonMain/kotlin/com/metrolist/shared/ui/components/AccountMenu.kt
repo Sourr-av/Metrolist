@@ -84,6 +84,7 @@ import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.switch_youtube_channel
+import com.metrolist.shared.ui.apple.AppleContextMenuMetrics
 import com.metrolist.shared.ui.apple.AppleProfileMenuContent
 import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.AlertDialog
@@ -124,13 +125,14 @@ fun AccountMenu(
     val dismissal = remember { AccountMenuDismissal() }
     val density = LocalDensity.current
     val windowSize = LocalWindowInfo.current.containerSize
-    val popupSpacing = with(density) { 4.dp.roundToPx() }
+    val popupSpacing = with(density) { (if (compactMenu) AppleContextMenuMetrics.AnchorGap else 4.dp).roundToPx() }
     val windowWidth = with(density) { windowSize.width.toDp() }
     val windowHeight = with(density) { windowSize.height.toDp() }
-    val menuWidth = (windowWidth - 16.dp).coerceAtMost(menuMaxWidth)
+    val menuWidth = (windowWidth - (if (compactMenu) AppleContextMenuMetrics.ScreenMargin * 2 else 16.dp))
+        .coerceIn(1.dp, if (compactMenu) AppleContextMenuMetrics.Width else menuMaxWidth)
     val maxMenuHeight = (windowHeight - 64.dp).coerceIn(240.dp, 640.dp)
     val popupPositionProvider =
-        remember(popupSpacing, alignToAnchorEnd) {
+        remember(popupSpacing, alignToAnchorEnd, compactMenu) {
             object : PopupPositionProvider {
                 override fun calculatePosition(
                     anchorBounds: IntRect,
@@ -158,9 +160,10 @@ fun AccountMenu(
                         } else {
                             aboveAnchor
                         }
+                    val margin = if (compactMenu) popupSpacing else 0
                     return IntOffset(
-                        desiredX.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
-                        desiredY.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),
+                        desiredX.coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)),
+                        desiredY.coerceIn(margin, (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)),
                     )
                 }
             }

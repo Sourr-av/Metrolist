@@ -72,7 +72,7 @@ fun AccountPopupDialog(
             afterMenuContent = afterMenuContent,
             alignToAnchorEnd = true,
             compactMenu = compactMenu,
-            menuMaxWidth = if (compactMenu) 196.dp else 360.dp,
+            menuMaxWidth = 360.dp,
         )
         return
     }

@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +37,7 @@ internal fun AppleProfileMenuContent(
     onSettings: () -> Unit,
     initialFocusRequester: FocusRequester?,
 ) {
-    Column(Modifier.fillMaxWidth().padding(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = AppleContextMenuMetrics.VerticalInset), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         if (onStatistics != null) {
             AppleProfileMenuRow(stringResource(Res.string.statistics), MetrolistIcons.Filled.SsidChart,
                 onStatistics, initialFocusRequester)
@@ -54,17 +50,15 @@ internal fun AppleProfileMenuContent(
 @Composable
 private fun AppleProfileMenuRow(title: String, icon: ImageVector, onClick: () -> Unit, focus: FocusRequester?) {
     val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp)
+    val active = menuRowActive(interactions)
+    Row(Modifier.fillMaxWidth().heightIn(min = AppleContextMenuMetrics.RowHeight)
         .then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)
-        .clip(RoundedCornerShape(10.dp)).background(if (pressed || hovered || focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+        .clip(RoundedCornerShape(14.dp)).background(menuRowFill(active))
         .hoverable(interactions)
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 4.dp),
+        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, null, Modifier.size(16.dp), tint = Color.White)
-        Text(title, style = AppleOverlayTypography.Text, color = Color.White)
+        Text(title, style = AppleOverlayTypography.Menu, color = Color.White, modifier = Modifier.weight(1f))
+        Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
     }
 }
