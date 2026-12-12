@@ -206,6 +206,7 @@ import com.metrolist.android.ui.screens.HistoryScreen
 import com.metrolist.android.ui.screens.HomeScreen
 import com.metrolist.android.ui.screens.HomeSectionScreen
 import com.metrolist.android.ui.screens.IntegrationsScreen
+import com.metrolist.android.ui.screens.ModernLibraryPlaylistCreateSheet
 import com.metrolist.android.ui.screens.LibraryScreen
 import com.metrolist.android.ui.screens.LoginScreen
 import com.metrolist.android.ui.screens.PlaylistScreen
@@ -264,6 +265,7 @@ import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.continue_playback_message
 import com.metrolist.shared.generated.resources.continue_playback_title
 import com.metrolist.shared.generated.resources.devtools_title
+import com.metrolist.shared.generated.resources.create_playlist
 import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.filter_library
@@ -313,6 +315,7 @@ import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
+import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleRootGlassHeader
 import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import com.metrolist.shared.ui.apple.appleGlassSource
@@ -815,6 +818,18 @@ fun MetrolistApp(
         val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val headerGlass = rememberAppleGlassBackdrop()
+        var showModernPlaylistCreate by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(modernLibraryPage) {
+            if (!modernLibraryPage) showModernPlaylistCreate = false
+        }
+        if (modernLibraryPage && showModernPlaylistCreate) {
+            ModernLibraryPlaylistCreateSheet(libraryViewModel,
+                onDismiss = { showModernPlaylistCreate = false },
+                onCreated = { id ->
+                    showModernPlaylistCreate = false
+                    navigator.navigate(Screen.Playlist(id))
+                })
+        }
         val activeDockGlass = if (modernSearchDock) searchGlass else dockGlass
         var modernSearchRowHeight by remember { mutableStateOf(66.dp) }
         val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
@@ -1527,6 +1542,16 @@ fun MetrolistApp(
                                                                 Text(stringResource(if (modernLibraryPage) Res.string.filter_library else Res.string.home),
                                                                     style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
                                                                     color = Color.White)
+                                                            }
+                                                            if (modernLibraryPage) {
+                                                                IconButton(onClick = { navigator.navigate(Screen.Downloads) }) {
+                                                                    Icon(AppleIcons.Download, stringResource(Res.string.downloads),
+                                                                        tint = Color.White, modifier = Modifier.size(24.dp))
+                                                                }
+                                                                IconButton(onClick = { showModernPlaylistCreate = true }) {
+                                                                    Icon(AppleIcons.Plus, stringResource(Res.string.create_playlist),
+                                                                        tint = Color.White, modifier = Modifier.size(24.dp))
+                                                                }
                                                             }
                                                             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                                                                 appAccountButton(Modifier.size(48.dp))

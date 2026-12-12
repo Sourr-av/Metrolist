@@ -25,8 +25,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.action_download
-import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.CrossfadeArtwork
@@ -55,9 +53,8 @@ fun AppleMiniPlayer(
     artwork: (@Composable () -> Unit)? = null,
     compactDock: Boolean = false,
     searchDock: Boolean = false,
-    isDownloaded: Boolean = false,
-    onDownload: (() -> Unit)? = null,
 ) {
+    val artworkSize = if (compactDock) 34.dp else 40.dp
     val resolvedArtwork = LocalArtworkProvider.current.artwork(
         ArtworkRequest(youtubeId = youtubeId, albumSquareUrl = artworkUrl, artistName = artist, albumTitle = albumTitle),
     )
@@ -74,11 +71,12 @@ fun AppleMiniPlayer(
         ) {
           AppleMiniPlayerGlass(compactDock, youtubeId) {
             Row(
-                Modifier.fillMaxSize().padding(horizontal = if (compactDock) 8.dp else 10.dp, vertical = if (compactDock) 4.dp else 8.dp),
+                Modifier.fillMaxSize().padding(start = if (compactDock) 6.dp else 8.dp, end = if (compactDock) 8.dp else 10.dp,
+                    top = if (compactDock) 4.dp else 8.dp, bottom = if (compactDock) 4.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compactDock) 8.dp else 10.dp),
             ) {
-                Box(Modifier.size(if (compactDock) 36.dp else 44.dp).clip(RoundedCornerShape(8.dp))) {
+                Box(Modifier.size(artworkSize).clip(RoundedCornerShape(8.dp))) {
                     if (artwork != null) {
                         artwork()
                     } else {
@@ -112,18 +110,13 @@ fun AppleMiniPlayer(
                         modifier = Modifier.clipToBounds().then(marqueeModifier),
                     )
                 }
-                onDownload?.let { download ->
-                    AppleIconButton(if (isDownloaded) AppleIcons.StarFilled else AppleIcons.Star,
-                        stringResource(if (isDownloaded) Res.string.remove_download else Res.string.action_download), download,
-                        size = 36.dp, glyphSize = 19.dp)
-                }
                 if (isLoading) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         if (compactDock) CircularProgressIndicator(Modifier.size(24.dp), color = AppleStyleColors.Text, strokeWidth = 2.dp)
                         else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     }
                 } else {
-                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = 28.dp)
+                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = artworkSize)
                 }
                 if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
                     enabled = canSkipNext, glyphSize = 28.dp)

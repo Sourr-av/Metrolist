@@ -197,7 +197,7 @@ fun LibraryScreen(
         LocalConfiguration.current.smallestScreenWidthDp < 600
     if (modernOfflineLibrary) {
         DownloadedAlbumLibrary(onNavigateToAlbum, LocalMiniPlayerBottomInset.current, scrollToTopEvents,
-            onStandaloneClick = { onNavigateToAutoPlaylist?.invoke("standalone_downloaded") }, onDownloadsClick = onOpenDownloadQueue)
+            onStandaloneClick = { onNavigateToAutoPlaylist?.invoke("standalone_downloaded") }, onPlaylistClick = onNavigateToPlaylist)
         return
     }
     val shareAlbumText = stringResource(Res.string.share_album)

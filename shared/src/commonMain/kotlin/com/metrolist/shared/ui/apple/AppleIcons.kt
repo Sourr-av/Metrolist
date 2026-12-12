@@ -27,6 +27,8 @@ object AppleIcons {
     val Repeat: ImageVector get() = SfSymbolVectors.Repeat
     val RepeatOne: ImageVector get() = SfSymbolVectors.Repeat1
     val Share: ImageVector get() = SfSymbolVectors.SquareAndArrowUp
+    val Download: ImageVector get() = SfSymbolVectors.ArrowDownCircle
+    val Edit: ImageVector get() = SfSymbolVectors.Pencil
     val Plus: ImageVector get() = SfSymbolVectors.Plus
     val Info: ImageVector get() = SfSymbolVectors.InfoCircle
     val ChevronBack: ImageVector get() = SfSymbolVectors.ChevronLeft

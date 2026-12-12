@@ -8,11 +8,12 @@ Recognition, login and Listen Together are not redesigned. Podcast-specific flow
 
 ## Library and downloads
 
-- The downloaded-album Library has a Downloads-manager entry above albums and a Downloaded Songs collection below albums.
+- The modern phone Library top bar has a Downloads-manager button and a + button beside the account control. The + opens the existing modern playlist-creation sheet, with the existing local/remote destination and stored-playlist creation paths. Busy/error state stays in the sheet; success opens the created playlist. Downloads is no longer a separate card above the albums.
+- Editable saved user playlists appear after the complete downloaded albums. Hidden/blocked/system playlists are excluded using the existing selectors. The Downloaded Songs collection is a square cover tile at the bottom of the same two-column grid, with its real standalone-song count. Its edit button or long press opens the existing cover picker/removal dialog. The selected image is copied into app storage and persisted under the distinct `standalone_downloaded` cover key, shared with that collection page but separate from the legacy all-downloads collection. Without a custom image, the existing bundled downloaded-collection artwork is used.
 - Downloaded Songs is a computed collection, not a separately maintained playlist. It uses durable DOWNLOAD records with validated files/content URIs, not streaming cache records.
 - Complete multi-track albums are resolved through the same completion query used by the Library. Their song IDs are excluded using both `song_album_map` and `song.albumId`. Tracks from incomplete albums and one-track releases remain in Downloaded Songs. This groups by actual complete availability; old records do not prove whether the original download was initiated with an album button or several individual buttons.
 - The new DAO query reads album mappings; no table, schema version or download-origin metadata is added.
-- The mini-player star now invokes the existing song download/removal action, including its permission gate. The expanded modern player's star uses the same action. Liking remains available in song menus and Liked Songs remains separate.
+- The mini-player star has been removed at the owner's request. Compact pill artwork is now 34dp with a 6dp leading inset, and its play/pause glyph uses the same 34dp size inside the existing 48dp control. The noncompact modern mini-player uses matching 40dp artwork/glyph sizes. Artwork stays vertically centred; the full player and legacy mini-player are unchanged. The expanded modern player's star still invokes the existing song download/removal action, including its permission gate. Liking remains available in song menus and Liked Songs remains separate.
 - Downloads manager keeps pause/resume/retry/cancel and batch controls. Modern rows add artwork, separators and the same actual-byte/state ring used by album downloads. No progress is simulated.
 
 ## Portrait-only phone
@@ -55,7 +56,8 @@ Only static checks are permitted in the sandbox for this fork: Kotlin syntax, re
 On the phone, verify:
 
 1. Individual download appears in Downloaded Songs; finishing a multi-track album removes its tracks from that collection; removing one album track restores the remaining individually available tracks there. Cache-only/missing-file entries must not appear.
-2. Both stars download/remove the displayed song without liking it. Confirm permission denial and in-progress requests remain recoverable from Downloads.
+2. The mini-player has no star, its cover is left-aligned within the pill and play/pause matches its artwork size. Expand, skip, loading and guest mute/unmute still work. The full-player star still downloads/removes the song without liking it. Open Downloads from Library's top bar and check queue controls.
+   Use Library + to create locally and remotely where authorized, retry a failed request and confirm the resulting playlist appears on return. Open Downloaded Songs from its grid tile; choose/remove artwork, restart, and verify both the tile and collection page retain it without changing the legacy all-downloads cover.
 3. Rotate before opening the player, while playing and around fullscreen entry/exit. Phone navigation and audio player must remain portrait.
 4. Settings values persist; History selection/edit/delete and auto-playlist sorting/reordering still work.
 5. Every menu retains Share (including long-press alternate Share), queue, library, download and navigation actions.

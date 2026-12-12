@@ -232,6 +232,7 @@ fun AutoPlaylistScreen(
 
     val standaloneOnly = type == "standalone_downloaded"
     val currentType = if (standaloneOnly) "downloaded" else type
+    val collectionCoverKey = if (standaloneOnly) type else currentType
     val modernAuto = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
     var editingCover by remember { mutableStateOf<String?>(null) }
     editingCover?.let { CollectionCoverEditor(it, onDismiss = { editingCover = null }) }
@@ -765,7 +766,7 @@ fun AutoPlaylistScreen(
                     },
                     actions = {
                         IconButton(
-                            onClick = { editingCover = currentType },
+                            onClick = { editingCover = collectionCoverKey },
                             modifier = Modifier.tvFocusHighlight(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
@@ -858,8 +859,8 @@ fun AutoPlaylistScreen(
                         PlaylistItem(
                             id = currentType,
                             title = autoPlaylistTitle(currentType),
-                            thumbnail = collectionCovers[currentType],
-                            customThumbnail = collectionCovers[currentType],
+                            thumbnail = collectionCovers[collectionCoverKey],
+                            customThumbnail = collectionCovers[collectionCoverKey],
                         ),
                     emptyContent =
                         if (currentType == "downloaded" && downloadFilterState.playlist != null) {
@@ -1002,7 +1003,7 @@ fun AutoPlaylistScreen(
                             content = content,
                         )
                     },
-                    cover = libraryCover(currentType).takeIf { collectionCovers[currentType] == null },
+                    cover = libraryCover(currentType).takeIf { collectionCovers[collectionCoverKey] == null },
                     aboveOrderControls =
                         if (currentType == "downloaded") {
                             {
