@@ -55,3 +55,13 @@ Home's initial loader now fills its page viewport with black and the shared cent
 ## Return-position correction validation
 
 Static inspection traced the automatic resume/root-active refresh and Home-stack reselect event. Removed only the former and narrowed the latter, preserving initial/network/session loads, explicit refresh, saveable list state, stable shelf keys and pagination. No builds/tests run. On device verify a scrolled Home → album/artist → Back, detail → Home button, Home → Search/Library → Home, background/resume, and a deliberate Home-button reselect while already on Home; verify pull-to-refresh still works. Background network/account changes and already-running loads may legitimately update content.
+
+## Remove account eyebrow and normalize reordered shelf spacing
+
+Modern Home no longer displays source shelf eyebrow labels (`shelf.label`), which can contain the signed-in account name. Each shelf now starts directly with its actual section title (e.g. Listen again). This is presentation-only: source metadata, account identity, visibility rules, title/browse callbacks and legacy shelf rendering are untouched. Card artist/author subtitles are retained.
+
+The large gap was cumulative: the preceding shelf added **20dp bottom padding**, the outer lazy list added **8dp spacing**, then the next shelf's eyebrow added its own **16dp top padding + a text line**, followed by the section title's normal **16dp top padding**. Reordering kept that entire stack attached to the former opening shelf.
+
+The modern renderer now has no shelf-bottom padding or outer inter-item gap; its existing section-title component alone provides **16dp clearance** at every section boundary, matching the first section title below the fixed Home bar. Song rows retain their internal 6dp touch/layout padding. The fixed Home header inset, first-title padding, title-to-content spacing, shelf order, card sizes, nested horizontal paging, stable keys, list state and pagination remain unchanged. Non-modern list spacing is unchanged. No label/title string matching or account mutation is used.
+
+Static Kotlin syntax, duplicate import/named-argument/resource checks and `git diff --check` only; no builds/tests. Device follow-up: signed-in/out, Song mixes → Listen again gap, additional shelves, long titles/fonts, horizontal paging, retained scroll on return, loading/error headers and legacy/landscape layouts.

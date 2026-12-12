@@ -60,11 +60,10 @@ internal fun LazyListScope.appleHomeShelves(
         }
     }) { index, shelf ->
         val songShelf = shelf.items.all { it is SongItem }
-        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-            shelf.label?.takeIf { it.isNotBlank() && it != (shelf.headerTitle ?: shelf.title) }?.let { label ->
-                Text(label, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp))
-            }
+        // The source's eyebrow can contain the signed-in account name. Keep modern
+        // Home title-only; do not move that personal label along with a reordered shelf.
+        // Section titles own the same 16dp top clearance as the first title below Home.
+        Column(Modifier.fillMaxWidth()) {
             AppleArtistSectionTitle(shelf.headerTitle ?: shelf.title,
                 onShelfClick?.takeIf { shelf.style != HomeShelfStyle.MOOD_AND_GENRES }?.let { { it(shelf) } })
             val onOpen: (YTItem) -> Unit = { item ->

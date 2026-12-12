@@ -234,7 +234,9 @@ fun HomeContent(
                 state = listState,
                 modifier = Modifier.fillMaxSize().nestedScroll(paginationScrollConnection).desktopArrowScroll(listState),
                 contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
+                // Modern section headings own their clearance; don't stack a second gap
+                // onto their padding after shelves have been reordered.
+                verticalArrangement = Arrangement.spacedBy(if (modernLayout) 0.dp else if (isWide) 16.dp else 8.dp),
             ) {
                 header?.invoke(this)
 
