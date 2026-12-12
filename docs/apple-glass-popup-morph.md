@@ -25,3 +25,30 @@ No arbitrary route, inline accordion, platform-owned menu, or non-glass view is 
 ## Validation
 
 Static Kotlin parsing, import/named-argument checks, source/session wiring, modal-call compatibility inspection, and whitespace validation only. No builds, tests, emulator or device execution. Device review is still required for More → menu, profile → account menu, queue timer → Sleep Timer, menu-row → dialog, dismissal/reopening/interruption, nested popup ownership, scrolling source controls, window/inset changes, disabled animation scale, keyboard/TalkBack, and supported/fallback glass rendering.
+
+## In-place corner anchoring (supersedes travelling placement above)
+
+A linked menu now shares its **left or right edge and top or bottom edge** with
+the source circle's bounds. It grows down/right when space permits and flips to
+grow left/up near an edge; there is no anchor gap or centered-menu offset. The
+chosen corner stays fixed through both expansion and spring overshoot. Tall
+menus get a smaller scrollable viewport in the larger available quadrant rather
+than sliding away from the button. Player menus still respect the queue region
+above the seekbar. Other sourced popups (including profile) use the same placement.
+
+The lens no longer interpolates its center between two locations. Foreground
+labels also remain at their final coordinates and are revealed by the growing
+lens, rather than translating with its center. The full-window Sleep Timer host
+uses the same corner-based placement instead of centering the panel. Legacy and
+unsourced dialogs retain their centered placement.
+
+Viewport/safe-area constraints still take priority when the source is outside
+the permitted region or a full-size dialog cannot fit beside it. A geometry morph
+is only used when the two source/target edges actually coincide; otherwise the
+existing local materialization fallback is used, **not a travelling bubble**.
+This avoids pretending to pin a corner while flying it to a centered dialog.
+
+Static parsing/import/named-argument and whitespace inspection only; no builds
+or tests. Device follow-up: top-left/top-right/bottom-left/bottom-right triggers,
+short-screen menu scrolling, source disappearance/restoration, queue seekbar
+clearance, timer/profile placement, opening/dismissal and spring overshoot.

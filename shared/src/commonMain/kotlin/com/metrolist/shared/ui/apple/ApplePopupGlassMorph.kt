@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import com.metrolist.shared.ui.components.LocalPopupSession
 import com.metrolist.shared.ui.components.PopupSession
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // Consumption is scoped to a session, not a Boolean: a nested popup owns a new morph.
@@ -57,8 +58,11 @@ internal fun ApplePopupGlassMorph(
     var targetSize by remember(session) { mutableStateOf(IntSize.Zero) }
     val canMatch = windowBounds?.let { window ->
         val source = origin.screenBounds
+        val target = destination
+        val pinnedX = target != null && (abs(source.left - target.left) <= 2f || abs(source.right - target.right) <= 2f)
+        val pinnedY = target != null && (abs(source.top - target.top) <= 2f || abs(source.bottom - target.bottom) <= 2f)
         source.left >= window.left - 1f && source.top >= window.top - 1f &&
-            source.right <= window.right + 1f && source.bottom <= window.bottom + 1f
+            source.right <= window.right + 1f && source.bottom <= window.bottom + 1f && pinnedX && pinnedY
     } == true
     fun corner(shape: Shape, size: Size): Float {
         val outline = appleLiquidLensShape(shape).createOutline(size, direction, density)
@@ -80,9 +84,16 @@ internal fun ApplePopupGlassMorph(
         val p = session.glassProgress.value.coerceAtLeast(0f)
         val width = (start.width + (end.width - start.width) * p).coerceAtLeast(1f)
         val height = (start.height + (end.height - start.height) * p).coerceAtLeast(1f)
-        val centre = start.center + (end.center - start.center) * p
-        return Rect(centre.x - width / 2, centre.y - height / 2,
-            centre.x + width / 2, centre.y + height / 2)
+        fun edge(startLow: Float, startHigh: Float, endLow: Float, endHigh: Float, length: Float): Float = when {
+            // An anchored popup keeps these edges fixed even during spring overshoot.
+            canMatch && abs(startLow - endLow) <= 2f -> endLow
+            canMatch && abs(startHigh - endHigh) <= 2f -> endHigh - length
+            // Only screen/region clamping (or a bounded-dialog fallback) may shift an edge.
+            else -> startLow + (endLow - startLow) * p
+        }
+        val left = edge(start.left, start.right, end.left, end.right, width)
+        val top = edge(start.top, start.bottom, end.top, end.bottom, height)
+        return Rect(left, top, left + width, top + height)
     }
     val animatedShape: () -> Shape = { with(density) { RoundedCornerShape(radius().toDp()) } }
     DisposableEffect(session, origin.source, canMatch) {
@@ -105,10 +116,7 @@ internal fun ApplePopupGlassMorph(
                 alpha = if (destination == null) 0f else ((session.glassProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
             }.drawWithContent {
                 val current = frame()
-                val left = (size.width - current.width) / 2
-                val top = (size.height - current.height) / 2
-                val path = Path().apply { addRoundRect(RoundRect(
-                    Rect(left, top, left + current.width, top + current.height), CornerRadius(radius()))) }
+                val path = Path().apply { addRoundRect(RoundRect(current, CornerRadius(radius()))) }
                 clipPath(path) { this@drawWithContent.drawContent() }
             }, propagateMinConstraints = propagateMinConstraints, content = content)
             // Do not flash the destination before its window coordinates are known. Bounded
@@ -125,8 +133,8 @@ internal fun ApplePopupGlassMorph(
             val lens = measurables[1].measure(Constraints.fixed(width, height))
             layout(foreground.width, foreground.height) {
                 lens.place(current.left.roundToInt(), current.top.roundToInt())
-                foreground.place((current.center.x - foreground.width / 2f).roundToInt(),
-                    (current.center.y - foreground.height / 2f).roundToInt(), zIndex = 1f)
+                // Labels stay at their final positions; the anchored lens reveals them in place.
+                foreground.place(0, 0, zIndex = 1f)
             }
         }
     }

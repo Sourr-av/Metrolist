@@ -30,11 +30,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.metrolist.shared.ui.apple.symbols.SfSymbolVectors
 import com.metrolist.shared.ui.components.LocalPopupSession
 import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.components.GlassPopupPositionProvider
 import com.metrolist.shared.ui.components.Popup
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.popupMotion
@@ -86,7 +86,8 @@ private fun MediaContextPopup(model: MediaMenuModel, onDismiss: () -> Unit) {
     val gap = with(density) { AppleContextMenuMetrics.AnchorGap.roundToPx() }
     val margin = with(density) { AppleContextMenuMetrics.ScreenMargin.roundToPx() }
     val position = remember(gap, margin, playerRegion) {
-        object : PopupPositionProvider {
+        object : GlassPopupPositionProvider {
+            override val glassRegion: IntRect? = playerRegion?.roundToIntRect()
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
                 layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
                 val centred = (anchorBounds.left + anchorBounds.right - popupContentSize.width) / 2

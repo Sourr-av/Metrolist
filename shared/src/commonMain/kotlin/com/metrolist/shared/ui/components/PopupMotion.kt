@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -148,6 +149,8 @@ internal fun Modifier.popupWindowBounds(
     positionProvider: PopupPositionProvider? = null,
 ): Modifier {
     val origin = LocalPopupSession.current?.origin ?: return this
+    val anchoredGlass = LocalPopupSession.current?.glassMorph == true
+    val margin = with(LocalDensity.current) { 16.dp.roundToPx() }
     var contentBounds by remember { mutableStateOf(Rect.Zero) }
     val acceptsInput = LocalPopupSession.current?.state?.acceptsInput != false
     return blockInput(!acceptsInput)
@@ -159,8 +162,27 @@ internal fun Modifier.popupWindowBounds(
         }.layout { measurable, constraints ->
             val width = constraints.constrainWidth(windowSize.width)
             val height = constraints.constrainHeight(windowSize.height)
-            val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = width, maxHeight = height))
-            val offset =
+            val anchor = origin.windowBounds.roundToIntRect()
+            // Do not move a valid source merely to add the usual floating-menu margin.
+            val safeRegion = IntRect(minOf(margin, anchor.left.coerceAtLeast(0)),
+                minOf(margin, anchor.top.coerceAtLeast(0)),
+                maxOf(width - margin, anchor.right.coerceAtMost(width)),
+                maxOf(height - margin, anchor.bottom.coerceAtMost(height)))
+            val requestedRegion = (positionProvider as? GlassPopupPositionProvider)?.glassRegion
+            val region = if (requestedRegion == null) safeRegion else IntRect(
+                maxOf(safeRegion.left, requestedRegion.left), maxOf(safeRegion.top, requestedRegion.top),
+                minOf(safeRegion.right, requestedRegion.right).coerceAtLeast(maxOf(safeRegion.left, requestedRegion.left)),
+                minOf(safeRegion.bottom, requestedRegion.bottom).coerceAtLeast(maxOf(safeRegion.top, requestedRegion.top)))
+            // Let tall menus scroll in the larger quadrant instead of sliding the anchor.
+            val anchoredWidth = maxOf(region.right - anchor.left, anchor.right - region.left)
+                .coerceIn(1, region.width.coerceAtLeast(1))
+            val anchoredHeight = maxOf(region.bottom - anchor.top, anchor.bottom - region.top)
+                .coerceIn(1, region.height.coerceAtLeast(1))
+            val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0,
+                maxWidth = if (anchoredGlass) anchoredWidth else width,
+                maxHeight = if (anchoredGlass) anchoredHeight else height))
+            val offset = if (anchoredGlass) anchoredGlassPopupOffset(origin.windowBounds.roundToIntRect(),
+                IntSize(child.width, child.height), region) else
                 positionProvider?.calculatePosition(
                     origin.windowBounds.roundToIntRect(),
                     IntSize(width, height),

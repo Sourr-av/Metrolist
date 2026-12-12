@@ -378,14 +378,13 @@ private fun SleepTimerDialogWindow(
         ) {
             val backProgress = rememberSheetBackProgress(LocalPopupSession.current?.state?.acceptsInput != false) { onDismiss() }
             // Keep the window fixed while the options animate inside it.
-            Box(
+            GlassAnchoredDialogHost(
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .padding(24.dp),
-                contentAlignment = Alignment.Center,
             ) {
                 Box(
                     Modifier.widthIn(max = if (modernCollectionLayoutEnabled()) 400.dp else 560.dp).fillMaxWidth().graphicsLayer {
