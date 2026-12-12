@@ -2,19 +2,28 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.ui.unit.dp
 
-/** Measured from the supplied 1320 × 2868 iPhone references at 3px/point; see the research record. */
+/** iPhone-reference proportions, uniformly reduced at the user's request. */
 internal object AppleContextMenuMetrics {
-    val Width = 250.dp
-    val Corner = 32.dp
-    val RowHeight = 42.dp
-    val IconRowHeight = 76.dp
-    val RowCorner = 14.dp
-    val RowPadding = 9.dp
-    val VerticalInset = 10.dp
-    val LabelInset = 28.dp
-    val IconSize = 24.dp
-    val IconGap = 12.dp
-    val SectionInset = 24.dp
+    const val Scale = 0.85f
+    val Width = 250.dp * Scale
+    val Corner = 32.dp * Scale
+    val RowHeight = 42.dp * Scale
+    val IconRowHeight = 76.dp * Scale
+    val RowCorner = 14.dp * Scale
+    val RowPadding = 9.dp * Scale
+    val VerticalInset = 10.dp * Scale
+    val LabelInset = 28.dp * Scale
+    val IconSize = 24.dp * Scale
+    val IconGap = 12.dp * Scale
+    val SectionInset = 24.dp * Scale
+    val QuickInset = 10.dp * Scale
+    val QuickPadding = 12.dp * Scale
+    val QuickSidePadding = 2.dp * Scale
+    val QuickGap = 6.dp * Scale
+    val QuickIconSize = 20.dp * Scale
+    val Shadow = 16.dp * Scale
+    val DividerThickness = 0.5.dp * Scale
+    // Placement clearance is independent of the content's visual scale.
     val ScreenMargin = 16.dp
     val AnchorGap = 6.dp
 }

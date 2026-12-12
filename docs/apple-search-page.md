@@ -98,3 +98,8 @@ Static Kotlin parsing/argument inspection and whitespace checks only. No build, 
 ## Search controls match the Home dock height
 
 Search's field, Home circle and Voice circle now use the same `modernNavigationDockHeight(LocalDensity.current)` as the Home dock instead of independent 52dp surfaces. At default font scaling all are 48dp tall; they share the existing font-scale-aware height policy at larger text sizes. The single-line field's outer surface, inner row and text/hint slot use that same height, retaining centered text and the existing 24dp glyphs. The 8dp gaps and 12dp outer margins are unchanged. The host's first-frame row-height estimate now uses this dock height plus the existing 14dp vertical footer padding; measured row height still drives the player lift and footer reservation. Input, clear, Home and Voice callbacks and keyboard behavior are unchanged. No menu changes while awaiting the user's iPhone reference. Static checks only, no builds/tests/device verification.
+
+
+## Search Home touch-routing correction
+
+The home-screen navigation circles used alpha to fade away on Search but remained placed in a higher-z sibling dock over the Search footer. Alpha alone does not remove a pointer hit target. Once the Search transition reaches its endpoint, that dock is no longer placed when media is present, so its invisible side controls cannot intercept Search's real Home/Voice controls. It remains composed for a smooth reverse transition and still draws during the entry fade. The Search Home callback continues to use the existing `navigateToRoot(Screen.Home)`; no new navigation stack is created. Verify with media, without media, IME open/closed and after repeated enter/exit. Static inspection only; no build/tests/device verification.

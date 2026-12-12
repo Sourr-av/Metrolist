@@ -2028,7 +2028,12 @@ fun MetrolistApp(
                                 .layout { measurable, constraints ->
                                     val child = measurable.measure(constraints)
                                     layout(child.width, child.height) {
-                                        if (!hasMedia || playerBottomSheetState.progress < 1f) child.placeRelative(0, 0)
+                                        // Alpha alone leaves invisible side buttons in Search's hit path.
+                                        // Retain their fade, then unplace them so the real footer Home/Voice receive taps.
+                                        val hiddenForSearch = hasMedia && modernSearchDock && searchDockTransition.value >= 0.999f
+                                        if (!hiddenForSearch && (!hasMedia || playerBottomSheetState.progress < 1f)) {
+                                            child.placeRelative(0, 0)
+                                        }
                                     }
                                 }
                                 .graphicsLayer {

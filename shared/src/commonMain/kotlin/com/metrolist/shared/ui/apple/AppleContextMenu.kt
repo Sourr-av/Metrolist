@@ -45,7 +45,7 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 internal fun AppleContextMenuSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(AppleContextMenuMetrics.Corner)
     AppleSecondaryTheme {
-        AppleGlassSurface(modifier.shadow(16.dp, shape), shape = shape,
+        AppleGlassSurface(modifier.shadow(AppleContextMenuMetrics.Shadow, shape), shape = shape,
             material = AppleGlassMaterial.Menu, crossWindow = true) {
             AppleMenuTouchHighlight(content)
         }
@@ -103,7 +103,7 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
         .filter { it.enabled }
     Column(Modifier.fillMaxWidth().padding(vertical = if (quick.isEmpty()) AppleContextMenuMetrics.VerticalInset else 0.dp)) {
         if (quick.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = AppleContextMenuMetrics.QuickInset), horizontalArrangement = Arrangement.SpaceEvenly) {
                 quick.forEach { action ->
                     val thumbDown = action.icon.name.contains("ThumbDown")
                     val icon = if (thumbDown) SfSymbolVectors.HandThumbsup else appleMenuSymbol(action.icon)
@@ -113,17 +113,17 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
                     Column(Modifier.weight(1f).heightIn(min = AppleContextMenuMetrics.IconRowHeight)
                         .appleMenuTouchTarget(touchKey)
                         .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
-                        .background(menuRowFill(active, action.selected == true))
+                        .background(menuRowFill(active))
                         .semantics { action.selected?.let { selected = it } }
                         .hoverable(interactions)
                         .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
                         .combinedClickable(interactionSource = interactions, indication = null,
                             enabled = action.enabled, role = Role.Button,
                             onClick = action.onClick, onLongClick = action.onLongClick)
-                        .padding(horizontal = 2.dp, vertical = 12.dp),
+                        .padding(horizontal = AppleContextMenuMetrics.QuickSidePadding, vertical = AppleContextMenuMetrics.QuickPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-                        Icon(icon, null, Modifier.size(20.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
+                        verticalArrangement = Arrangement.spacedBy(AppleContextMenuMetrics.QuickGap, Alignment.CenterVertically)) {
+                        Icon(icon, null, Modifier.size(AppleContextMenuMetrics.QuickIconSize).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
                         Text(action.title, style = AppleOverlayTypography.MenuCaption, color = Color.White,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -175,7 +175,7 @@ private fun ContextTextAction(action: PlayerMenuAction) {
 @Composable
 private fun ContextSectionDivider() {
     HorizontalDivider(Modifier.padding(horizontal = AppleContextMenuMetrics.SectionInset),
-        thickness = 0.5.dp, color = Color.White.copy(alpha = 0.12f))
+        thickness = AppleContextMenuMetrics.DividerThickness, color = Color.White.copy(alpha = 0.12f))
 }
 
 /** Keep the requested first command, then reuse the model's actual semantic groups, without adding actions. */

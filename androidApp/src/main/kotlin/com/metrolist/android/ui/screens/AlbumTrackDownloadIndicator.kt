@@ -25,7 +25,8 @@ import org.jetbrains.compose.resources.stringResource
 /** Uses real queue bytes/state and durable download IDs, never a timer-based fake progress. */
 @Composable
 internal fun AlbumTrackDownloadIndicator(request: DownloadRequest?, downloaded: Boolean, albumBatchVisible: Boolean,
-    unavailable: Boolean = false) {
+    unavailable: Boolean = false, hideCompleted: Boolean = false) {
+    if (downloaded && hideCompleted) return
     if (unavailable && !downloaded) return
     val done = downloaded
     if (!done && (request == null || request.state == DownloadQueueState.CANCELLED) && !albumBatchVisible) return

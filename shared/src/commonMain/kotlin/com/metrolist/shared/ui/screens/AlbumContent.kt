@@ -381,7 +381,7 @@ fun AlbumContent(
                                                             index = index,
                                                             isCurrent = playback.isCurrent,
                                                             isPlaying = playback.isPlaying,
-                                                            isDownloaded = song.id in downloadedSongIds,
+                                                            isDownloaded = !isDownloaded && song.id in downloadedSongIds,
                                                             onClick = {
                                                                 onTrackClick(
                                                                     song,
@@ -557,7 +557,7 @@ fun AlbumContent(
                                                 index = index,
                                                 isCurrent = playback.isCurrent,
                                                 isPlaying = playback.isPlaying,
-                                                isDownloaded = song.id in downloadedSongIds,
+                                                isDownloaded = !isDownloaded && song.id in downloadedSongIds,
                                                 onClick = { onTrackClick(song, sortedSongs, sortedSongs.indexOfPlaylistOccurrence(song)) },
                                                 onShowMenu = { onTrackMenuClick(song) },
                                                 onArtistClick = onArtistClick,

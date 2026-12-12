@@ -377,7 +377,7 @@ fun AlbumScreen(
                             isDownloaded = isAlbumDownloaded,
                             trackTitleTrailingContent = if (useModernLayout) ({ song ->
                                 AlbumTrackDownloadIndicator(downloadBySong[song.id], song.id in downloadedSongIds, hasAlbumDownloads,
-                                    unavailable = song.isUnavailable)
+                                    unavailable = song.isUnavailable, hideCompleted = isAlbumDownloaded)
                             }) else null,
                             onBackClick = onBackClick.takeIf { useModernLayout && !selection.active },
                             album = info,

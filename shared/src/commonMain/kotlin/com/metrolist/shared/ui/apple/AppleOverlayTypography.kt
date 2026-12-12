@@ -10,7 +10,7 @@ internal object AppleOverlayTypography {
     val Text = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Light,
         fontSize = 13.sp, lineHeight = 17.sp)
     // iPhone screenshot-scaled menu type; dialog typography remains independently scoped.
-    val Menu = Text.copy(fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp)
-    val MenuCaption = Menu.copy(fontSize = 13.sp, lineHeight = 17.sp)
+    val Menu = Text.copy(fontWeight = FontWeight.Normal, fontSize = 17.sp * AppleContextMenuMetrics.Scale, lineHeight = 22.sp * AppleContextMenuMetrics.Scale)
+    val MenuCaption = Menu.copy(fontSize = 13.sp * AppleContextMenuMetrics.Scale, lineHeight = 17.sp * AppleContextMenuMetrics.Scale)
     val Title = Text.copy(fontSize = 15.sp, lineHeight = 20.sp)
 }
