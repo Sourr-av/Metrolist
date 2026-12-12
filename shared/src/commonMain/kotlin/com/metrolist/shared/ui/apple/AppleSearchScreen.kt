@@ -151,22 +151,6 @@ internal fun AppleSearchScreen(
                         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
                             contentPadding = PaddingValues(bottom = footerPadding.calculateBottomPadding() + 16.dp)) {
                             if (idle) {
-                                if (state.searchHistory.isNotEmpty()) {
-                                    item(key = "history_heading", contentType = "heading") {
-                                        AppleSearchHeading(text.contentText.recentSearches, text.clear,
-                                            !state.isClearingSearchHistory) {
-                                            confirmation = SearchConfirmation(text.contentText.clearRecentSearchesQuestion,
-                                                text.contentText.deleteAllRecentSearchesQuestion, onClearHistory)
-                                        }
-                                    }
-                                    itemsIndexed(state.searchHistory, key = { index, _ -> "history:${historyKeys[index]}" }, contentType = { _, _ -> "query" }) { _, query ->
-                                        val description = text.contentText.removeRecentSearchDescription(query)
-                                        AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
-                                            { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() },
-                                            text.contentText.useSuggestion, onRemove = { confirmation = SearchConfirmation(text.contentText.removeRecentSearchQuestion,
-                                                description, { onRemoveHistoryItem(query) }) }, removeLabel = text.contentText.removeRecentSearchAction)
-                                    }
-                                }
                                 if (!Settings.shared.hideRecentSearches && state.recentSearchItems.isNotEmpty()) {
                                     item(key = "recent_heading", contentType = "heading") {
                                         AppleSearchHeading(text.contentText.recentFromSearches, text.clear, true) {
@@ -182,6 +166,22 @@ internal fun AppleSearchScreen(
                                                     { confirmation = SearchConfirmation(text.contentText.removeFromRecentQuestion,
                                                         description, { onRemoveRecentItem(item) }) }, size = 40.dp, glyphSize = 18.dp)
                                             })
+                                    }
+                                }
+                                if (state.searchHistory.isNotEmpty()) {
+                                    item(key = "history_heading", contentType = "heading") {
+                                        AppleSearchHeading(text.contentText.recentSearches, text.clear,
+                                            !state.isClearingSearchHistory) {
+                                            confirmation = SearchConfirmation(text.contentText.clearRecentSearchesQuestion,
+                                                text.contentText.deleteAllRecentSearchesQuestion, onClearHistory)
+                                        }
+                                    }
+                                    itemsIndexed(state.searchHistory, key = { index, _ -> "history:${historyKeys[index]}" }, contentType = { _, _ -> "query" }) { _, query ->
+                                        val description = text.contentText.removeRecentSearchDescription(query)
+                                        AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
+                                            { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() },
+                                            text.contentText.useSuggestion, onRemove = { confirmation = SearchConfirmation(text.contentText.removeRecentSearchQuestion,
+                                                description, { onRemoveHistoryItem(query) }) }, removeLabel = text.contentText.removeRecentSearchAction)
                                     }
                                 }
                             } else if (!state.isQuerySubmitted) {

@@ -103,3 +103,8 @@ Search's field, Home circle and Voice circle now use the same `modernNavigationD
 ## Search Home touch-routing correction
 
 The home-screen navigation circles used alpha to fade away on Search but remained placed in a higher-z sibling dock over the Search footer. Alpha alone does not remove a pointer hit target. Once the Search transition reaches its endpoint, that dock is no longer placed when media is present, so its invisible side controls cannot intercept Search's real Home/Voice controls. It remains composed for a smooth reverse transition and still draws during the entry fade. The Search Home callback continues to use the existing `navigateToRoot(Screen.Home)`; no new navigation stack is created. Verify with media, without media, IME open/closed and after repeated enter/exit. Static inspection only; no build/tests/device verification.
+
+
+## Idle section order
+
+The modern mobile Search landing page shows **From recent searches** (recent media) before **Recent searches** (query history), beneath the existing Search title. The recent-media visibility setting, stable lazy-list keys, clear/remove actions, playback actions and query insertion behavior are unchanged. Empty/hidden sections remain omitted. Submitted results and live suggestions are unaffected. Validated by static source inspection and Kotlin syntax checking only; no build/tests.
