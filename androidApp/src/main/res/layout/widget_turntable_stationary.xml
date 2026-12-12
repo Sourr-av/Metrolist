@@ -29,28 +29,32 @@
         android:clipToPadding="false"
         android:paddingLeft="4dp"
         android:paddingBottom="4dp">
-        <!-- Bitmap intrinsic dp dimensions scale the actual hit target on every supported API. -->
+        <!-- Publisher bounds the hit area and image independently of bitmap density. -->
         <FrameLayout
             android:id="@+id/widget_turntable_play_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|left"
+            android:minWidth="60dp"
+            android:minHeight="60dp"
             android:clickable="true"
             android:contentDescription="@string/play_pause"
             android:focusable="true"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:stateListAnimator="@null">
-            <!-- Only this visual is the widget background/animation target. The clickable
-                 parent and album remain fixed; duplicateParentState supplies pressed state. -->
+            <!-- The control has its own bounded visual and stable hit area. No special
+                 launcher background ID is assigned to either it or the artwork. -->
             <ImageView
-                android:id="@android:id/background"
+                android:id="@+id/widget_turntable_play_pause"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:adjustViewBounds="true"
+                android:maxWidth="60dp"
+                android:maxHeight="60dp"
                 android:importantForAccessibility="no"
                 android:duplicateParentState="true"
-                android:background="@drawable/widget_turntable_control_outline"
-                android:clipToOutline="true"
                 android:stateListAnimator="@animator/widget_turntable_playback_press"
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_turntable_play_preview" />

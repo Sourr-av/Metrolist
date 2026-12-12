@@ -17,6 +17,7 @@ import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.appcompat.content.res.AppCompatResources
@@ -807,7 +808,7 @@ class MetrolistWidgetManager(
             if (turntableArtwork.size >= 12) turntableArtwork.clear()
             renderTurntableWidgetArtwork(context, record, geometry, controls.playbackRequested)
         }
-        RemoteViews(context.packageName, R.layout.widget_turntable).apply {
+        RemoteViews(context.packageName, R.layout.widget_turntable_stationary).apply {
             val (horizontal, vertical) = turntableWidgetPadding(width, height, contentPadding = 0)
             val density = context.resources.displayMetrics.density
             val horizontalPx = (horizontal * density).roundToInt()
@@ -815,13 +816,27 @@ class MetrolistWidgetManager(
             setViewPadding(R.id.widget_turntable_root, horizontalPx, verticalPx, horizontalPx, verticalPx)
             val controlInset = (geometry.buttonInsetDp * density).roundToInt()
             setViewPadding(R.id.widget_turntable_controls, controlInset, 0, 0, controlInset)
+            val buttonPx = (geometry.buttonDp * density).roundToInt().coerceAtLeast(1)
+            // Bound measurement explicitly. A bitmap's density metadata must never let the
+            // lens grow to the size of the cover after RemoteViews/launcher image transport.
+            setInt(R.id.widget_turntable_play_container, "setMinimumWidth", buttonPx)
+            setInt(R.id.widget_turntable_play_container, "setMinimumHeight", buttonPx)
+            setInt(R.id.widget_turntable_play_pause, "setMaxWidth", buttonPx)
+            setInt(R.id.widget_turntable_play_pause, "setMaxHeight", buttonPx)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val buttonDp = geometry.buttonDp.toFloat()
+                setViewLayoutWidth(R.id.widget_turntable_play_container, buttonDp, TypedValue.COMPLEX_UNIT_DIP)
+                setViewLayoutHeight(R.id.widget_turntable_play_container, buttonDp, TypedValue.COMPLEX_UNIT_DIP)
+                setViewLayoutWidth(R.id.widget_turntable_play_pause, buttonDp, TypedValue.COMPLEX_UNIT_DIP)
+                setViewLayoutHeight(R.id.widget_turntable_play_pause, buttonDp, TypedValue.COMPLEX_UNIT_DIP)
+            }
             setImageViewBitmap(R.id.widget_turntable_album_art, rendered.record)
-            setImageViewBitmap(android.R.id.background, rendered.playback)
+            setImageViewBitmap(R.id.widget_turntable_play_pause, rendered.playback)
             setContentDescription(R.id.widget_turntable_album_art, description)
             setContentDescription(R.id.widget_turntable_play_container,
                 context.getString(if (controls.playbackRequested) R.string.pause else R.string.play))
             setBoolean(R.id.widget_turntable_play_container, "setEnabled", controls.canPlayPause)
-            setInt(android.R.id.background, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
+            setInt(R.id.widget_turntable_play_pause, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
             setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
             setOnClickPendingIntent(R.id.widget_turntable_play_container,
                 getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE, 6))

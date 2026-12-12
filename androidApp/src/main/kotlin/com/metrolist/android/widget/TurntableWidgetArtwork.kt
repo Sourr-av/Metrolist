@@ -82,7 +82,7 @@ internal fun renderTurntableWidgetArtwork(
         renderTurntableShader(record, geometry, button)
     } else null
     val playback = output ?: renderTurntableSoftwareLens(record, geometry, button)
-    // RemoteViews wrap_content follows the bitmap's intrinsic dp size even on API 24–30.
+    // Intrinsic sizing assists older hosts; RemoteViews also applies explicit size bounds.
     playback.density = (button * 160f / geometry.buttonDp).roundToInt().coerceAtLeast(1)
     val glyph = AppCompatResources.getDrawable(context,
         if (playbackRequested) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)?.mutate()

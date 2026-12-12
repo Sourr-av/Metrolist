@@ -35,9 +35,17 @@ the square's side, clamped to 60–104dp** (previously 24%, 48–88dp). It retai
 southwest placement and circular glass style, without the reference's Like
 control or rounded-square shape. It grows inward when the larger diameter needs
 more room. A small inset of at least 6% of the control diameter reserves space
-for its press pulse without clipping against the widget bounds. Bitmap intrinsic
-dp dimensions define the wrap-content hit area on all supported API levels.
-GPU and CPU lens sampling use the same geometry as the control.
+for its press pulse without clipping against the widget bounds. GPU and CPU
+lens sampling use the same geometry as the control.
+
+The control is no longer measured solely from bitmap intrinsic density.
+Android 12+ receives explicit dp width/height setters for both the hit container
+and image. On API 24–30 the wrap-content hit container receives minimum pixel
+width/height, while the image has `adjustViewBounds=true` and maximum pixel
+width/height equal to the computed button size. The image is centered in its
+hit box. These max bounds prevent a density-scaled bitmap from expanding to
+album size; bitmap density remains only a sizing aid on older hosts. Initial
+RemoteViews and picker previews have the same 60dp default image bounds.
 
 ## Control-only press motion
 
@@ -52,25 +60,29 @@ animator duration scale applies. There is no polling, bitmap frame stream or
 delayed playback action. The glass texture scales during this brief pulse rather
 than being re-shaded every frame.
 
-The root no longer uses the special **`android.R.id.background`** identifier,
-which advertised the full artwork hierarchy as the widget background. That
-identifier now belongs only to the small playback ImageView, so hosts using the
-background as their animation target receive the control rather than the whole
-turntable. The root has its own `widget_turntable_root` ID used solely for square
-centering, and root, album and clickable control parent have no StateListAnimator.
-This also keeps the app's local animation independent from hit-area/layout
-changes. The control's transparent oval outline and `clipToOutline=true` opt out
-of Launcher3's automatic **host-wide** rounded-corner clipping, so declaring the
-control as background must not crop the entire cover down to its bounds. See
-[Launcher3 RoundedCornerEnforcement](https://github.com/Launcher3-dev/Launcher3/blob/main/src/com/android/launcher3/widget/RoundedCornerEnforcement.java).
+Neither root nor control uses **`android.R.id.background`**. Moving that special
+ID onto the control was an unsuccessful launcher-targeting experiment, followed
+by a report of an album-sized control, and has been removed along with the
+transparent oval background/outline workaround. The root and control use
+separate application IDs, and only the control ImageView has a scale animator.
+No animation acts on the cover, root, or hit container.
 
-The cover remains a separate static sibling with the same bitmap and dimensions
-across play/pause, and the center dot remains removed from rendered and preview
-artwork. Existing cover-open and playback callbacks are unchanged. The previous
-container-only animator did not prevent movement reported on the user's
-launcher. The new background targeting and visual-only animation need device
-verification too: third-party hosts can independently animate their own parent
-view, which a RemoteViews provider cannot universally prohibit.
+The runtime layout now has a **new resource identity**,
+`widget_turntable_stationary`, used by the provider, previews and publisher. This
+forces a fresh inflation instead of reapplying new view-ID actions to a cached
+hierarchy from the previous layout, where the special background ID referred
+to different view types/roles across versions. Existing widget provider identity
+and widget instances remain unchanged.
+
+The cover remains a static sibling with the same bitmap/dimensions across
+play/pause, and the center dot remains removed. Cover-open and playback callbacks
+are unchanged. Whole-widget movement was still reported after the previous
+attempt, so no claim is made that it was a verified launcher fix. The new
+explicit sizing and clean hierarchy need device verification. A third-party
+launcher can animate its host independently of child StateListAnimators; if
+whole-host motion remains with a correctly sized control, collect the launcher
+name/version and a recording rather than add more unverified background-ID
+workarounds.
 
 The square-padding helper is shared with Expressive, whose existing 2dp inset
 is preserved. Only Turntable opts into zero internal padding.

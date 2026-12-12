@@ -4,7 +4,7 @@
     android:layout_height="160dp">
 
     <include
-        layout="@layout/widget_turntable"
+        layout="@layout/widget_turntable_stationary"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
