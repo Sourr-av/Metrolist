@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AppleArtistSectionTitle(title: String, browse: (() -> Unit)? = null) {
     Text(title + if (browse != null) " ›" else "", style = AppleStyleTypography.title, color = Color.White,
         modifier = Modifier.fillMaxWidth().then(if (browse != null) Modifier.clickable(onClick = browse) else Modifier)
-            .padding(horizontal = 20.dp, vertical = 16.dp))
+            .padding(horizontal = 20.dp, vertical = 16.dp).appleButtonGlassSource())
 }
 
 internal fun artistSongSlotHeight(titleLine: Dp, subtitleLine: Dp): Dp =
@@ -94,7 +94,7 @@ internal fun AppleArtistSong(song: SongItem, current: Boolean, playing: Boolean,
         .onSecondaryClick(menu).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AsyncImage(song.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(5.dp)))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).appleButtonGlassSource()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(song.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

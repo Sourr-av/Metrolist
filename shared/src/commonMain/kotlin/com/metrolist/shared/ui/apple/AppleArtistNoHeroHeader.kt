@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 internal fun AppleArtistNoHeroHeader(title: String, modifier: Modifier, titleModifier: Modifier) {
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF181818), Color(0xFF080808)))),
         contentAlignment = Alignment.BottomStart) {
-        Text(title, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).then(titleModifier),
+        Text(title, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).then(titleModifier).appleButtonGlassSource(),
             style = AppleStyleTypography.rememberStyles().title, color = Color.White)
     }
 }

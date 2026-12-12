@@ -24,7 +24,7 @@ internal fun AppleArtistRelated(title: String, artists: List<ArtistItem>, browse
                 Column(Modifier.width(132.dp).combinedClickable(onClick = { onOpen(artist) }, onLongClick = { menu(artist) })) {
                     AppleArtistProfileImage(artist, Modifier.size(132.dp).clip(CircleShape))
                     Text(artist.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).appleButtonGlassSource())
                 }
             }
             if (continuation != null) item { continuation() }

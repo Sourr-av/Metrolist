@@ -28,9 +28,9 @@ internal fun AppleArtistAlbums(title: String, albums: List<AlbumItem>, browse: (
                     AppleFullArtwork(album.thumbnail, "artist:album:${album.id}",
                         Modifier.size(160.dp).then(source.modifier(8.dp)).clip(RoundedCornerShape(8.dp)))
                     Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).appleButtonGlassSource())
                     listOfNotNull(album.type, album.year).filter(String::isNotBlank).joinToString(" · ").takeIf(String::isNotBlank)?.let {
-                        Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.appleButtonGlassSource())
                     }
                 }
             }

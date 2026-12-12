@@ -96,10 +96,10 @@ internal fun AppleCollectionSongRow(
             } else if (isCurrent && !selecting) {
                 ApplePlayingBars(isPlaying)
             } else if (index != null) {
-                Text("${index + 1}", color = AppleStyleColors.Muted, style = AppleStyleTypography.collectionMetadata)
+                Text("${index + 1}", color = AppleStyleColors.Muted, style = AppleStyleTypography.collectionMetadata, modifier = Modifier.appleButtonGlassSource())
             }
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).appleButtonGlassSource()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(song.title, style = AppleStyleTypography.collectionRow, color = AppleStyleColors.Text,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

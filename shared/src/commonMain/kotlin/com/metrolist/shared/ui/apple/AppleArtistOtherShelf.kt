@@ -41,7 +41,7 @@ internal fun AppleArtistOtherShelf(title: String, items: List<YTItem>, browse: (
                         else if (item is ArtistItem) AppleArtistProfileImage(item, artModifier)
                         else AsyncImage(item.thumbnail, artModifier)
                         Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).appleButtonGlassSource())
                         AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), { menu(item) },
                             modifier = Modifier.navigationPopupSource(), size = 36.dp, glyphSize = 20.dp)
                     }

@@ -28,8 +28,8 @@ internal fun AppleArtistLatestRelease(album: AlbumItem, token: String, saved: Bo
             AppleFullArtwork(album.thumbnail, "artist:latest:${album.id}", Modifier.size(112.dp).then(artworkSource.modifier(8.dp)).clip(RoundedCornerShape(8.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // AlbumItem has a real year, but no month/day release date.
-                album.year?.takeIf(String::isNotBlank)?.let { Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted) }
-                Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                album.year?.takeIf(String::isNotBlank)?.let { Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted, modifier = Modifier.appleButtonGlassSource()) }
+                Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.appleButtonGlassSource())
                 Row {
                     if (save != null) AppleIconButton(if (saved) AppleIcons.Checkmark else AppleIcons.Plus,
                         stringResource(if (saved) Res.string.remove_from_library else Res.string.add_to_library), save,

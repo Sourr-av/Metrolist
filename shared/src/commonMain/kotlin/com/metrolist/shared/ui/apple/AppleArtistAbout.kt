@@ -28,16 +28,16 @@ internal fun AppleArtistAbout(artist: ArtistItem, description: String?, openAbou
             if (!description.isNullOrBlank()) {
                 Text(description, style = AppleStyleTypography.row, color = AppleStyleColors.Secondary,
                     maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { overflows = it.hasVisualOverflow })
+                    onTextLayout = { overflows = it.hasVisualOverflow }, modifier = Modifier.appleButtonGlassSource())
                 if (expanded || overflows) Text(stringResource(if (expanded) Res.string.show_less else Res.string.show_more),
                     style = AppleStyleTypography.button, color = Color.White,
-                    modifier = Modifier.clickable { expanded = !expanded }.padding(vertical = 6.dp))
+                    modifier = Modifier.clickable { expanded = !expanded }.padding(vertical = 6.dp).appleButtonGlassSource())
             }
             subscriberCount?.let { count ->
-                Text(count.withLabel { stringResource(Res.string.artist_subscriber_count, it) }, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary)
+                Text(count.withLabel { stringResource(Res.string.artist_subscriber_count, it) }, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, modifier = Modifier.appleButtonGlassSource())
             }
-            monthly?.let { Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary) }
-            views?.let { count -> Text(count.withLabel { "${stringResource(Res.string.views)}: $it" }, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary) }
+            monthly?.let { Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, modifier = Modifier.appleButtonGlassSource()) }
+            views?.let { count -> Text(count.withLabel { "${stringResource(Res.string.views)}: $it" }, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, modifier = Modifier.appleButtonGlassSource()) }
         }
     }
 }

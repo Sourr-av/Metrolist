@@ -48,7 +48,7 @@ internal fun AppleLyricsContent(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(56.dp).playerMorphElement(PlayerMorphPart.Artwork, expanded = true).clip(RoundedCornerShape(10.dp)),
             )
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).appleButtonGlassSource()) {
                 Text(
                     text = title,
                     modifier = Modifier.playerMorphElement(PlayerMorphPart.Title, expanded = true),
@@ -68,7 +68,7 @@ internal fun AppleLyricsContent(
             )
         }
         CompositionLocalProvider(LocalModernLyrics provides true) {
-            Column(Modifier.fillMaxSize()) { lyrics() }
+            Column(Modifier.fillMaxSize().appleButtonGlassSource()) { lyrics() }
         }
     }
 }

@@ -58,7 +58,7 @@ internal fun AppleArtistBrowsePage(
                     top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                     item(key = "artist_browse_title") {
                         Text(title.orEmpty().ifBlank { stringResource(Res.string.browse) }, style = AppleStyleTypography.largeTitle,
-                            color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
+                            color = Color.White, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp).appleButtonGlassSource())
                     }
                     if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
                         AppleArtistBrowseActions(onPlayAll, onShuffleAll)
@@ -66,7 +66,7 @@ internal fun AppleArtistBrowsePage(
                     if (isLoading && page.sections.all { it.items.isEmpty() }) item(key = "artist_browse_loading") {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             ContainedLoadingIndicator()
-                            Text(stringResource(Res.string.loading), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary)
+                            Text(stringResource(Res.string.loading), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, modifier = Modifier.appleButtonGlassSource())
                         }
                     }
                     page.sections.forEachIndexed { sectionIndex, section ->
@@ -93,11 +93,11 @@ internal fun AppleArtistBrowsePage(
                     }
                     if (!isLoading && error == null && page.sections.all { it.items.isEmpty() } && !hasMore && !isLoadingMore) {
                         item(key = "artist_browse_empty") { Text(stringResource(Res.string.nothing_to_show),
-                            style = AppleStyleTypography.row, color = AppleStyleColors.Secondary, modifier = Modifier.padding(24.dp)) }
+                            style = AppleStyleTypography.row, color = AppleStyleColors.Secondary, modifier = Modifier.padding(24.dp).appleButtonGlassSource()) }
                     }
                     if (error != null) item(key = "artist_browse_error") {
                         Column(Modifier.padding(20.dp)) {
-                            Text(error, style = AppleStyleTypography.row, color = Color.White)
+                            Text(error, style = AppleStyleTypography.row, color = Color.White, modifier = Modifier.appleButtonGlassSource())
                             AppleArtistBrowseRetry(onRetry)
                         }
                     }
@@ -137,7 +137,7 @@ private fun AppleArtistBrowseActions(play: () -> Unit, shuffle: () -> Unit) {
 @Composable
 private fun AppleArtistBrowseRetry(onRetry: () -> Unit) {
     Text(stringResource(Res.string.retry), style = AppleStyleTypography.button, color = Color.White,
-        modifier = Modifier.clickable(onClick = onRetry).padding(vertical = 12.dp))
+        modifier = Modifier.clickable(onClick = onRetry).padding(vertical = 12.dp).appleButtonGlassSource())
 }
 
 @Composable
@@ -153,7 +153,7 @@ private fun AppleArtistBrowseItem(item: YTItem, enabled: Boolean, click: () -> U
         else if (item is ArtistItem) AppleArtistProfileImage(item, artModifier)
         else AsyncImage(item.thumbnail, artModifier)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.appleButtonGlassSource())
             val subtitle = when (item) {
                 is AlbumItem -> (item.artists.map { it.name } + listOfNotNull(item.type, item.year)).joinToString(" · ")
                 is ArtistItem -> item.monthlyListeners
@@ -164,7 +164,7 @@ private fun AppleArtistBrowseItem(item: YTItem, enabled: Boolean, click: () -> U
                 else -> null
             }
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.appleButtonGlassSource())
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppleStyleColors.Divider))
         }
         if (menu != null) AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), menu,

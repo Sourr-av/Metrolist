@@ -76,22 +76,22 @@ internal fun AppleCollectionHeader(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(title, modifier = titleModifier.fillMaxWidth(), style = AppleStyleTypography.title,
+                Text(title, modifier = titleModifier.fillMaxWidth().appleButtonGlassSource(), style = AppleStyleTypography.title,
                     color = AppleStyleColors.Text, textAlign = TextAlign.Center)
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         subtitle,
-                        modifier = if (onSubtitleClick != null) Modifier.clickable(
+                        modifier = (if (onSubtitleClick != null) Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                             onClick = onSubtitleClick,
-                        ) else Modifier,
+                        ) else Modifier).appleButtonGlassSource(),
                         style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
                         textAlign = TextAlign.Center,
                     )
                 }
                 if (!metadata.isNullOrBlank()) {
                     Text(metadata, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted,
-                        textAlign = TextAlign.Center)
+                        textAlign = TextAlign.Center, modifier = Modifier.appleButtonGlassSource())
                 }
                 if (actions != null) {
                     Spacer(Modifier.height(10.dp))
@@ -119,19 +119,19 @@ internal fun AppleCollectionFooter(text: String, description: String? = null) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (text.isNotBlank()) {
-            Text(text, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted)
+            Text(text, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted, modifier = Modifier.appleButtonGlassSource())
         }
         if (!description.isNullOrBlank()) {
             var expanded by remember(description) { mutableStateOf(false) }
             var overflows by remember(description) { mutableStateOf(false) }
             Text(description, style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
                 maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow })
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }, modifier = Modifier.appleButtonGlassSource())
             if (overflows || expanded) {
                 Text(stringResource(if (expanded) Res.string.show_less else Res.string.show_more),
                     style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Text,
                     modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() },
-                        indication = null) { expanded = !expanded })
+                        indication = null) { expanded = !expanded }.appleButtonGlassSource())
             }
         }
     }

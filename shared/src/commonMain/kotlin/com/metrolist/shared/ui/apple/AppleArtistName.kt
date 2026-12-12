@@ -58,7 +58,7 @@ internal fun AppleArtistName(name: String, appleArtistId: Long?, storefront: Str
                 // A wordmark is optional. Do not expose raw network errors or request URLs.
             }
         }
-        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+        Box(modifier.fillMaxWidth().appleButtonGlassSource(), contentAlignment = Alignment.BottomCenter) {
             val logo = bitmap
             if (logo != null) Image(logo, contentDescription = name, contentScale = ContentScale.Fit,
                 alignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth().height(80.dp))

@@ -114,7 +114,7 @@ fun ApplePlayerContent(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(Modifier.weight(1f).clipToBounds()) {
+                                Column(Modifier.weight(1f).clipToBounds().appleButtonGlassSource()) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         key(artworkRequest.youtubeId, title, active) {
                                             Text(

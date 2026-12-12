@@ -106,7 +106,7 @@ internal fun AppleButtonGlassScope(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalAppleButtonGlassBackdrop provides scene, content = content)
 }
 
-/** Apply only to background/artwork leaves, never to a container holding buttons. */
+/** Capture artwork or passive content including text, never an ancestor of same-scene glass effects. */
 @Composable
 internal fun Modifier.appleButtonGlassSource(): Modifier {
     val scene = LocalAppleButtonGlassBackdrop.current

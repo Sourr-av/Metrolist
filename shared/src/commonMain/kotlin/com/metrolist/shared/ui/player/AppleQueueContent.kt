@@ -38,7 +38,7 @@ internal fun AppleQueueHeader(state: QueueScreenState, onEvent: (QueueEvent) -> 
     if (track != null) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(url = track.thumbnailUrl, modifier = Modifier.size(60.dp).playerMorphElement(PlayerMorphPart.Artwork, expanded = true).clip(RoundedCornerShape(6.dp)), contentDescription = null)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).appleButtonGlassSource()) {
             Text(track.title, modifier = Modifier.playerMorphElement(PlayerMorphPart.Title, expanded = true), style = AppleStyleTypography.miniTitle, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, modifier = Modifier.playerMorphElement(PlayerMorphPart.Artist, expanded = true), style = AppleStyleTypography.collectionSubtitle, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -52,7 +52,7 @@ internal fun AppleQueueHeader(state: QueueScreenState, onEvent: (QueueEvent) -> 
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(state.playlist?.name ?: stringResource(Res.string.queue), style = AppleStyleTypography.title,
-            color = Color.White, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = Color.White, modifier = Modifier.weight(1f).appleButtonGlassSource(), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box {
             AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), { options = true }, size = 36.dp, glyphSize = 18.dp)
             DropdownMenu(expanded = options, onDismissRequest = { options = false }) {
@@ -87,7 +87,7 @@ internal fun AppleQueueTrackRow(track: QueueTrack, current: Boolean, playing: Bo
         .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(url = track.thumbnailUrl, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(5.dp)), contentDescription = null)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).appleButtonGlassSource()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(track.title, style = AppleStyleTypography.collectionRow, color = Color.White,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

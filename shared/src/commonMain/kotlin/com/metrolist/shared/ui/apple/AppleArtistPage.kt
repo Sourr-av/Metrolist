@@ -137,7 +137,7 @@ internal fun AppleArtistPage(
                         monthlyListeners?.let { listeners ->
                             Text(listeners, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
+                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).appleButtonGlassSource())
                         }
                     }
                 }
@@ -147,9 +147,9 @@ internal fun AppleArtistPage(
                 if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
                     Column(Modifier.padding(20.dp)) {
                         Text(if (isLoading) stringResource(Res.string.loading) else errorMessage.orEmpty(),
-                            color = Color.White, style = AppleStyleTypography.row)
+                            color = Color.White, style = AppleStyleTypography.row, modifier = Modifier.appleButtonGlassSource())
                         Text(stringResource(Res.string.retry), color = Color.White, style = AppleStyleTypography.button,
-                            modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp))
+                            modifier = Modifier.clickable(onClick = onRefresh).padding(vertical = 12.dp).appleButtonGlassSource())
                     }
                 }
                 item(key = "modern_artist_actions") {
