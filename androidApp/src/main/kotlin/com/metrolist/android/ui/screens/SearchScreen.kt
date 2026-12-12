@@ -27,6 +27,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -426,184 +429,174 @@ fun SearchScreen(
         }
     }
 
-    Scaffold(
+    SearchScreenFrame(
+        modernSearch = modernSearch,
+        isResultsPage = isResultsPage,
+        safeStartPadding = safeStartPadding,
+        fullWindowWidth = fullWindowWidth,
         modifier = Modifier.fillMaxSize().traceInteractionRendering("Metrolist.search"),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        contentWindowInsets = WindowInsets(0),
-    ) { paddingValues ->
-        BoxWithConstraints(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .nestedScroll(fabNestedScrollConnection),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            val searchBarEndPadding =
-                if (isResultsPage) {
-                    safeStartPadding
-                } else {
-                    (fullWindowWidth - maxWidth).coerceAtLeast(0.dp)
-                }
-
-            PredictiveNavigationContent(
-                targetState = isResultsPage,
-                previousState = false,
-                backEnabled = isResultsPage,
-                onBack = returnToMainSearch,
-                modifier = Modifier.fillMaxSize(),
-            ) { submitted ->
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 1400.dp)
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .then(
-                                if (isResultsPage || modernSearch) {
-                                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                ) {
-                    SearchScreen(
-                        uiState =
-                            if (submitted || !isResultsPage) {
-                                searchUiState
+        nestedScrollConnection = fabNestedScrollConnection,
+    ) { searchBarEndPadding ->
+        PredictiveNavigationContent(
+            targetState = isResultsPage,
+            previousState = false,
+            backEnabled = isResultsPage,
+            onBack = returnToMainSearch,
+            modifier = Modifier.fillMaxSize(),
+        ) { submitted ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 1400.dp)
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .then(
+                            if (isResultsPage || modernSearch) {
+                                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             } else {
-                                searchUiState.copy(
-                                    query = "",
-                                    isQuerySubmitted = false,
-                                    hasSearched = false,
-                                    searchSuggestions = null,
-                                )
+                                Modifier
                             },
-                        text = searchScreenText(),
-                        onQueryChange = ::updateSearchQuery,
-                        onSearch = submitSearch,
-                        onBack = returnToMainSearch,
-                        onVideoItemClick = { item ->
-                            dismissKeyboardAndFocus()
-                            if (item is SongItem) {
+                        ),
+            ) {
+                SearchScreen(
+                    uiState =
+                        if (submitted || !isResultsPage) {
+                            searchUiState
+                        } else {
+                            searchUiState.copy(
+                                query = "",
+                                isQuerySubmitted = false,
+                                hasSearched = false,
+                                searchSuggestions = null,
+                            )
+                        },
+                    text = searchScreenText(),
+                    onQueryChange = ::updateSearchQuery,
+                    onSearch = submitSearch,
+                    onBack = returnToMainSearch,
+                    onVideoItemClick = { item ->
+                        dismissKeyboardAndFocus()
+                        if (item is SongItem) {
+                            searchViewModel.shared.addPlayedSearchSong(item)
+                            playSong(item, playerConnection, scope, startVideo = true)
+                        }
+                    },
+                    onItemClick = { item ->
+                        dismissKeyboardAndFocus()
+                        when (item) {
+                            is SongItem -> {
                                 searchViewModel.shared.addPlayedSearchSong(item)
-                                playSong(item, playerConnection, scope, startVideo = true)
+                                playSong(item, playerConnection, scope)
                             }
-                        },
-                        onItemClick = { item ->
-                            dismissKeyboardAndFocus()
-                            when (item) {
-                                is SongItem -> {
-                                    searchViewModel.shared.addPlayedSearchSong(item)
-                                    playSong(item, playerConnection, scope)
-                                }
 
-                                is AlbumItem -> {
-                                    navigator.navigate(Screen.Album(item.id))
-                                }
-
-                                is ArtistItem -> {
-                                    CollectionPreviews.record(item)
-                                    navigator.navigate(Screen.Artist(item.id))
-                                }
-
-                                is PlaylistItem -> {
-                                    navigator.navigate(Screen.Playlist(item.id, thumbnailHint = item.thumbnail))
-                                }
-
-                                is PodcastItem -> {
-                                    navigator.navigate(Screen.Podcast(item.id))
-                                }
-
-                                is EpisodeItem -> {
-                                    playSong(item.toSongItem(), playerConnection, scope)
-                                }
-
-                                is com.metrolist.shared.model.BrowseItem -> {
-                                    navigator.navigate(Screen.Browse(item.id, params = item.params, title = item.title))
-                                }
-                                else -> {}
+                            is AlbumItem -> {
+                                navigator.navigate(Screen.Album(item.id))
                             }
-                        },
-                        onAlbumPlay = { album ->
-                            dismissKeyboardAndFocus()
-                            playerConnection?.playAlbum(album.id, album.title)
-                        },
-                        onItemLongClick = { item ->
-                            when (item) {
-                                is SongItem -> showSongMenu = item
-                                is AlbumItem -> showAlbumMenu = item
-                                is ArtistItem -> showArtistMenu = item
-                                is PlaylistItem -> showPlaylistMenu = item
-                                is PodcastItem -> showPodcastMenu = item
-                                else -> Unit
+
+                            is ArtistItem -> {
+                                CollectionPreviews.record(item)
+                                navigator.navigate(Screen.Artist(item.id))
                             }
-                        },
-                        onSongSave = { addToPlaylist(listOf(it)) },
-                        onHistoryItemClick = submitSearch,
-                        onHistoryItemInsert = { historyItem ->
-                            updateSearchQuery(historyItem)
-                            focusRequester.requestFocus()
-                            keyboardController?.show()
-                        },
-                        onRemoveHistoryItem = searchViewModel.shared::removeSearchHistoryItem,
-                        onClearHistory = searchViewModel.shared::clearSearchHistory,
-                        onRemoveRecentItem = searchViewModel.shared::removeRecentPlayedSearchSong,
-                        onClearRecentItems = searchViewModel.shared::clearRecentPlayedSearchSongs,
-                        onFilterSelected = { filter ->
-                            if (filter == null) searchViewModel.shared.clearFilter() else searchViewModel.shared.searchFiltered(filter)
-                        },
-                        onLoadMore = searchViewModel.shared::loadMoreFilteredResults,
-                        onRetryLoadMore = searchViewModel.shared::retryLoadMoreFilteredResults,
-                        currentSongId = currentSong?.id,
-                        isPlaying = isPlaying,
-                        contentPadding = PaddingValues(bottom = bottomOverlayInset + if (modernSearch) 0.dp else 24.dp),
-                        onArtistClick = { artistId ->
-                            dismissKeyboardAndFocus()
-                            navigator.navigate(Screen.Artist(artistId))
-                        },
-                        onAlbumClick = { albumId ->
-                            dismissKeyboardAndFocus()
-                            navigator.navigate(Screen.Album(albumId))
-                        },
-                        onShuffleClick = { item ->
-                            dismissKeyboardAndFocus()
-                            if (item is ArtistItem) {
-                                scope.launch {
-                                    GlobalYouTubeRepository.instance.getArtistSongs(item.id).takeIf { it.isNotEmpty() }?.let {
-                                        playerConnection?.shuffleQueue(it, item.title, songsOnly = true)
-                                    }
+
+                            is PlaylistItem -> {
+                                navigator.navigate(Screen.Playlist(item.id, thumbnailHint = item.thumbnail))
+                            }
+
+                            is PodcastItem -> {
+                                navigator.navigate(Screen.Podcast(item.id))
+                            }
+
+                            is EpisodeItem -> {
+                                playSong(item.toSongItem(), playerConnection, scope)
+                            }
+
+                            is com.metrolist.shared.model.BrowseItem -> {
+                                navigator.navigate(Screen.Browse(item.id, params = item.params, title = item.title))
+                            }
+                            else -> {}
+                        }
+                    },
+                    onAlbumPlay = { album ->
+                        dismissKeyboardAndFocus()
+                        playerConnection?.playAlbum(album.id, album.title)
+                    },
+                    onItemLongClick = { item ->
+                        when (item) {
+                            is SongItem -> showSongMenu = item
+                            is AlbumItem -> showAlbumMenu = item
+                            is ArtistItem -> showArtistMenu = item
+                            is PlaylistItem -> showPlaylistMenu = item
+                            is PodcastItem -> showPodcastMenu = item
+                            else -> Unit
+                        }
+                    },
+                    onSongSave = { addToPlaylist(listOf(it)) },
+                    onHistoryItemClick = submitSearch,
+                    onHistoryItemInsert = { historyItem ->
+                        updateSearchQuery(historyItem)
+                        focusRequester.requestFocus()
+                        keyboardController?.show()
+                    },
+                    onRemoveHistoryItem = searchViewModel.shared::removeSearchHistoryItem,
+                    onClearHistory = searchViewModel.shared::clearSearchHistory,
+                    onRemoveRecentItem = searchViewModel.shared::removeRecentPlayedSearchSong,
+                    onClearRecentItems = searchViewModel.shared::clearRecentPlayedSearchSongs,
+                    onFilterSelected = { filter ->
+                        if (filter == null) searchViewModel.shared.clearFilter() else searchViewModel.shared.searchFiltered(filter)
+                    },
+                    onLoadMore = searchViewModel.shared::loadMoreFilteredResults,
+                    onRetryLoadMore = searchViewModel.shared::retryLoadMoreFilteredResults,
+                    currentSongId = currentSong?.id,
+                    isPlaying = isPlaying,
+                    contentPadding = PaddingValues(bottom = bottomOverlayInset + if (modernSearch) 0.dp else 24.dp),
+                    onArtistClick = { artistId ->
+                        dismissKeyboardAndFocus()
+                        navigator.navigate(Screen.Artist(artistId))
+                    },
+                    onAlbumClick = { albumId ->
+                        dismissKeyboardAndFocus()
+                        navigator.navigate(Screen.Album(albumId))
+                    },
+                    onShuffleClick = { item ->
+                        dismissKeyboardAndFocus()
+                        if (item is ArtistItem) {
+                            scope.launch {
+                                GlobalYouTubeRepository.instance.getArtistSongs(item.id).takeIf { it.isNotEmpty() }?.let {
+                                    playerConnection?.shuffleQueue(it, item.title, songsOnly = true)
                                 }
                             }
-                        },
-                        onMixClick = { item ->
-                            dismissKeyboardAndFocus()
-                            if (item is ArtistItem) {
-                                scope.launch {
-                                    GlobalYouTubeRepository.instance.startArtistRadio(item.id).takeIf { it.isNotEmpty() }?.let {
-                                        playerConnection?.playQueue(it, 0, "${item.title} Radio")
-                                    }
+                        }
+                    },
+                    onMixClick = { item ->
+                        dismissKeyboardAndFocus()
+                        if (item is ArtistItem) {
+                            scope.launch {
+                                GlobalYouTubeRepository.instance.startArtistRadio(item.id).takeIf { it.isNotEmpty() }?.let {
+                                    playerConnection?.playQueue(it, 0, "${item.title} Radio")
                                 }
                             }
+                        }
+                    },
+                    itemContainer = itemContainer,
+                    onMicrophoneClick =
+                        if (voiceSearchEnabled || modernSearch) {
+                            launchVoiceSearch
+                        } else {
+                            { navigator.navigate(Screen.Recognition) }
                         },
-                        itemContainer = itemContainer,
-                        onMicrophoneClick =
-                            if (voiceSearchEnabled || modernSearch) {
-                                launchVoiceSearch
-                            } else {
-                                { navigator.navigate(Screen.Recognition) }
-                            },
-                        onRecognitionClick = { navigator.navigate(Screen.Recognition) },
-                        onHomeClick = { navigator.navigateToRoot(Screen.Home) },
-                        focusRequester = focusRequester,
-                        searchBarEndPadding = searchBarEndPadding,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                    onRecognitionClick = { navigator.navigate(Screen.Recognition) },
+                    onHomeClick = { navigator.navigateToRoot(Screen.Home) },
+                    focusRequester = focusRequester,
+                    searchBarEndPadding = searchBarEndPadding,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
+        }
 
+        // Do not subscribe modern Search to the sheet offset for a hidden legacy FAB.
+        if (!modernSearch) {
             AnimatedVisibility(
-                visible = !modernSearch && !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
+                visible = !isQuerySubmitted && (isTv || showFloatingAction) && !isImeVisible,
                 enter = fadeIn() + slideInVertically { it / 2 },
                 exit = fadeOut() + slideOutVertically { it / 2 },
                 modifier =
@@ -824,6 +817,36 @@ private fun PlaylistContextMenu(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+/** Modern Search owns its footer; only the legacy search bar needs constrained-width setup. */
+@Composable
+private fun SearchScreenFrame(
+    modernSearch: Boolean,
+    isResultsPage: Boolean,
+    safeStartPadding: Dp,
+    fullWindowWidth: Dp,
+    modifier: Modifier,
+    nestedScrollConnection: NestedScrollConnection,
+    content: @Composable BoxScope.(Dp) -> Unit,
+) {
+    if (modernSearch) {
+        Box(modifier, contentAlignment = Alignment.TopCenter) { content(0.dp) }
+    } else {
+        Scaffold(
+            modifier = modifier,
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0),
+        ) { paddingValues ->
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().padding(paddingValues).nestedScroll(nestedScrollConnection),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                val endPadding = if (isResultsPage) safeStartPadding else (fullWindowWidth - maxWidth).coerceAtLeast(0.dp)
+                content(endPadding)
+            }
         }
     }
 }

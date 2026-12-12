@@ -5,7 +5,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,12 +26,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.comments
 import com.metrolist.shared.generated.resources.lyrics
@@ -113,12 +115,10 @@ internal fun ApplePlayerControls(
 ) {
     val volumeLabel = stringResource(Res.string.volume)
     Column {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(ApplePlayerMetrics.TransportHeight)
+        Box(Modifier.fillMaxWidth().height(ApplePlayerMetrics.TransportHeight)
             .then(modernPlayerMeasuredRow("transport")), contentAlignment = Alignment.Center) {
-            val screenWidth = maxWidth + ApplePlayerMetrics.ColumnInset * 2
-            val sideGap = (screenWidth * 0.26f - ApplePlayerMetrics.ColumnInset - 24.dp).coerceAtLeast(0.dp)
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = sideGap),
+                Modifier.fillMaxWidth().playerControlSidePadding(0.26f, 24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -175,11 +175,9 @@ internal fun ApplePlayerControls(
             Icon(AppleIcons.VolumeHigh, null, tint = AppleStyleColors.Muted, modifier = Modifier.size(24.dp).clipToBounds())
         }
         Spacer(Modifier.height(ApplePlayerMetrics.VolumeToActions))
-        BoxWithConstraints(Modifier.fillMaxWidth().height(ApplePlayerMetrics.ActionsHeight)
+        Box(Modifier.fillMaxWidth().height(ApplePlayerMetrics.ActionsHeight)
             .then(modernPlayerMeasuredRow("utilities")), contentAlignment = Alignment.Center) {
-            val screenWidth = maxWidth + ApplePlayerMetrics.ColumnInset * 2
-            val sideGap = (screenWidth * 0.24f - ApplePlayerMetrics.ColumnInset - 20.dp).coerceAtLeast(0.dp)
-            Row(Modifier.fillMaxWidth().padding(horizontal = sideGap),
+            Row(Modifier.fillMaxWidth().playerControlSidePadding(0.24f, 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val lyricsLabel = stringResource(Res.string.lyrics)
                 val lyricsMenuLabel = stringResource(Res.string.more_lyrics_options)
@@ -202,3 +200,15 @@ internal fun ApplePlayerControls(
         }
     }
 }
+
+/** Keep the same proportional centres without subcomposing the controls during measurement. */
+private fun Modifier.playerControlSidePadding(fraction: Float, halfButtonWidth: Dp): Modifier =
+    layout { measurable, constraints ->
+        val screenWidth = constraints.maxWidth.toDp() + ApplePlayerMetrics.ColumnInset * 2
+        val gap = (screenWidth * fraction - ApplePlayerMetrics.ColumnInset - halfButtonWidth)
+            .coerceAtLeast(0.dp).roundToPx()
+        val child = measurable.measure(constraints.offset(horizontal = -gap * 2))
+        layout(constraints.constrainWidth(child.width + gap * 2), child.height) {
+            child.placeRelative(gap, 0)
+        }
+    }

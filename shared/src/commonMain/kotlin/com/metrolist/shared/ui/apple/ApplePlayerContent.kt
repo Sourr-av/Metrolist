@@ -116,7 +116,8 @@ fun ApplePlayerContent(
                             ) {
                                 Column(Modifier.weight(1f).clipToBounds().appleButtonGlassSource()) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        key(artworkRequest.youtubeId, title, active) {
+                                        // Marquee updates in place; visibility must not discard the morph endpoint.
+                                        key(artworkRequest.youtubeId, title) {
                                             Text(
                                                 text = title, style = AppleStyleTypography.playerTitle,
                                                 color = AppleStyleColors.Text, maxLines = 1, softWrap = false,

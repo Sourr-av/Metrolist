@@ -322,6 +322,8 @@ import com.metrolist.shared.ui.apple.ApplePressIconButton
 import com.metrolist.shared.ui.apple.applePressResponse
 import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleRootGlassHeader
+import com.metrolist.shared.ui.apple.AppleSearchDockLayout
+import com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout
 import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import com.metrolist.shared.ui.apple.appleGlassSource
 import com.metrolist.shared.ui.components.AlertDialog
@@ -927,6 +929,18 @@ fun MetrolistApp(
             } else {
                 MiniPlayerHeight
             }
+        val searchDockBottomInset = if (isImeVisible) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else safeBottomPadding
+        val searchDockPlayerSpace = if (shouldReserveModernDock) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp
+        val onSearchRowHeight: (Dp) -> Unit = remember {
+            { height -> if (modernSearchRowHeight != height) modernSearchRowHeight = height }
+        }
+        val searchDockLayout = remember(modernSearchDock, searchDockBottomInset, searchDockPlayerSpace) {
+            if (modernSearchDock) {
+                AppleSearchDockLayout(searchDockBottomInset, searchDockPlayerSpace, onSearchRowHeight)
+            } else {
+                null
+            }
+        }
         val miniPlayerInsets =
             calculateMiniPlayerInsets(
                 systemBottomInset = if (shouldRenderMiniPlayer || shouldReserveModernDock) safeBottomPadding + searchDockLift else navigationBarBottomPadding,
@@ -1457,12 +1471,7 @@ fun MetrolistApp(
                             com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides dockGlass.takeIf { useModernNavigationDock },
                             com.metrolist.shared.ui.apple.LocalAppleSearchGlassBackdrop provides searchGlass.takeIf { useModernNavigationDock },
                             com.metrolist.shared.ui.apple.LocalAppleHomeLayout provides modernHomeLayout,
-                            com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout provides
-                                if (modernSearchDock) com.metrolist.shared.ui.apple.AppleSearchDockLayout(
-                                    bottomInset = if (isImeVisible) WindowInsets.ime.asPaddingValues().calculateBottomPadding() else safeBottomPadding,
-                                    playerSpace = if (shouldReserveModernDock) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp,
-                                    onSearchRowHeight = { height -> if (modernSearchRowHeight != height) modernSearchRowHeight = height },
-                                ) else null,
+                            LocalAppleSearchDockLayout provides searchDockLayout,
                         ) {
                             MetrolistNavigationScaffold(
                                 navigator = navigator,

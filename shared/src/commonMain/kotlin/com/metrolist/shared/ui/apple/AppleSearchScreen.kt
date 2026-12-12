@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -110,101 +111,107 @@ internal fun AppleSearchScreen(
     AppleStyleTheme {
         AppleArtistNeutralTheme {
             Box(modifier.fillMaxSize().background(Color.Black)) {
-                // Capture a complete, clipped viewport (including empty black pixels), not a
-                // transparent list alone. Footer/effect nodes remain outside the source.
-                val glassSource = searchGlass
-                val footerHeight = remember { mutableStateOf(0.dp) }
-                Column(Modifier.fillMaxSize().appleGlassSource(glassSource)
-                    .clipToBounds().background(Color.Black)) {
-                if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
-                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
-                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = footerHeight.value + 16.dp)) {
-                    if (idle) {
-                        if (state.searchHistory.isNotEmpty()) {
-                            item(key = "history_heading") {
-                                AppleSearchHeading(text.contentText.recentSearches, text.clear,
-                                    !state.isClearingSearchHistory) {
-                                    confirmation = SearchConfirmation(text.contentText.clearRecentSearchesQuestion,
-                                        text.contentText.deleteAllRecentSearchesQuestion, onClearHistory)
+                // Measure the footer before composing the list, without onSizeChanged ->
+                // state -> recomposition feedback. The body still fills the viewport behind glass.
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = Color.Black,
+                    contentColor = Color.White,
+                    contentWindowInsets = WindowInsets(0),
+                    bottomBar = {
+                        Column(Modifier.fillMaxWidth()) {
+                            if (state.isQuerySubmitted) AppleSearchFilters(state.selectedFilter, text, onFilterSelected)
+                            if (showSearchBar) {
+                                // The actual player is a sibling sheet above this footer. Reserve its space once.
+                                Spacer(Modifier.height(dockLayout?.playerSpace ?: 0.dp))
+                                AppleSearchField(state.query, text, onQueryChange, { dismiss(); onSearch(it) },
+                                    { dismiss(); onHome() }, onMicrophoneClick, onRecognitionClick, focusRequester,
+                                    Modifier.onSizeChanged { size -> dockLayout?.onSearchRowHeight?.invoke(with(density) { size.height.toDp() }) }
+                                        .padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 8.dp))
+                                Spacer(Modifier.height(dockLayout?.bottomInset ?: contentPadding.calculateBottomPadding()))
+                            }
+                        }
+                    },
+                ) { footerPadding ->
+                    // Effects remain siblings of their complete, clipped viewport source.
+                    Column(Modifier.fillMaxSize().appleGlassSource(searchGlass)
+                        .clipToBounds().background(Color.Black)) {
+                        if (idle) Text(text.contentText.search, style = AppleStyleTypography.largeTitle, color = Color.White,
+                            modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 12.dp))
+                        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(bottom = footerPadding.calculateBottomPadding() + 16.dp)) {
+                            if (idle) {
+                                if (state.searchHistory.isNotEmpty()) {
+                                    item(key = "history_heading") {
+                                        AppleSearchHeading(text.contentText.recentSearches, text.clear,
+                                            !state.isClearingSearchHistory) {
+                                            confirmation = SearchConfirmation(text.contentText.clearRecentSearchesQuestion,
+                                                text.contentText.deleteAllRecentSearchesQuestion, onClearHistory)
+                                        }
+                                    }
+                                    itemsIndexed(state.searchHistory, key = { index, _ -> "history:$index" }) { _, query ->
+                                        val description = text.contentText.removeRecentSearchDescription(query)
+                                        AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
+                                            { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() },
+                                            text.contentText.useSuggestion, onRemove = { confirmation = SearchConfirmation(text.contentText.removeRecentSearchQuestion,
+                                                description, { onRemoveHistoryItem(query) }) }, removeLabel = text.contentText.removeRecentSearchAction)
+                                    }
+                                }
+                                if (!Settings.shared.hideRecentSearches && state.recentSearchItems.isNotEmpty()) {
+                                    item(key = "recent_heading") {
+                                        AppleSearchHeading(text.contentText.recentFromSearches, text.clear, true) {
+                                            confirmation = SearchConfirmation(text.contentText.clearRecentFromSearchesQuestion,
+                                                text.contentText.deleteAllRecentFromSearchesQuestion, onClearRecentItems)
+                                        }
+                                    }
+                                    itemsIndexed(state.recentSearchItems, key = { index, _ -> "recent:$index" }) { _, item ->
+                                        val description = text.contentText.removeRecentItemDescription(item.title)
+                                        AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) },
+                                            currentSongId == item.id, isPlaying, trailing = {
+                                                AppleIconButton(MetrolistIcons.Default.Clear, text.contentText.removeRecentSearchItemAction,
+                                                    { confirmation = SearchConfirmation(text.contentText.removeFromRecentQuestion,
+                                                        description, { onRemoveRecentItem(item) }) }, size = 40.dp, glyphSize = 18.dp)
+                                            })
+                                    }
+                                }
+                                if (categories.loading) item(key = "categories_loading") { AppleSearchLoading() }
+                                else if (categories.items.isEmpty()) item(key = "categories_empty") {
+                                    AppleSearchMessage(stringResource(Res.string.nothing_to_show), stringResource(Res.string.retry)) { categoryRetry++ }
+                                }
+                                itemsIndexed(categories.items.chunked(2), key = { index, _ -> "categories:$index" }) { _, pair ->
+                                    AppleSearchCategoryRow(pair, openItem)
+                                }
+                            } else if (!state.isQuerySubmitted) {
+                                val queries = state.searchSuggestions?.queries.orEmpty().ifEmpty { listOf(state.query) }.take(5)
+                                itemsIndexed(queries, key = { index, _ -> "query:$index" }) { _, query ->
+                                    AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
+                                        { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() }, text.contentText.useSuggestion)
+                                }
+                                itemsIndexed(state.searchSuggestions?.recommendedItems.orEmpty(), key = { index, _ -> "suggested:$index" }) { _, item ->
+                                    AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) }, currentSongId == item.id, isPlaying)
+                                }
+                            } else {
+                                if (state.isSearching) item(key = "loading") { AppleSearchLoading() }
+                                if (state.searchFailed) item(key = "error") {
+                                    AppleSearchMessage(stringResource(Res.string.search_online_failed), stringResource(Res.string.retry)) {
+                                        onFilterSelected(state.selectedFilter)
+                                    }
+                                }
+                                if (!state.isSearching && !state.searchFailed && state.hasSearched && items.isEmpty()) item(key = "empty") {
+                                    AppleSearchMessage(stringResource(Res.string.search_no_results))
+                                }
+                                itemsIndexed(items, key = { index, item -> "result:${item.id}:$index" }) { _, item ->
+                                    itemContainer(item) {
+                                        AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) }, currentSongId == item.id, isPlaying)
+                                    }
+                                }
+                                if (state.isLoadingMore) item(key = "loading_more") { AppleSearchLoading() }
+                                if (state.loadMoreFailed) item(key = "retry_more") {
+                                    AppleSearchMessage(stringResource(Res.string.search_load_more_failed), stringResource(Res.string.retry), onRetryLoadMore)
                                 }
                             }
-                            itemsIndexed(state.searchHistory, key = { index, _ -> "history:$index" }) { _, query ->
-                                val description = text.contentText.removeRecentSearchDescription(query)
-                                AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
-                                    { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() },
-                                    text.contentText.useSuggestion, onRemove = { confirmation = SearchConfirmation(text.contentText.removeRecentSearchQuestion,
-                                        description, { onRemoveHistoryItem(query) }) }, removeLabel = text.contentText.removeRecentSearchAction)
-                            }
-                        }
-                        if (!Settings.shared.hideRecentSearches && state.recentSearchItems.isNotEmpty()) {
-                            item(key = "recent_heading") {
-                                AppleSearchHeading(text.contentText.recentFromSearches, text.clear, true) {
-                                    confirmation = SearchConfirmation(text.contentText.clearRecentFromSearchesQuestion,
-                                        text.contentText.deleteAllRecentFromSearchesQuestion, onClearRecentItems)
-                                }
-                            }
-                            itemsIndexed(state.recentSearchItems, key = { index, _ -> "recent:$index" }) { _, item ->
-                                val description = text.contentText.removeRecentItemDescription(item.title)
-                                AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) },
-                                    currentSongId == item.id, isPlaying, trailing = {
-                                        AppleIconButton(MetrolistIcons.Default.Clear, text.contentText.removeRecentSearchItemAction,
-                                            { confirmation = SearchConfirmation(text.contentText.removeFromRecentQuestion,
-                                                description, { onRemoveRecentItem(item) }) }, size = 40.dp, glyphSize = 18.dp)
-                                    })
-                            }
-                        }
-                        if (categories.loading) item(key = "categories_loading") { AppleSearchLoading() }
-                        else if (categories.items.isEmpty()) item(key = "categories_empty") {
-                            AppleSearchMessage(stringResource(Res.string.nothing_to_show), stringResource(Res.string.retry)) { categoryRetry++ }
-                        }
-                        itemsIndexed(categories.items.chunked(2), key = { index, _ -> "categories:$index" }) { _, pair ->
-                            AppleSearchCategoryRow(pair, openItem)
-                        }
-                    } else if (!state.isQuerySubmitted) {
-                        val queries = state.searchSuggestions?.queries.orEmpty().ifEmpty { listOf(state.query) }.take(5)
-                        itemsIndexed(queries, key = { index, _ -> "query:$index" }) { _, query ->
-                            AppleSearchQueryRow(query, { dismiss(); onHistoryItemClick(query) },
-                                { onHistoryItemInsert(query); focusRequester.requestFocus(); keyboard?.show() }, text.contentText.useSuggestion)
-                        }
-                        itemsIndexed(state.searchSuggestions?.recommendedItems.orEmpty(), key = { index, _ -> "suggested:$index" }) { _, item ->
-                            AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) }, currentSongId == item.id, isPlaying)
-                        }
-                    } else {
-                        if (state.isSearching) item(key = "loading") { AppleSearchLoading() }
-                        if (state.searchFailed) item(key = "error") {
-                            AppleSearchMessage(stringResource(Res.string.search_online_failed), stringResource(Res.string.retry)) {
-                                onFilterSelected(state.selectedFilter)
-                            }
-                        }
-                        if (!state.isSearching && !state.searchFailed && state.hasSearched && items.isEmpty()) item(key = "empty") {
-                            AppleSearchMessage(stringResource(Res.string.search_no_results))
-                        }
-                        itemsIndexed(items, key = { index, item -> "result:${item.id}:$index" }) { _, item ->
-                            itemContainer(item) {
-                                AppleSearchItem(item, text, { openItem(item) }, { onItemLongClick(item) }, currentSongId == item.id, isPlaying)
-                            }
-                        }
-                        if (state.isLoadingMore) item(key = "loading_more") { AppleSearchLoading() }
-                        if (state.loadMoreFailed) item(key = "retry_more") {
-                            AppleSearchMessage(stringResource(Res.string.search_load_more_failed), stringResource(Res.string.retry), onRetryLoadMore)
                         }
                     }
-                }
-                }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged {
-                    footerHeight.value = with(density) { it.height.toDp() }
-                }) {
-                if (state.isQuerySubmitted) AppleSearchFilters(state.selectedFilter, text, onFilterSelected)
-                if (showSearchBar) {
-                    // The actual player is a sibling sheet above this footer. Reserve its space once.
-                    Spacer(Modifier.height(dockLayout?.playerSpace ?: 0.dp))
-                    AppleSearchField(state.query, text, onQueryChange, { dismiss(); onSearch(it) },
-                        { dismiss(); onHome() }, onMicrophoneClick, onRecognitionClick, focusRequester,
-                        Modifier.onSizeChanged { size -> dockLayout?.onSearchRowHeight?.invoke(with(density) { size.height.toDp() }) }
-                            .padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 8.dp))
-                    Spacer(Modifier.height(dockLayout?.bottomInset ?: contentPadding.calculateBottomPadding()))
-                }
                 }
             }
             confirmation?.let { pending ->
