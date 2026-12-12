@@ -243,6 +243,7 @@ import com.metrolist.android.update.GitHubRelease
 import com.metrolist.android.utils.isAndroidAutomotive
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.android.utils.startActivitySafely
+import com.metrolist.android.utils.traceInteractionRendering
 import com.metrolist.android.viewmodels.LibraryViewModel
 import com.metrolist.android.viewmodels.PlaybackViewModel
 import com.metrolist.android.widget.PlaylistWidgetReceiver
@@ -2013,6 +2014,7 @@ fun MetrolistApp(
                         ) {
                             val playerLifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
                             PlayerScreen(
+                                modifier = Modifier.traceInteractionRendering("Metrolist.player"),
                                 useModernLayout = useModernLayout,
                                 isScreenVisible = playerLifecycleState.isAtLeast(Lifecycle.State.STARTED),
                                 viewModel = playerViewModel,

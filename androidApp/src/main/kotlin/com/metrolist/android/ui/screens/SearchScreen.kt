@@ -110,6 +110,8 @@ import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.ui.menu.rememberSpeedDialToggle
 import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.utils.startActivitySafely
+import com.metrolist.android.utils.traceInteractionRendering
+import com.metrolist.android.utils.traceInteractionWork
 import com.metrolist.android.viewmodels.SearchViewModel
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.api.playlistSongs
@@ -309,7 +311,7 @@ fun SearchScreen(
     }
 
     LaunchedEffect(Unit) {
-        searchViewModel.shared.refreshSearchHistory()
+        traceInteractionWork("Metrolist.search.refreshDispatch") { searchViewModel.shared.refreshSearchHistory() }
     }
 
     val routeYouTubeUrl: (String) -> Boolean = { text ->
@@ -425,7 +427,7 @@ fun SearchScreen(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().traceInteractionRendering("Metrolist.search"),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0),
     ) { paddingValues ->
