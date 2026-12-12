@@ -272,7 +272,18 @@ class App :
 
     private suspend fun refreshInstalledWidgetsTheme() {
         runCatching {
-            get<MetrolistWidgetManager>().refreshWidgetsTheme()
+            val manager = AppWidgetManager.getInstance(this) ?: return@runCatching
+            val hasPlaybackWidgets = listOf(
+                MusicWidgetReceiver::class.java,
+                ExpressiveWidgetReceiver::class.java,
+                PlaylistWidgetReceiver::class.java,
+                TurntableWidgetReceiver::class.java,
+            ).any { receiver -> manager.getAppWidgetIds(ComponentName(this, receiver)).isNotEmpty() }
+            if (hasPlaybackWidgets) {
+                get<MetrolistWidgetManager>().refreshWidgetsTheme()
+            } else {
+                RecognizerWidgets.update(this)
+            }
         }.onFailure { error ->
             if (error is CancellationException) throw error
             Timber.tag(TAG).w(error, "Failed to refresh widgets after theme change")

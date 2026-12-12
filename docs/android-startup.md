@@ -94,6 +94,32 @@ Library and history-playlist visibility request the existing freshness-checked r
 
 Validation for this change is source inspection and static Kotlin/diff checks only, not a build or device performance measurement. Compare immediate Search/player interactions after force-stop with warm interactions. Also check cold launch directly to Library, downloaded content offline, history playlists, account changes before/after visiting Library, leaving and returning to Library, and download resumption. The amount of cold-start frame improvement remains unmeasured.
 
+
+## Launch-work audit and contention reductions
+
+The user reported that general opening interactions, including dismissing the GitHub update prompt, remained laggy after the player handoff was corrected. The following is a source-level audit of launch call paths, not a device CPU profile or a claim that every listed task is expensive.
+
+| Launch path | Work and decision |
+| --- | --- |
+| Application readiness | Pending restore, database compatibility, locale/migrations, Koin and channels stay ordered before readiness. No database bypass or longer splash was added. |
+| Likes and saved account | Local state restoration still completes before content/controllers. The UI's redundant persisted-session call was removed because `restoreSession()` already performs it. Remote account/likes refresh still runs. |
+| Database observers | Metadata/durations/library membership, play times, tracked playlists and automatic liked-song downloads remain active. Required for correct display and download behavior. |
+| Download queue | I/O queue restoration and resumption of runnable downloads are unchanged. |
+| Storage audit | Existing daily/location/legacy-import checks remain. File reconciliation, migration and cleanup were not postponed or disabled. |
+| Tracked-playlist sync | Existing hourly freshness and connectivity checks remain. |
+| Download-artwork repair | Still runs on connectivity. The sweep now checks one retained cover per normalized artwork URL, skips healthy covers without a per-song reread/lock, and attempts a missing shared cover once per sweep. Missing covers still revalidate the current row under the song lock before repair. File export/retention behavior is unchanged. |
+| Widgets/recognition | Recognition collectors and theme listeners remain. Theme refresh now checks installed playback-widget providers before constructing the playback/playlist widget managers. With no playback widgets, only the existing recognizer-widget check runs; it returns immediately when none are installed. |
+| Home | Cached feed restoration, local pins/playlists, recommendation queries, network revalidation and artwork loading remain. They provide visible Home content rather than speculative hidden screens. |
+| Library | The earlier demand-initialization change remains: no complete UI-library scan just for opening Home/Search. |
+| Player | Retained presentation/artwork still prepares the real expansion endpoints. This audit does not undo the smooth handoff or reintroduce first-tap setup. Playback service still binds on demand. |
+| AI-artist blocklist | Persisted parsing is lazy and synchronized. Disabled filtering returns an empty disabled snapshot without parsing the saved list. Enabled filtering/refresh still reads the real cached entries, and a fetched replacement is published safely. |
+| Other launch work | Icon preference sync, enabled Discord initialization, consent-gated telemetry, Device Connect restoration, upload-notification check and support prompt retain their existing guards. Upload checking can fetch up to 500 IDs for a signed-in account; it was not removed as an unrelated feature change. |
+| GitHub updater | Network/JSON checks already use I/O and hourly freshness. The reminder's state/effects/UI now live in `StartupUpdatePrompts`, not the app root. Changelog preview preparation uses Default and pending installed-release decoding uses I/O. The root observes only the distinct pending-update Boolean, not download progress or dialog visibility. Reminder cadence, Not now, downloads/install and the release sheet's original composition context are preserved. |
+
+This removes repeated work and narrows recomposition; it does not merely delay it by a timer. Dismissing the update dialog no longer directly invalidates the app root through its dialog-state read. Navigation popup infrastructure may still react to a modal as needed. No new dependency, database/schema change, startup delay or update-reminder suppression was introduced.
+
+Validation is static Kotlin/import/resource/call-site and diff inspection only. No sandbox build, UI tests or device profiling were performed. On the phone, compare cold launch and Not now dismissal with the same saved queue/download library/network. Check updater settings, update download/installed notes, no widgets versus installed playback/recognizer widgets, missing and healthy offline covers, enabled/disabled AI-artist filtering, pending downloads and first player expansion. A fresh cold-start trace is required to attribute any remaining stalls among Home/network/image work and main-thread/GPU rendering.
+
 ## Verification
 
 Run Android [platform checks](checks.md#platform-checks). On a device, check cold browsing without service creation, playback before queue restoration finishes, process recreation, deep links, Android Auto browsing and projection disconnection, background playback and recovery startup. Use disposable data for backup and downgrade checks. Backend tests do not establish OS lifecycle behavior.

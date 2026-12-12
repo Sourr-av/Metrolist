@@ -13,6 +13,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 
 object AiSlopBlocklist {
@@ -26,7 +29,13 @@ object AiSlopBlocklist {
 
     private val channelIdPattern = Regex("UC[A-Za-z0-9_-]{20,24}")
 
-    private var entries: Set<String> = parse(Settings.shared.aiSlopBlocklistCache)
+    private val entriesLock = SynchronizedObject()
+    @Volatile private var loadedEntries: Set<String>? = null
+    private var entries: Set<String>
+        get() = loadedEntries ?: synchronized(entriesLock) {
+            loadedEntries ?: parse(Settings.shared.aiSlopBlocklistCache).also { loadedEntries = it }
+        }
+        set(value) = synchronized(entriesLock) { loadedEntries = value }
 
     suspend fun refresh(force: Boolean = false) {
         if (!Settings.shared.blockAiSlopArtists) return
@@ -74,11 +83,10 @@ object AiSlopBlocklist {
         }
     }
 
-    internal fun snapshot(): AiSlopBlockSnapshot =
-        AiSlopBlockSnapshot(
-            enabled = Settings.shared.blockAiSlopArtists,
-            entries = entries,
-        )
+    internal fun snapshot(): AiSlopBlockSnapshot {
+        val enabled = Settings.shared.blockAiSlopArtists
+        return AiSlopBlockSnapshot(enabled = enabled, entries = if (enabled) entries else emptySet())
+    }
 
     private fun matches(
         channelId: String?,

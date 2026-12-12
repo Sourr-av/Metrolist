@@ -24,6 +24,12 @@ internal class DownloadedArtwork(
 ) {
     private val directory = File(context.filesDir, "downloaded-artwork")
 
+    // Read-only fast path for repair sweeps. Do not construct an image request or
+    // promote/copy an old filename just to discover that this cover already exists.
+    fun isRetained(url: String): Boolean =
+        keyedFile(retainedArtworkUrl(url)).length() > 0L ||
+            retainedArtworkUrlCandidates(url).any { keyedFile(it).length() > 0L }
+
     fun file(url: String): File {
         val stable = keyedFile(retainedArtworkUrl(url))
         retainedArtworkUrlCandidates(url).forEach { candidate ->

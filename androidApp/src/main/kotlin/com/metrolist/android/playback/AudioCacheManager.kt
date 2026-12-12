@@ -41,6 +41,7 @@ import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.ffmpeg.SabrInputStream
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.storage.audioCacheBudget
+import com.metrolist.shared.utils.retainedArtworkUrl
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import com.metrolist.shared.youtube.playback.toCachedFormatEntity
 import com.metrolist.shared.youtube.playback.withCachedFormat
@@ -587,10 +588,23 @@ class AudioCacheManager(
 
     suspend fun repairDownloadedArtwork() =
         withContext(Dispatchers.IO) {
+            val checkedCovers = mutableSetOf<String>()
             database.dao().cachedAudioByLastAccessed(KIND_DOWNLOAD).forEach { candidate ->
+                val url = candidate.thumbnailUrl?.takeIf { it.isNotBlank() } ?: return@forEach
+                val key = retainedArtworkUrl(url)
+                if (key in checkedCovers) return@forEach
+                if (downloadedArtwork.isRetained(url)) {
+                    checkedCovers.add(key)
+                    return@forEach
+                }
+                // Only a missing cover needs a fresh row and song lock. Mark the
+                // current URL after revalidation, not a removed/edited candidate's URL.
                 storageLock.song(candidate.songId) {
                     val entry = database.dao().cachedAudio(candidate.songId)
-                    if (entry?.kind == KIND_DOWNLOAD) downloadedArtwork.retain(entry.thumbnailUrl)
+                    val currentUrl = entry?.thumbnailUrl?.takeIf { it.isNotBlank() }
+                    if (entry?.kind == KIND_DOWNLOAD && currentUrl != null && checkedCovers.add(retainedArtworkUrl(currentUrl))) {
+                        downloadedArtwork.retain(currentUrl)
+                    }
                 }
             }
         }
