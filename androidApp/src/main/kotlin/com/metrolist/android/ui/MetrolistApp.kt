@@ -2079,9 +2079,9 @@ fun MetrolistApp(
 
                     // Keep navigation outside the player's morph clip: only the middle pill expands.
                     if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && (!hasMedia || !modernSearchDock)) {
-                        // Keep the glass nodes alive across player motion. Unplacing the dock
-                        // hides it without disposal on the first frame or invisible hit targets.
-                        val dockVisible by remember(playerBottomSheetState, hasMedia) {
+                        // Side circles stay in their original positions and fade with the same
+                        // progress as the pill. Disable input as soon as expansion starts.
+                        val dockInteractive by remember(playerBottomSheetState, hasMedia) {
                             derivedStateOf {
                                 (!hasMedia || playerBottomSheetState.isCollapsed) &&
                                     !playerBottomSheetState.isExpanded && playerBottomSheetState.progress <= 0f
@@ -2092,6 +2092,7 @@ fun MetrolistApp(
                             route = currentRoute as? Screen,
                             hasMedia = hasMedia,
                             searchLayout = modernSearchDock,
+                            enabled = dockInteractive,
                             onNavigate = { destination ->
                                 hapticManager.perform(HapticEvent.PRESS)
                                 focusManager.clearFocus(force = true)
@@ -2109,11 +2110,15 @@ fun MetrolistApp(
                                 .layout { measurable, constraints ->
                                     val child = measurable.measure(constraints)
                                     layout(child.width, child.height) {
-                                        if (dockVisible) child.placeRelative(0, 0)
+                                        if (!hasMedia || playerBottomSheetState.progress < 1f) child.placeRelative(0, 0)
                                     }
                                 }
-                                .semantics { if (!dockVisible) hideFromAccessibility() }
-                                .focusProperties { onEnter = { if (!dockVisible) cancelFocusChange() } },
+                                .graphicsLayer {
+                                    val p = if (hasMedia) playerBottomSheetState.progress.coerceIn(0f, 1f) else 0f
+                                    alpha = 1f - p * p * (3f - 2f * p)
+                                }
+                                .semantics { if (!dockInteractive) hideFromAccessibility() }
+                                .focusProperties { onEnter = { if (!dockInteractive) cancelFocusChange() } },
                         )
                         }
                     }

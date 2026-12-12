@@ -36,7 +36,7 @@ internal fun AppleQueueHeader(state: QueueScreenState, onEvent: (QueueEvent) -> 
     val track = state.tracks.firstOrNull { it.entryKey == state.currentEntryKey }
     var options by remember { mutableStateOf(false) }
     if (track != null) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(url = track.thumbnailUrl, modifier = Modifier.size(60.dp).playerMorphElement(PlayerMorphPart.Artwork, expanded = true).clip(RoundedCornerShape(6.dp)), contentDescription = null)
+        AsyncImage(url = track.thumbnailUrl, modifier = Modifier.size(60.dp).playerMorphElement(PlayerMorphPart.Artwork, expanded = true, cornerRadius = 6.dp), contentDescription = null)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f).appleButtonGlassSource()) {
             Text(track.title, modifier = Modifier.playerMorphElement(PlayerMorphPart.Title, expanded = true), style = AppleStyleTypography.miniTitle, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

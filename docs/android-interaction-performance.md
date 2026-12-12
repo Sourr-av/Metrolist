@@ -59,6 +59,18 @@ The morph material host has fixed viewport dimensions. It previously read progre
 
 The same spring, interruption/gesture behavior, bounds interpolation, frost settings and foreground handoff remain. No raster-scaled glass substitute, duration increase, frame interpolation or startup delay was added. Static syntax/import/argument and diff checks only; no build, UI test, device trace or measured smoothness claim. Check first/repeated tap openings, slow/reversed drags, collapse/Back, Home/Search dock positions, rotation and explicit video/legacy paths. If frame skips remain, capture a fresh trace using the existing script below, after this revision, before changing more animation code.
 
+## Initial mini-to-overlay handoff
+
+The user localized the remaining visible hitch to the first handoff: the mini cover became square in place and the dock's side circles vanished before the otherwise smooth expansion. The overlay previously chose the expanded leaf immediately whenever it was recorded, even at arbitrarily small positive progress. Its rectangle was interpolated, but its artwork corners, edge masks and text rendering were already those of the destination. Side controls were unplaced for any positive progress.
+
+The shared overlay now blends the retained mini and expanded leaves with sheet progress instead of replacing the source immediately. Source and destination still follow the same measured rectangle and use the existing uniform text scaling. If a destination frame is unavailable the recorded mini remains the fallback. Missing destination bounds retain the source bounds rather than omitting the leaf. This is a rendering handoff change, not an extra preparation frame, animation clock or delayed expansion.
+
+Artwork records its image without baking the caller's corner mask into that recording. Native mini/lyrics/queue artwork keeps its existing 8dp/10dp/6dp mask when drawn in place. The moving overlay interpolates those endpoint radii in sheet coordinates, toward the full artwork's square edge or the retained lyrics/queue radius. This avoids both the initial square-corner snap and magnifying a baked mini-corner mask. Leaf-layer opacity is restored for native endpoint drawing. The full player's existing artwork zoom, edge fades and background blur are unchanged.
+
+Home/Library dock side controls stay at their original measured positions and fade continuously using smoothstep of the same expansion progress. They are unplaced only when fully expanded, not on the first moving frame. Tap, long-press, custom accessibility actions and focus are disabled while transitioning, so visible fading controls cannot navigate or recognize accidentally. The Search-specific dock layout remains unchanged.
+
+Validation is static syntax/import/argument checks, API-source inspection and diff review only. No build, UI/motion test, frame-time measurement or phone rendering was run. Check the very first moving frame, repeated expansion, closing/reopening midway, slow reversible drags, next/previous tracks, cold artwork, lyrics/queue retention, side-control visibility/input, Search position and Modern OFF. This addresses identified visual discontinuities; it does not prove that all frame stalls are gone.
+
 ## Capture on the phone
 
 Build/install the modern debug APK normally without clearing app data. Connect the phone to the Mac and enable USB debugging. If several devices are attached, set `ANDROID_SERIAL` first.

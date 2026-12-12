@@ -42,7 +42,7 @@ internal fun modernDockLeftDestination(route: Screen?): Screen = when (route) {
 @Composable
 fun AppleNavigationDock(
     route: Screen?, hasMedia: Boolean, onNavigate: (Screen) -> Unit,
-    onRecognize: () -> Unit, modifier: Modifier = Modifier, searchLayout: Boolean = false,
+    onRecognize: () -> Unit, modifier: Modifier = Modifier, searchLayout: Boolean = false, enabled: Boolean = true,
 ) {
     val leftInteractions = remember { MutableInteractionSource() }
     val searchInteractions = remember { MutableInteractionSource() }
@@ -56,8 +56,8 @@ fun AppleNavigationDock(
         }
         Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppleGlassSurface(Modifier.size(diameter).applePressResponse(leftInteractions)
-                .combinedClickable(interactionSource = leftInteractions, indication = null, role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
+            AppleGlassSurface(Modifier.size(diameter).applePressResponse(leftInteractions, enabled = enabled)
+                .combinedClickable(enabled = enabled, interactionSource = leftInteractions, indication = null, role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
                     stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
@@ -66,9 +66,9 @@ fun AppleNavigationDock(
               }
             if (hasMedia) Spacer(Modifier.weight(1f))
             else AppleDockIdlePlayer(Modifier.weight(1f).fillMaxHeight())
-            AppleGlassSurface(Modifier.size(diameter).applePressResponse(searchInteractions)
-                .semantics { customActions = listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) }
-                .combinedClickable(interactionSource = searchInteractions, indication = null, role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
+            AppleGlassSurface(Modifier.size(diameter).applePressResponse(searchInteractions, enabled = enabled)
+                .semantics { customActions = if (enabled) listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) else emptyList() }
+                .combinedClickable(enabled = enabled, interactionSource = searchInteractions, indication = null, role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
                 shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
