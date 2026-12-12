@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr"
-    android:padding="2dp"
+    android:padding="0dp"
     android:theme="@style/Theme.Widget.Metrolist">
 
     <ImageView
@@ -16,11 +16,13 @@
         android:scaleType="fitCenter"
         android:src="@drawable/widget_turntable_default_art" />
 
-    <!-- Padding tracks the record rim as the overall widget grows beyond 3x3. -->
+    <!-- Inset the control over the southwest cover edge, matching the reference placement. -->
     <FrameLayout
         android:id="@+id/widget_turntable_controls"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:paddingLeft="2dp"
+        android:paddingBottom="2dp">
         <!-- Bitmap intrinsic dp dimensions scale the actual hit target on every supported API. -->
         <FrameLayout
             android:id="@+id/widget_turntable_play_container"

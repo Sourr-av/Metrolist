@@ -808,7 +808,7 @@ class MetrolistWidgetManager(
             renderTurntableWidgetArtwork(context, record, geometry, controls.playbackRequested)
         }
         RemoteViews(context.packageName, R.layout.widget_turntable).apply {
-            val (horizontal, vertical) = turntableWidgetPadding(width, height)
+            val (horizontal, vertical) = turntableWidgetPadding(width, height, contentPadding = 0)
             val density = context.resources.displayMetrics.density
             val horizontalPx = (horizontal * density).roundToInt()
             val verticalPx = (vertical * density).roundToInt()

@@ -41,9 +41,9 @@ internal fun renderTurntableRecord(artwork: Bitmap?, side: Int): Bitmap {
     record.density = Bitmap.DENSITY_NONE
     val canvas = Canvas(record)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    val radius = side * 0.49f - 1f
-    val cx = side * 0.51f
-    val cy = side * 0.49f
+    val radius = side * 0.5f - 1f
+    val cx = side * 0.5f
+    val cy = side * 0.5f
     if (artwork != null) {
         val discSide = radius * 2f
         val artScale = maxOf(discSide / artwork.width, discSide / artwork.height)

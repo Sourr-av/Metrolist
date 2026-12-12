@@ -22,12 +22,28 @@ The existing options-change receiver republishes the requested sizes. Android
 RemoteViews. Non-square placements center one square rather than stretching the
 record into an ellipse.
 
-The cover fills 98% of the centered square with 2dp outer padding, increased
-from 92% with 4dp padding. The playback circle now scales at 40% of the square's
-side, clamped to 68–104dp instead of 60–88dp. Its bitmap's intrinsic dp dimensions
-define the wrap-content hit area on every supported API level. A proportional
-southwest-rim inset keeps it overlapping the record on large placements. Both
-circles stay round, including when resized.
+The reference is the **top YouTube Music widget in the supplied screenshot**, not
+the lower Metrolist widget, which was captured before the latest build was tested.
+The cover now fills the entire centered square with no internal dp padding or
+northeast offset, apart from a one-render-pixel antialiasing margin. Launcher
+padding and cell dimensions remain controlled by the host, so identical physical
+pixel size cannot be guaranteed across launchers or placements. Default 2×2 and
+3×3-or-larger resizing are retained. Rectangular placements stay centered/square.
+
+The reference playback footprint is about 24% of the cover diameter, with its
+center 16.4% in from the cover's left and bottom edges. Those proportions replace
+the previous 40% control and southwest-rim positioning. The control stays fully
+inside the artwork bounding square while overlapping the circle's lower-left
+edge, rather than hanging below it. Its diameter clamps to 48–88dp for a usable
+minimum touch target and bounded growth on large placements. Small placements
+can therefore have a proportionally larger target than the reference. It remains
+**circular and glass-styled**; the reference's rounded-square button and Like
+control are not copied. Bitmap intrinsic dp dimensions define the actual
+wrap-content hit area on every supported API level. GPU and software lens sample
+coordinates use the same inset as the visible control and touch target.
+
+The square-padding helper is shared with Expressive, whose existing 2dp inset
+is preserved. Only Turntable opts into zero internal padding.
 
 ## Requested glass preset and platform limit
 
