@@ -162,3 +162,12 @@ The user reported a vertically stretched player and was unsure whether a differe
 `LocalArtworkProvider` still defaults to `YouTubeArtworkProvider`, which passes through the song's display thumbnail. No replacement provider is wired in the current sources. The default provider file is unchanged since its introduction at `532bc14`, so the recent performance revisions did not switch it away from Apple. Apple artist imagery and the separate animated-cover machinery do not establish an Apple still-cover source for this player. No artwork-source policy, lookup request or cached cover was changed in this follow-up.
 
 Static Kotlin syntax/import/named-argument and whitespace checks only. No build, UI/motion test, device screenshot comparison or performance measurement. On-device checks must cover opening overshoot, reversed gestures, fully settled square artwork, lyrics/queue, landscape, legacy player and the sign-in keyboard fix above.
+
+
+## Keep the optimized build in the original installation
+
+After the sign-in/proportions update, the user reported smooth animations and requested the same optimized build in the original app, which already contains downloaded playlists and configured settings. The benchmark variant now accepts `-PbenchmarkUseDebugPackage=true` to target `com.metrolist.music.debug.modern` with local debug signing. Without that flag it continues to target `.benchmark` separately. Release shrinking, non-debuggable execution, benchmark source sets and all player/UI changes remain the same.
+
+Use the [in-place update instructions](development.md#optimized-update-of-a-local-modern-debug-installation), with the original local debug keystore. This is an APK replacement, not data import from the guest benchmark app. It does not copy, delete or migrate either installation's files. If Android rejects the replacement, preserve both installations and report the error instead of uninstalling or clearing anything. Database version validation remains enabled.
+
+Validation is static Gradle/Kotlin syntax and diff review only. No Gradle configuration/build, APK inspection, Android update, data-retention or device performance check was run here. On the device, verify that the original app retains settings, account and downloaded playlists, plays a downloaded track offline, and retains the smooth motion with the populated library.

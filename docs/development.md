@@ -36,6 +36,20 @@ Use a connected device or booted emulator running Android 7 or later. Releases u
 
 Debug APKs include unshrunk code and debugging dependencies, so compare release APKs when measuring shipped size. Incremental ZIP packaging can retain unused bytes; delete the APK output directory and package again before comparing sizes.
 
+#### Optimized update of a local modern debug installation
+
+The `benchmark` variant uses release optimization and local debug signing. By default it installs separately as `com.metrolist.music.benchmark`. To update an existing `com.metrolist.music.debug.modern` installation in place, opt in to its package name:
+
+```bash
+./gradlew :androidApp:assembleBenchmark -PbenchmarkUseDebugPackage=true
+adb shell pm path com.metrolist.music.debug.modern | grep -q '^package:' &&
+adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
+```
+
+Use the same local debug keystore that signed the original installation. The package check prevents installing into a fresh profile when the expected original app is absent. Android requires matching signing certificates and an allowed version code before replacing the app. If installation fails, stop and inspect the error. Do not uninstall, clear storage, force a version downgrade, or bypass the database version guard.
+
+A successful in-place update retains the original app's private database, downloaded files, preferences and account credentials. This option changes the package suffix and keeps the original launcher label; it does not change storage paths, schema or migration policy. The separate benchmark installation is untouched. Keep using `assembleBenchmark -PbenchmarkUseDebugPackage=true` for optimized updates to the original app; ordinary `assembleDebug` restores a debuggable build. Do not combine benchmark packaging with debug test tasks in the same Gradle invocation.
+
 ### Desktop
 
 ```bash

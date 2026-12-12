@@ -313,7 +313,11 @@ android {
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
-            applicationIdSuffix = ".benchmark"
+            val useDebugPackage =
+                providers.gradleProperty("benchmarkUseDebugPackage").map { it.toBooleanStrict() }.getOrElse(false)
+            // Opt in to an optimized in-place update of the existing modern debug install.
+            applicationIdSuffix = if (useDebugPackage) ".debug.modern" else ".benchmark"
+            if (useDebugPackage) manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
             isDebuggable = false
             isProfileable = true
             matchingFallbacks += "release"
