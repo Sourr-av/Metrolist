@@ -154,3 +154,11 @@ The page-local button scenes now register passive text content alongside their e
 Sources are text leaves or passive content regions, never a wrapper around the glass controls that consume that same scene. A local source still draws the original content normally; only its sampled copy passes through a glass consumer's refraction/frost settings when the regions overlap. Control-owned foreground labels/glyphs remain sharp and white, while underlying text is eligible for the same effect as artwork. No fonts, layout geometry, persisted material values, foreground contrast sampling, bitmap readback or playback/motion behaviour changes. Outside a local modern button scene the source helper is a no-op.
 
 Static syntax/resource/import/argument checks and `git diff --check` only. No build, test execution, device rendering or performance measurement. Device checks should scroll small and large text across glass edges on album/playlist and artist pages, compare with artwork at clear/frosted presets, check lyrics/queue/player labels, and verify that control glyphs remain sharp without recursive/doubled glass content. Layer costs and older-device effect limitations still apply.
+
+## Home capture opacity
+
+The Android dock source used a transparent Column over the navigation scaffold's opaque background. Home rows leave transparent gaps around their artwork and text. Blurring that transparent sample and compositing it over the unchanged page can leave sharp original content visible underneath. Search already records its black background inside its source.
+
+The dock and Home/Library header captures now include the navigation background inside their recorded content. This replaces the sharp underlay with the sampled material instead of adding a translucent blurred copy over it. The header keeps its requested fixed frost; dock controls still read all persisted glass settings. Foreground text/icons, dimensions, source/effect separation and player morph geometry are unchanged.
+
+Validation is static only. No build or device rendering was run. On the phone, compare Home, Search and Library with the same nonzero frost setting, scroll artwork and text behind the dock/header, and check clear frost, expansion/collapse and Modern OFF.

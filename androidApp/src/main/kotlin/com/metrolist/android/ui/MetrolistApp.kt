@@ -822,6 +822,8 @@ fun MetrolistApp(
         val modernLibraryPage = useModernLayout && LocalConfiguration.current.smallestScreenWidthDp < 600 &&
             currentRoute == Screen.Library
         val modernRootHeader = modernHomePage || modernLibraryPage
+        val navigationBackground =
+            if (pureBlack || modernSearchDock || modernRootHeader) Color.Black else MaterialTheme.colorScheme.surface
         val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val headerGlass = rememberAppleGlassBackdrop()
@@ -1483,7 +1485,7 @@ fun MetrolistApp(
                                 adaptiveLayout = adaptiveLayout,
                                 navigationSuiteType = navigationSuiteType,
                                 navigationVisible = shouldShowNavigationBar,
-                                containerColor = if (pureBlack || modernSearchDock || modernRootHeader) Color.Black else MaterialTheme.colorScheme.surface,
+                                containerColor = navigationBackground,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
                                 floatingNavigation = useFloatingNavBar,
                                 onFloatingNavigationOccupiedHeightChanged = {
@@ -1534,7 +1536,15 @@ fun MetrolistApp(
                                     // Measure the full content slot before the import card and top inset reduce the scaffold.
                                     Modifier
                                         .fillMaxSize()
-                                        .then(if (useModernNavigationDock && !modernSearchDock) Modifier.appleGlassSource(dockGlass) else Modifier)
+                                        .then(
+                                            if (useModernNavigationDock && !modernSearchDock) {
+                                                // Include the opaque page base in the sample. Blurred transparent
+                                                // text would otherwise leave the original sharp page visible beneath it.
+                                                Modifier.appleGlassSource(dockGlass).background(navigationBackground)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         .onSizeChanged { size ->
                                             if (hasBottomNavigation && !useFloatingNavBar) {
                                                 navigationBarContentInset =
@@ -1738,7 +1748,7 @@ fun MetrolistApp(
                                         Box(
                                             Modifier
                                                 .fillMaxSize()
-                                                .then(if (modernRootHeader) Modifier.appleGlassSource(headerGlass) else Modifier)
+                                                .then(if (modernRootHeader) Modifier.appleGlassSource(headerGlass).background(navigationBackground) else Modifier)
                                                 .consumeWindowInsets(scaffoldPadding)
                                                 .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                         ) {
