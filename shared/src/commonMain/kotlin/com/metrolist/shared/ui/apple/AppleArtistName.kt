@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class ArtistWordmarkState(val bitmap: ImageBitmap? = null, val isLoading: Boolean = false)
 
-/** Resolve the optional verified wordmark before revealing the artist page. */
+/** Resolve the optional verified wordmark for the coordinated artwork reveal, not the core page. */
 @Composable
 internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefront: String?,
     load: suspend (Long, String, String) -> ModernArtistLogo?): ArtistWordmarkState {
@@ -70,11 +71,14 @@ internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefro
 }
 
 @Composable
-internal fun AppleArtistName(name: String, bitmap: ImageBitmap?, modifier: Modifier = Modifier) {
+internal fun AppleArtistName(name: String, bitmap: ImageBitmap?, modifier: Modifier = Modifier,
+    logoProgress: Float = 1f) {
     Box(modifier.fillMaxWidth().height(80.dp).appleButtonGlassSource(), contentAlignment = Alignment.BottomCenter) {
         if (bitmap != null) Image(bitmap, contentDescription = name, contentScale = ContentScale.Fit,
-            alignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth().height(80.dp))
-        else Text(name, style = AppleStyleTypography.largeTitle, color = Color.White,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            alignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth().height(80.dp)
+                .graphicsLayer { alpha = logoProgress.coerceIn(0f, 1f) })
+        if (bitmap == null || logoProgress < 1f) Text(name, style = AppleStyleTypography.largeTitle, color = Color.White,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                .graphicsLayer { alpha = if (bitmap == null) 1f else 1f - logoProgress.coerceIn(0f, 1f) })
     }
 }

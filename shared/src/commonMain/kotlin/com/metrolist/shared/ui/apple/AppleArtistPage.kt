@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -24,6 +27,14 @@ import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.monthlyAudienceText
 import org.jetbrains.compose.resources.stringResource
+
+/** Optional header assets are committed together, independently of the usable browse page. */
+private data class ArtistVisualGroup(
+    val media: AppleArtistMedia?,
+    val backdrop: ImageBitmap?,
+    val wordmark: ImageBitmap?,
+    val description: String?,
+)
 
 @Composable
 internal fun AppleArtistPage(
@@ -86,14 +97,28 @@ internal fun AppleArtistPage(
             references, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
     val backdropState = rememberArtistBackdrop(media?.backdropUrl)
-    val backdrop = backdropState.bitmap
     val wordmark = rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader)
-    if (isMetadataLoading || media?.isLoading == true || backdropState.isLoading || wordmark.isLoading) {
-        LoadingScreen(modifier)
-        return
+    // Phase one is the single browse response: name/listeners/actions/sections, without
+    // waiting for optional Apple media or Last.fm. Keep its biography geometry stable.
+    val initialDescription = remember(artist.id) { description }
+    val reserveBiography = remember(artist.id) { isMetadataLoading || !description.isNullOrBlank() }
+    var visualGroup by remember(artist.id) { mutableStateOf<ArtistVisualGroup?>(null) }
+    val optionalReady = !isPlaceholder && !isMetadataLoading && media?.isLoading != true &&
+        !backdropState.isLoading && !wordmark.isLoading
+    LaunchedEffect(optionalReady, media, backdropState, wordmark, description) {
+        if (optionalReady) {
+            // Retain the last complete group during a refresh/policy relookup. Never expose
+            // a photo, backdrop, wordmark or late biography at separate completion times.
+            visualGroup = ArtistVisualGroup(media, backdropState.bitmap, wordmark.bitmap, description)
+        }
     }
-    var videoFailed by remember(media?.videoUrl) { mutableStateOf(false) }
-    val videoUrl = media?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
+    val visualProgress by animateFloatAsState(if (visualGroup != null) 1f else 0f,
+        animationSpec = tween(320), label = "artist_optional_group")
+    val visibleMedia = visualGroup?.media
+    val backdrop = visualGroup?.backdrop
+    val visibleDescription = visualGroup?.description ?: initialDescription
+    var videoFailed by remember(visibleMedia?.videoUrl) { mutableStateOf(false) }
+    val videoUrl = visibleMedia?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
     val monthlyMillions = remember(artist.monthlyListeners) { artistMonthlyListenersInMillions(artist.monthlyListeners) }
     val monthlyListeners = if (monthlyMillions != null)
         stringResource(Res.string.modern_artist_monthly_listeners_millions, monthlyMillions)
@@ -111,19 +136,19 @@ internal fun AppleArtistPage(
                 else baseHeroPx + with(density) { ArtistHeroContentExtension.toPx() }
             }
             AppleArtistBackdrop(backdrop, heroHeightPx = { baseHeroPx + stretch.extraPx }, heroScrollPx = heroScrollPx,
-                modifier = Modifier.fillMaxSize().appleButtonGlassSource())
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visualProgress }.appleButtonGlassSource())
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(stretch.connection),
                 overscrollEffect = null,
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
                 item(key = "modern_artist_hero") {
                     val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
                     Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
-                        if (media?.bitmap != null || videoUrl != null) {
-                            AppleArtistHeroArtwork(media?.bitmap, Modifier.appleButtonGlassSource().fillMaxWidth()
+                        if (visibleMedia?.bitmap != null || videoUrl != null) {
+                            AppleArtistHeroArtwork(visibleMedia?.bitmap, Modifier.appleButtonGlassSource().fillMaxWidth()
                                 .height(baseHeroHeight + with(density) { stretch.extraPx.toDp() })
                                 .artistHeroEdgeFade().graphicsLayer {
                                     scaleX = stretch.zoom; scaleY = stretch.zoom
-                                    alpha = if (backdrop != null) 1f - blurProgress else 1f
+                                    alpha = visualProgress * (if (backdrop != null) 1f - blurProgress else 1f)
                                 }.then(if (blurProgress > 0f) Modifier.splitBackdropBlur(ArtistHeroScrollBlurRadiusPx * blurProgress) else Modifier),
                                 videoLayer = if (videoUrl != null) { { videoModifier ->
                                     modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
@@ -143,7 +168,7 @@ internal fun AppleArtistPage(
                             if (onShareClick != null) AppleRoundButton(AppleIcons.Share,
                                 stringResource(Res.string.share_artist), onShareClick)
                         }
-                        AppleArtistName(artist.title, wordmark.bitmap,
+                        AppleArtistName(artist.title, visualGroup?.wordmark, logoProgress = visualProgress,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
                         // Name/listeners sit lower independently of the top-aligned artwork frame.
                         monthlyListeners?.let { listeners ->
@@ -153,8 +178,12 @@ internal fun AppleArtistPage(
                         }
                     }
                 }
-                if (!description.isNullOrBlank()) item(key = "modern_artist_bio") {
-                    AppleArtistBio(artist.id, description)
+                if (reserveBiography || !visibleDescription.isNullOrBlank()) item(key = "modern_artist_bio") {
+                    // Reserve the existing three-line + expansion-control slot, without
+                    // fake text or a new shimmer. Late metadata can't push the song shelves.
+                    Box(Modifier.graphicsLayer {
+                        alpha = if (initialDescription.isNullOrBlank()) visualProgress else 1f
+                    }) { AppleArtistBio(artist.id, visibleDescription.orEmpty()) }
                 }
                 if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
                     Column(Modifier.padding(20.dp)) {
