@@ -32,7 +32,9 @@ On the phone check: Home large title/account/History, signed-in/out, first load/
 
 Home header now has a black, fixed **64dp content row** below status-bar insets. Title and profile each occupy a centered **48dp slot**. Modern Home's visible avatar grows from the legacy 24dp to 40dp to match the large-title scale; legacy avatar sizes and update badges retain their defaults. The modern Home Scaffold no longer attaches the collapsing top-app-bar nested-scroll connection, and its header has no scroll behavior. Only feed content scrolls; the opaque header prevents rows drawing through it.
 
-A modern-Home `LifecycleResumeEffect` revalidates on returning/resuming while active and connected, unless an initial load/refresh/revalidation/content load or chip reset is already in progress. This calls the existing refresh pipeline (API home plus fresh local most-played query) rather than only displaying the retained first snapshot. Existing pull-to-refresh remains. No DB data is modified and no fake/random reshuffle is added: the server can legitimately return the same Listen Again songs. No promise of a different ordering per request. Verify resume/navigation and playback→return→Home with signed-in/out accounts and offline states.
+**Superseded return-refresh behavior:** Home no longer launches a full refresh when its retained page becomes active or the activity resumes. The previous `LifecycleResumeEffect` replaced/reordered shelves on ordinary returns, which could move the visible lazy-list anchor. Initial loading, session/account changes, network reconnection and explicit pull-to-refresh/retry still use the existing ViewModel pipeline. The retained list state is unchanged. Listen Again is refreshed with that pipeline rather than forcing a full feed reload on every navigation return.
+
+The Home navigation button only emits scroll-to-top when Home itself is already the visible route, not when returning from an album/artist/other detail route inside Home's stack. Switching back from another tab already avoided that event. Intentional Home reselect still scrolls to the top; Library behavior is unchanged.
 
 Static checks only; no build/device or Kotlin-test execution.
 
@@ -48,3 +50,8 @@ large cards below them, sparse feeds and retained scroll position on device.
 ### Loading and card text
 
 Home's initial loader now fills its page viewport with black and the shared centered 52dp glass loading circle. It uses the same indicator component as glass pull-to-refresh. Featured and ordinary card titles use single-line marquees. Featured cards reserve the same subtitle and two-line description space, including when metadata is absent, so title wrapping or missing descriptions cannot change card heights within a shelf.
+
+
+## Return-position correction validation
+
+Static inspection traced the automatic resume/root-active refresh and Home-stack reselect event. Removed only the former and narrowed the latter, preserving initial/network/session loads, explicit refresh, saveable list state, stable shelf keys and pagination. No builds/tests run. On device verify a scrolled Home → album/artist → Back, detail → Home button, Home → Search/Library → Home, background/resume, and a deliberate Home-button reselect while already on Home; verify pull-to-refresh still works. Background network/account changes and already-running loads may legitimately update content.

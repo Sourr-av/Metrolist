@@ -50,7 +50,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,7 +66,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
@@ -216,17 +214,9 @@ fun HomeScreen(
     LaunchedEffect(modernHome) {
         if (modernHome) selectedChip?.let(viewModel.shared::toggleChip)
     }
-    val latestHomeState by rememberUpdatedState(uiState)
-    LifecycleResumeEffect(modernHome, rootActive) {
-        val state = latestHomeState
-        // Home is retained in navigation; returning/resuming must revalidate Listen Again
-        // rather than leaving the initial API/local-history snapshot indefinitely.
-        if (modernHome && rootActive && networkState.connected && state.selectedChip == null &&
-            !state.isLoading && !state.isRefreshing && !state.isRevalidating && !state.isContentLoading) {
-            viewModel.shared.refresh {}
-        }
-        onPauseOrDispose { }
-    }
+    // A retained Home is a reading/scroll session, not a new feed visit. Navigation
+    // and activity resume must not replace/reorder its shelves underneath the user.
+    // Initial/session/network loads live in HomeViewModel; refresh stays explicit.
     val enablePullToRefresh = !isTv
     val topPadding = tabContentTopPadding()
     val refreshGlass = rememberAppleGlassBackdrop()

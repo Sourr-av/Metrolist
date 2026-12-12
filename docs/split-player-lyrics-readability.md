@@ -35,3 +35,8 @@ adb shell monkey -p com.metrolist.music.debug.modern -c android.intent.category.
 ```
 
 Open lyrics, then close them to check both views. No logs or data reset needed initially.
+
+
+## Lyrics control selected-state correction
+
+The modern player's 40dp Lyrics utility button now renders a 16%-white circular fill and full-white 22dp glyph while `lyricsVisible` is true. When false, the fill is transparent and glyph returns to 60%-white. The selected accessibility semantics, click/long-press callbacks, press response, hit target and layout remain unchanged. This is a state fill, not an extra nested glass layer; shared menu quick-action neutral-state behavior is unaffected. Static Kotlin checks only; no build/tests. Check toggle on/off, opening Queue (which hides lyrics), track changes, and long-press lyrics options on device.

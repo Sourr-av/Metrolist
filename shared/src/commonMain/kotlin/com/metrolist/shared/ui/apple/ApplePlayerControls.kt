@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -187,13 +188,15 @@ internal fun ApplePlayerControls(
                 val lyricsInteractions = remember { MutableInteractionSource() }
                 Box(
                     Modifier.size(40.dp).applePressResponse(lyricsInteractions)
+                        .background(if (lyricsVisible) Color.White.copy(alpha = 0.16f) else Color.Transparent, CircleShape)
                         .semantics { selected = lyricsVisible }
                         .combinedClickable(
                             interactionSource = lyricsInteractions, indication = null,
                             role = Role.Button, onClick = onToggleLyrics, onClickLabel = lyricsLabel,
                             onLongClick = onLyricsMenu, onLongClickLabel = lyricsMenuLabel,
                         ), contentAlignment = Alignment.Center,
-                ) { Icon(AppleIcons.Lyrics, lyricsLabel, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
+                ) { Icon(AppleIcons.Lyrics, lyricsLabel,
+                    tint = Color.White.copy(alpha = if (lyricsVisible) 1f else 0.6f), modifier = Modifier.size(22.dp)) }
                 AppleIconButton(AppleIcons.Comments, stringResource(Res.string.comments), onComments,
                     size = 40.dp, glyphSize = 22.dp, tint = Color.White.copy(alpha = 0.6f))
                 AppleIconButton(AppleIcons.Queue, stringResource(Res.string.queue), onQueue,

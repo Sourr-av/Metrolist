@@ -197,7 +197,9 @@ fun MetrolistNavigationScaffold(
                 hapticManager.perform(HapticEvent.PRESS)
                 val shouldScrollToTop =
                     navigationState.topLevelRoute == screen &&
-                        (screen == Screen.Home || screen == Screen.Library)
+                        (screen == Screen.Home || screen == Screen.Library) &&
+                        // Returning from an album/artist/etc. in Home's stack is not a reselect.
+                        (screen != Screen.Home || navigationState.currentRoute == Screen.Home)
                 navigator.navigate(screen)
                 if (shouldScrollToTop) onScrollToTop(screen)
             }
