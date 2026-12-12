@@ -62,7 +62,7 @@ private class PressureNode(private val source: InteractionSource) : Modifier.Nod
         val p = pressure.value
         val glow = maxOf(0.075f * p.coerceIn(0f, 1f), if (focused || hovered) 0.055f else 0f)
         withTransform({ scale(1f + p * 0.045f, 1f - p * 0.075f, center) }) {
-            drawContent()
+            this@draw.drawContent()
             if (glow > 0f) drawRect(Brush.verticalGradient(listOf(
                 Color.White.copy(alpha = glow), Color.Transparent,
             )))
