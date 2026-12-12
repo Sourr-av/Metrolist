@@ -22,28 +22,49 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.ui.components.ModalBottomSheet
-import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsUiState
+import com.metrolist.shared.ui.screens.hasMeasuredPlayTime
+import com.metrolist.shared.ui.screens.statisticsDuration
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
 internal fun AppleReplayHero(state: StatisticsUiState, period: String) {
-    Column(Modifier.fillMaxWidth().background(Brush.radialGradient(
-        listOf(Color(0xFF29433F), Color(0xFF242236), Color.Black), radius = 950f))
-        .padding(horizontal = 24.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text(stringResource(Res.string.replay_title), style = AppleStyleTypography.largeTitle, color = Color.White)
-        Text(period, style = AppleStyleTypography.button, color = AppleStyleColors.Muted)
-        Text(stringResource(Res.string.replay_listening_minutes, state.totalTimeMs.div(60_000).toString()),
-            style = AppleStyleTypography.largeTitle, color = Color.White)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(Res.string.replay_title), style = AppleStyleTypography.largeTitle,
+                modifier = Modifier.semantics { heading() }, color = Color.White)
+            Text(period, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted)
+        }
+        if (state.isLoading && !state.hasLoaded) return@Column
+        // Stats are content, not glass controls. Keep values stable rather than counting up on entry.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            ReplayMetric(stringResource(Res.string.statistics_time),
+                if (hasMeasuredPlayTime(state.totalTimeMs)) statisticsDuration(state.totalTimeMs)
+                else stringResource(Res.string.statistics_no_data), Modifier.weight(1f))
+            ReplayMetric(stringResource(Res.string.statistics_plays_label), state.totalPlays.toString(), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            ReplayMetric(stringResource(Res.string.artists), state.artistCount.toString(), Modifier.weight(1f))
+            ReplayMetric(stringResource(Res.string.albums), state.albumCount.toString(), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ReplayMetric(label: String, value: String, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(value, style = AppleStyleTypography.sectionTitle, color = Color.White)
+        Text(label, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted)
     }
 }
 
@@ -51,12 +72,11 @@ internal fun AppleReplayHero(state: StatisticsUiState, period: String) {
 internal fun AppleReplayCards(items: List<StatisticsItem>, listState: LazyListState, onClick: (StatisticsItem) -> Unit,
     onMenu: ((StatisticsItem) -> Unit)?, onVisible: (suspend (StatisticsItem) -> Unit)?, generation: Int) {
     LazyRow(state = listState, contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        itemsIndexed(items.take(500), key = { _, item -> item.id }) { index, item ->
+        itemsIndexed(items.take(10), key = { _, item -> item.id }) { index, item ->
             LaunchedEffect(item.id, generation) { onVisible?.invoke(item) }
             Box(Modifier.width(238.dp).height(322.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF202023))
                 .combinedClickable(enabled = item.isClickable, onClick = { onClick(item) }, onLongClick = onMenu?.let { { it(item) } })) {
-                if (item.artistProfile != null) AppleArtistProfileImage(item.artistProfile, Modifier.fillMaxSize())
-                else AsyncImage(item.thumbnailUrl, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                AppleReplayArtwork(item, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)))))
                 Text((index + 1).toString(), style = AppleStyleTypography.largeTitle, color = Color.White, modifier = Modifier.padding(18.dp))
                 Column(Modifier.align(Alignment.BottomCenter).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

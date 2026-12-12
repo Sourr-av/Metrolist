@@ -60,11 +60,14 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ripple
-import com.metrolist.shared.ui.apple.AppleReplayHero
+import com.metrolist.shared.api.artwork.AppleCatalogArtworkQuery
+import com.metrolist.shared.ui.apple.AppleReplayArtwork
+import com.metrolist.shared.ui.apple.AppleReplayPage
 import com.metrolist.shared.ui.apple.AppleReplayCards
 import com.metrolist.shared.ui.apple.AppleReplayMilestones
 import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
@@ -90,6 +93,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -133,6 +137,9 @@ import com.metrolist.shared.generated.resources.statistics_period_summary_no_tim
 import com.metrolist.shared.generated.resources.statistics_play_count_duration
 import com.metrolist.shared.generated.resources.statistics_plays
 import com.metrolist.shared.generated.resources.statistics_plays_label
+import com.metrolist.shared.generated.resources.statistics_top_artists
+import com.metrolist.shared.generated.resources.statistics_top_albums
+import com.metrolist.shared.generated.resources.modern_artist_top_songs
 import com.metrolist.shared.generated.resources.statistics_time
 import com.metrolist.shared.generated.resources.wrapped
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
@@ -197,6 +204,7 @@ data class StatisticsItem(
     val isClickable: Boolean = true,
     val rankedTitle: String = title,
     val artistProfile: com.metrolist.shared.model.ArtistItem? = null,
+    val artworkQuery: AppleCatalogArtworkQuery? = null,
 )
 
 data class StatisticsUiState(
@@ -300,6 +308,46 @@ fun StatisticsScreen(
                         onArtistVisible = onArtistVisible,
                         artistLookupGeneration = artistLookupGeneration,
                     )
+                } else if (modern) {
+                    AppleReplayPage(
+                        state = state,
+                        period = statisticsPeriodLabel(state),
+                        listState = listState,
+                        bottomPadding = bottomContentPadding,
+                        onBack = onNavigateBack,
+                        onWrapped = onOpenWrapped,
+                        onShare = if (state.canExportStatistics()) ({
+                            shareSnapshot = state.copy(dateRange = state.dateRange
+                                ?: if (state.mode == StatisticsPeriodMode.CALENDAR) state.period.calendarRange() else null)
+                        }) else null,
+                        onShuffle = { onPlayAll(true) },
+                        onRefresh = onRefresh,
+                        filters = { PeriodButtons(state, onPeriodSelected, onModeSelected, onDateRangeSelected) },
+                    ) {
+                        item {
+                            StatisticsCarousel(stringResource(Res.string.statistics_top_artists), state.artists, artistsState,
+                                onItemClick, { openDetail(StatisticsDetail.ARTISTS) }, onItemMenu, onArtistVisible, artistLookupGeneration)
+                        }
+                        item {
+                            StatisticsCarousel(stringResource(Res.string.modern_artist_top_songs), state.tracks, tracksState,
+                                onItemClick, { openDetail(StatisticsDetail.TRACKS) }, onItemMenu)
+                        }
+                        item {
+                            StatisticsCarousel(stringResource(Res.string.statistics_top_albums), state.albums, albumsState,
+                                onItemClick, { openDetail(StatisticsDetail.ALBUMS) }, onItemMenu)
+                        }
+                        item { AppleReplayMilestones(state) }
+                        item {
+                            StatisticsCard(stringResource(Res.string.statistics_activity)) {
+                                val range = state.dateRange
+                                    ?: if (state.mode == StatisticsPeriodMode.CALENDAR) state.period.calendarRange() else null
+                                ActivityHeatmap(state.dailyStats, state.period, range)
+                            }
+                        }
+                        item {
+                            StatisticsCard(stringResource(Res.string.statistics_listening_habits)) { HourlyActivityChart(state.hourlyStats) }
+                        }
+                    }
                 } else {
                     Surface(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize()) {
@@ -364,7 +412,6 @@ fun StatisticsScreen(
                                         contentPadding = PaddingValues(bottom = 96.dp + bottomContentPadding),
                                         verticalArrangement = Arrangement.spacedBy(18.dp),
                                     ) {
-                                        if (modern) item { AppleReplayHero(state, statisticsPeriodLabel(state)) }
                                         item {
                                             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 if (!modern) {
@@ -415,7 +462,6 @@ fun StatisticsScreen(
                                                     openDetail(StatisticsDetail.ARTISTS)
                                                 }, onItemMenu, onArtistVisible, artistLookupGeneration)
                                             }
-                                            if (modern) item { AppleReplayMilestones(state) }
                                             item { StatisticsCard(stringResource(Res.string.statistics_overview)) { SummaryGrid(state) } }
                                             item {
                                                 StatisticsCard(stringResource(Res.string.statistics_activity)) {
@@ -534,7 +580,7 @@ private fun PeriodButtons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            ExpressiveFilterChip(selected = false, onClick = { expanded = true }, label = {
+            val modeLabel: @Composable () -> Unit = {
                 Text(
                     stringResource(
                         if (state.dateRange !=
@@ -551,7 +597,12 @@ private fun PeriodButtons(
                     ),
                 )
                 Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null)
-            })
+            }
+            if (modernCollectionLayoutEnabled()) {
+                TextButton(onClick = { expanded = true }, shape = CircleShape,
+                    colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface)) { modeLabel() }
+            } else ExpressiveFilterChip(selected = false, onClick = { expanded = true }, label = modeLabel)
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 StatisticsPeriodMode.entries.forEach { mode ->
                     DropdownMenuItem(
@@ -585,7 +636,21 @@ private fun PeriodButtons(
             }
         }
         val labels = StatisticsPeriod.entries.map { periodLabel(it) }
-        ButtonGroup(
+        if (modernCollectionLayoutEnabled()) {
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                StatisticsPeriod.entries.forEachIndexed { index, period ->
+                    val checked = state.dateRange == null && state.period == period
+                    TextButton(onClick = { onSelected(period) }, shape = CircleShape,
+                        modifier = Modifier.semantics { selected = checked; role = Role.Tab },
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = if (checked) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent,
+                            contentColor = if (checked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )) {
+                        Text(labels[index], maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        } else ButtonGroup(
             overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
             modifier = Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -624,11 +689,12 @@ private fun StatisticsCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val modern = modernCollectionLayoutEnabled()
+    Column(Modifier.fillMaxWidth().padding(horizontal = if (modern) 24.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = if (modern) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+            color = if (modern) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             modifier =
                 Modifier
                     .semantics {
@@ -733,7 +799,13 @@ fun StatisticsDetailScreen(
                 item {
                     Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(
-                            when (detail) {
+                            if (modernCollectionLayoutEnabled()) {
+                                stringResource(when (detail) {
+                                    StatisticsDetail.TRACKS -> Res.string.modern_artist_top_songs
+                                    StatisticsDetail.ALBUMS -> Res.string.statistics_top_albums
+                                    StatisticsDetail.ARTISTS -> Res.string.statistics_top_artists
+                                })
+                            } else when (detail) {
                                 StatisticsDetail.TRACKS -> trackCount(count)
                                 StatisticsDetail.ALBUMS -> albumCount(count)
                                 StatisticsDetail.ARTISTS -> artistCount(count)
@@ -787,6 +859,8 @@ fun StatisticsDetailScreen(
                         if (item.artistProfile != null && com.metrolist.shared.ui.apple.appleArtistProfilesEnabled()) {
                             com.metrolist.shared.ui.apple.AppleArtistProfileImage(item.artistProfile,
                                 Modifier.size(ListThumbnailSize).clip(statisticsArtworkShape(item, index)))
+                        } else if (modernCollectionLayoutEnabled()) {
+                            AppleReplayArtwork(item, Modifier.size(ListThumbnailSize).clip(statisticsArtworkShape(item, index)))
                         } else AsyncImage(item.thumbnailUrl, Modifier.size(ListThumbnailSize), shape = statisticsArtworkShape(item, index))
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -912,13 +986,16 @@ private fun StatisticsCarousel(
     onItemVisible: (suspend (StatisticsItem) -> Unit)? = null,
     artistLookupGeneration: Int = 0,
 ) {
-    if (modernCollectionLayoutEnabled() && items.isNotEmpty()) {
+    if (modernCollectionLayoutEnabled()) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
                 IconButton(onClick = onOpenDetail) { Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all)) }
             }
-            AppleReplayCards(items, carouselState, onItemClick, onItemMenu, onItemVisible, artistLookupGeneration)
+            if (items.isEmpty()) {
+                Text(stringResource(Res.string.statistics_no_data), Modifier.padding(horizontal = 24.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else AppleReplayCards(items, carouselState, onItemClick, onItemMenu, onItemVisible, artistLookupGeneration)
         }
         return
     }

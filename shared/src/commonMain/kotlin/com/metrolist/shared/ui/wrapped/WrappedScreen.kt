@@ -164,6 +164,7 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.playback.PlaybackController
+import com.metrolist.shared.api.artwork.AppleCatalogArtworkQuery
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsPeriod
 import com.metrolist.shared.ui.screens.StatisticsUiState
@@ -446,7 +447,8 @@ private fun WrappedReport(
             albumCount = snapshot.albums.size,
             tracks =
                 snapshot.songs.map {
-                    StatisticsItem(it.songId, it.title, statisticsPlayCountDuration(it.playCount, it.playTimeMs), it.thumbnailUrl)
+                    StatisticsItem(it.songId, it.title, statisticsPlayCountDuration(it.playCount, it.playTimeMs), it.thumbnailUrl,
+                        artworkQuery = AppleCatalogArtworkQuery(it.title, it.artists, it.album))
                 },
             artists =
                 snapshot.artists.map {
@@ -461,7 +463,8 @@ private fun WrappedReport(
                 },
             albums =
                 snapshot.albums.map {
-                    StatisticsItem(it.id ?: it.name, it.name, statisticsPlayCountDuration(it.playCount, it.playTimeMs), it.thumbnailUrl)
+                    StatisticsItem(it.id ?: it.name, it.name, statisticsPlayCountDuration(it.playCount, it.playTimeMs), it.thumbnailUrl,
+                        artworkQuery = AppleCatalogArtworkQuery(it.name, it.artists, isAlbum = true))
                 },
         )
     if (modernCollectionLayoutEnabled() && !desktopLayout) {

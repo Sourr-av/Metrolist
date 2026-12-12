@@ -41,6 +41,7 @@ import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import com.metrolist.shared.api.artwork.AppleCatalogArtworkQuery
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsPeriod
 import com.metrolist.shared.ui.screens.StatisticsScreen
@@ -195,6 +196,7 @@ fun StatsScreen() {
                             rankedTitle = "${index + 1}. ${item.title}",
                             subtitle = statisticsPlayCountDuration(item.playCount, item.playTimeMs),
                             thumbnailUrl = item.thumbnailUrl,
+                            artworkQuery = AppleCatalogArtworkQuery(item.title, item.artists, item.album),
                         )
                     },
                 albums =
@@ -205,6 +207,7 @@ fun StatsScreen() {
                             rankedTitle = "${index + 1}. ${item.name}",
                             subtitle = statisticsPlayCountDuration(item.playCount, item.playTimeMs),
                             thumbnailUrl = item.thumbnailUrl,
+                            artworkQuery = AppleCatalogArtworkQuery(item.name, item.artists, isAlbum = true),
                         )
                     },
                 artists =

@@ -42,6 +42,7 @@ import com.metrolist.shared.ui.menu.loadMediaItemSongs
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.screens.StatisticsDetail
 import com.metrolist.shared.ui.screens.StatisticsDetailScreen
+import com.metrolist.shared.api.artwork.AppleCatalogArtworkQuery
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsScreen
 import com.metrolist.shared.ui.screens.StatisticsUiState
@@ -200,6 +201,7 @@ private fun HistoryStatGroup.toStatisticsItem(index: Int) =
         rankedTitle = "${index + 1}. $title",
         subtitle = statisticsPlayCountDuration(playCount, playTimeMs),
         thumbnailUrl = thumbnailUrl,
+        artworkQuery = AppleCatalogArtworkQuery(title, artists, album),
     )
 
 @Composable
@@ -210,6 +212,7 @@ private fun HistoryAlbumStatistic.toStatisticsItem(index: Int) =
         rankedTitle = "${index + 1}. $name",
         subtitle = statisticsPlayCountDuration(playCount, playTimeMs),
         thumbnailUrl = thumbnailUrl,
+        artworkQuery = AppleCatalogArtworkQuery(name, artists, isAlbum = true),
     )
 
 @Composable

@@ -170,6 +170,7 @@ class AnimatedArtworkService internal constructor(
     private val modernArtistMediaCache = ModernArtistMediaCache()
     private val modernArtistProfileCache = ModernArtistProfileCache()
     private val modernArtistLogoLookup = ModernArtistLogoLookup(httpClient)
+    private val catalogArtwork = AppleCatalogArtwork(httpClient)
     private var saveJob: Job? = null
     private var artistSaveJob: Job? = null
     private var cacheGeneration = 0L
@@ -728,7 +729,11 @@ class AnimatedArtworkService internal constructor(
             }
     }
 
+    suspend fun fetchCatalogArtwork(query: AppleCatalogArtworkQuery, country: String): String? =
+        catalogArtwork.lookup(query, country)
+
     suspend fun clearCache() {
+        catalogArtwork.clear()
         modernArtistMediaCache.clear()
         modernArtistProfileCache.clear()
         modernArtistLogoLookup.clear()

@@ -25,6 +25,7 @@ import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.statistics_load_failed
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.ui.playback.PlaybackController
+import com.metrolist.shared.api.artwork.AppleCatalogArtworkQuery
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsPeriod
 import com.metrolist.shared.ui.screens.StatisticsScreen
@@ -113,6 +114,7 @@ internal fun MobileStatisticsScreen(
                             rankedTitle = "${index + 1}. ${song.title}",
                             subtitle = statisticsPlayCountDuration(count, song.playTimeMs),
                             thumbnailUrl = song.thumbnailUrl,
+                            artworkQuery = AppleCatalogArtworkQuery(song.title, song.artists, song.album),
                         )
                     },
                 albums =
@@ -125,6 +127,7 @@ internal fun MobileStatisticsScreen(
                             rankedTitle = "${index + 1}. ${album.name}",
                             subtitle = statisticsPlayCountDuration(count, album.playTimeMs),
                             thumbnailUrl = album.thumbnailUrl,
+                            artworkQuery = AppleCatalogArtworkQuery(album.name, album.artists, isAlbum = true),
                         )
                     },
                 artists =
