@@ -22,21 +22,33 @@ The existing options-change receiver republishes the requested sizes. Android
 RemoteViews. Non-square placements center one square rather than stretching the
 record into an ellipse.
 
-The playback circle scales with the square (34% of its side), from a nominal
-60dp diameter/30dp corner radius up to 88dp, always retaining a circular outline.
-Its bitmap's intrinsic dp dimensions determine the actual wrap-content hit area
-on all supported API levels; no API-31-only layout setters are required. Its
-minimum target is larger than 48dp. A proportional southwest-rim inset keeps
-it overlapping the record even when very large placements cap the button size. Glyphs and the rendered lens scale together.
+The cover fills 98% of the centered square with 2dp outer padding, increased
+from 92% with 4dp padding. The playback circle now scales at 40% of the square's
+side, clamped to 68–104dp instead of 60–88dp. Its bitmap's intrinsic dp dimensions
+define the wrap-content hit area on every supported API level. A proportional
+southwest-rim inset keeps it overlapping the record on large placements. Both
+circles stay round, including when resized.
 
 ## Requested glass preset and platform limit
 
 The fixed preset is **Frost 0, Refraction 0.25, Curve 0.25, Edge 0.10, Saturation
 1.00, nominal Corner 30dp, Dispersion 0**; app/menu glass sliders do not alter it.
-This is explicitly a **software-rendered glass-style approximation**, not the
-live Compose Liquid shader or Apple's native material. A RemoteViews widget
-cannot execute that Compose renderer, sample/refract the launcher's wallpaper,
-or reproduce its live touch deformation.
+On **Android 13+**, the widget publisher now runs a real **AGSL RuntimeShader**
+on an offscreen hardware canvas using RenderNode, HardwareRenderer and an
+ImageReader surface. It reads back one software bitmap for RemoteViews. It does
+not attempt to run RuntimeShader on a software Canvas, which is unsupported.
+The shader uses a bilinearly filtered album sample, radial refraction, edge
+lighting and a clear tint. It uses the fixed preset above, but is a widget-specific
+shader rather than the app's Compose Liquid renderer or Apple's native material.
+Older Android versions, unavailable GPU output and rendering failures use the
+software lens. The GPU path is API-gated, and closes its image, hardware buffer,
+renderer and ImageReader after each rendered frame, including failure paths.
+
+The launcher still receives an image, not a live shader or Compose view. It
+cannot sample/refract the launcher's wallpaper or reproduce live touch
+deformation. The image updates with artwork/playback/size changes, not every
+frame. The glass therefore remains an approximation of the in-app material even
+when the lens is GPU-rendered.
 
 The control uses a sharp local refractive sample only where its lens overlaps
 the known album pixels, mild black tint, restrained clear sheen/rim and a white
@@ -50,13 +62,26 @@ added.
 
 ## Rendering and lifecycle
 
-One 384px record bitmap is reused across all responsive layouts and both play
-states for the current cover. Control bitmaps are capped at 128px and their
-size/state cache at 12 entries. Both caches invalidate on artwork replacement.
-Rendering runs through the existing serialized IO widget publication path; there
-is no per-frame spin, new polling service, progress subscription, Compose host,
-or new artwork request. Existing error handling, startup gates, cached/offline
-cover loading and idle resume remain. Other widget designs/actions are unchanged.
+When a Turntable is present, artwork now requests a **1024px source/decode**
+instead of 300px, including the existing shared URL sizing helper for supported
+image hosts. Failed promoted URLs retry the original URL. Local/offline artwork
+continues through the same image loader and retained-cover fallback. A cached
+300px decode cannot satisfy a new 1024px request. Widgets without a Turntable
+keep their existing 300px request.
+
+One record bitmap is reused across all responsive layouts and play states.
+Instead of a fixed 384px render, its side is the square root of 30% of display
+pixel area, clamped to 256–1024px. This raises detail on dense phones while
+reserving space within the RemoteViews display-based bitmap budget. Control
+images are capped at one quarter of the record side, at most 256px, rather than
+the old 128px maximum. Even 16 responsive sizes plus the shared record stay at
+most twice the record's pixel count, before minor density rounding. The
+size/state cache remains bounded at 12 entries and invalidates with artwork.
+
+Rendering uses the existing serialized IO widget publication path. There is no
+per-frame spin, polling service, progress subscription, Compose host, wallpaper
+permission or capture. Playback actions, buffering labels, idle resume and
+other widget layouts are unchanged.
 
 ## Validation
 
@@ -66,4 +91,9 @@ Check adding/resizing 2×2 → 3×3 → larger/wide/tall, southwest placement an
 geometry, touch area against its visible bounds, play/pause/buffering and disabled
 controls, app launch, idle saved-queue resume, track changes, missing/offline art,
 process restart, launcher preview, RTL/TalkBack, light/dark wallpapers and API
-24–30 versus 31+. Verify responsive bitmap budget on the target launcher.
+24–30, 31–32 software fallback and 33+ hardware shader rendering. Verify the GPU
+image is nonempty, with smooth edges and no opaque rectangular backing. Confirm
+fallback on unavailable hardware rendering and inspect repeated resize/track
+changes for native-resource leaks. Check promoted artwork online and retained
+artwork offline, plus responsive bitmap budget on the target launcher. GPU
+shader compilation and device output remain unverified without running the app.

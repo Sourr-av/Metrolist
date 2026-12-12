@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr"
-    android:padding="4dp"
+    android:padding="2dp"
     android:theme="@style/Theme.Widget.Metrolist">
 
     <ImageView
@@ -20,9 +20,7 @@
     <FrameLayout
         android:id="@+id/widget_turntable_controls"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:paddingLeft="2dp"
-        android:paddingBottom="2dp">
+        android:layout_height="match_parent">
         <!-- Bitmap intrinsic dp dimensions scale the actual hit target on every supported API. -->
         <FrameLayout
             android:id="@+id/widget_turntable_play_container"

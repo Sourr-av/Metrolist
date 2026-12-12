@@ -8,11 +8,13 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
+import android.os.Build
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.createBitmap
 import com.metrolist.android.R
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Fixed requested preset. A launcher cannot host Compose Liquid or sample its wallpaper. */
 internal object TurntableGlassPreset {
@@ -27,16 +29,21 @@ internal object TurntableGlassPreset {
 
 internal data class TurntableWidgetArtwork(val record: Bitmap, val playback: Bitmap)
 
+/** Reserve room for responsive control images within the launcher's bitmap budget. */
+internal fun turntableRecordResolution(context: Context): Int {
+    val metrics = context.resources.displayMetrics
+    return sqrt(metrics.widthPixels.toDouble() * metrics.heightPixels * 0.30).toInt().coerceIn(256, 1024)
+}
+
 /** Reused by every size/state in a publication, so responsive layouts share one artwork bitmap. */
-internal fun renderTurntableRecord(artwork: Bitmap?): Bitmap {
-    val side = 384
+internal fun renderTurntableRecord(artwork: Bitmap?, side: Int): Bitmap {
     val record = createBitmap(side, side)
     record.density = Bitmap.DENSITY_NONE
     val canvas = Canvas(record)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    val radius = side * 0.46f - 1f.coerceAtMost(side * 0.01f)
-    val cx = side * 0.54f
-    val cy = side * 0.46f
+    val radius = side * 0.49f - 1f
+    val cx = side * 0.51f
+    val cy = side * 0.49f
     if (artwork != null) {
         val discSide = radius * 2f
         val artScale = maxOf(discSide / artwork.width, discSide / artwork.height)
@@ -73,12 +80,30 @@ internal fun renderTurntableWidgetArtwork(
     playbackRequested: Boolean,
 ): TurntableWidgetArtwork {
     val side = record.width
+    val button = (geometry.buttonDp * context.resources.displayMetrics.density).roundToInt()
+        .coerceIn(1, minOf(256, side / 4))
+    val output = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        renderTurntableShader(record, geometry, button)
+    } else null
+    val playback = output ?: renderTurntableSoftwareLens(record, geometry, button)
+    // RemoteViews wrap_content follows the bitmap's intrinsic dp size even on API 24–30.
+    playback.density = (button * 160f / geometry.buttonDp).roundToInt().coerceAtLeast(1)
+    val glyph = AppCompatResources.getDrawable(context,
+        if (playbackRequested) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)?.mutate()
+    glyph?.let {
+        it.setTint(Color.WHITE)
+        val inset = (button * 0.27f).roundToInt()
+        it.setBounds(inset, inset, button - inset, button - inset)
+        it.draw(Canvas(playback))
+    }
+    return TurntableWidgetArtwork(record, playback)
+}
+
+private fun renderTurntableSoftwareLens(record: Bitmap, geometry: TurntableWidgetGeometry, button: Int): Bitmap {
+    val side = record.width
     val scale = side.toFloat() / geometry.sideDp
     val buttonInRecord = geometry.buttonDp * scale
-    val button = buttonInRecord.roundToInt().coerceIn(1, 128)
     val output = createBitmap(button, button)
-    // RemoteViews wrap_content follows the bitmap's intrinsic dp size even on API 24–30.
-    output.density = (button * 160f / geometry.buttonDp).roundToInt().coerceAtLeast(1)
     val sourcePixels = IntArray(side * side)
     record.getPixels(sourcePixels, 0, side, 0, 0, side, side)
     val pixels = IntArray(button * button)
@@ -112,13 +137,5 @@ internal fun renderTurntableWidgetArtwork(
             channel(Color.red(sample)), channel(Color.green(sample)), channel(Color.blue(sample)))
     }
     output.setPixels(pixels, 0, button, 0, 0, button, button)
-    val glyph = AppCompatResources.getDrawable(context,
-        if (playbackRequested) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)?.mutate()
-    glyph?.let {
-        it.setTint(Color.WHITE)
-        val inset = (button * 0.27f).roundToInt()
-        it.setBounds(inset, inset, button - inset, button - inset)
-        it.draw(Canvas(output))
-    }
-    return TurntableWidgetArtwork(record, output)
+    return output
 }

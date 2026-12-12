@@ -32,6 +32,7 @@ import coil3.toBitmap
 import com.metrolist.android.R
 import com.metrolist.android.playback.MusicService
 import com.metrolist.android.ui.theme.extractThemeColor
+import com.metrolist.shared.utils.sizedArtworkUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +52,7 @@ class MetrolistWidgetManager(
     private val updateMutex = Mutex()
     private var cachedArtworkUri: String? = null
     private var cachedAlbumArt: Bitmap? = null
+    private var cachedArtworkSize = 0
     private var cachedCookie12Art: Bitmap? = null
     private var cachedCookie9Art: Bitmap? = null
     private var cachedPillArt: Bitmap? = null
@@ -161,7 +163,7 @@ class MetrolistWidgetManager(
             val turntableWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, TurntableWidgetReceiver::class.java))
             musicWidgetViews.keys.retainAll(musicWidgetIds.toSet())
             if (musicWidgetIds.isNotEmpty() || expressiveWidgetIds.isNotEmpty() || turntableWidgetIds.isNotEmpty()) {
-                val albumArt = getCachedAlbumArt(artworkUri)
+                val albumArt = getCachedAlbumArt(artworkUri, if (turntableWidgetIds.isNotEmpty()) 1024 else 300)
                 val schemes = resolveSchemesForArtwork(albumArt)
                 progressBuckets.clear()
                 musicWidgetIds.forEach { widgetId ->
@@ -312,7 +314,7 @@ class MetrolistWidgetManager(
         state: WidgetState,
     ) {
         val appWidgetManager = AppWidgetManager.getInstance(context)
-        val albumArt = getCachedAlbumArt(state.artworkUri)
+        val albumArt = getCachedAlbumArt(state.artworkUri, 1024)
         appWidgetIds.forEach { widgetId ->
             safeUpdateAppWidget(
                 appWidgetManager,
@@ -796,7 +798,9 @@ class MetrolistWidgetManager(
         description: String,
     ): RemoteViews = remoteViewsForSizes(options) { width, height ->
         val geometry = turntableWidgetGeometry(width, height)
-        val record = cachedTurntableRecord ?: renderTurntableRecord(albumArt).also { cachedTurntableRecord = it }
+        val record = cachedTurntableRecord ?: renderTurntableRecord(albumArt, turntableRecordResolution(context)).also {
+            cachedTurntableRecord = it
+        }
         val key = geometry to controls.playbackRequested
         val rendered = turntableArtwork.getOrPut(key) {
             // Bound retained sizes during repeated launcher resize drags.
@@ -824,10 +828,16 @@ class MetrolistWidgetManager(
         }
     }.create()
 
-    private suspend fun getCachedAlbumArt(artworkUri: String?): Bitmap? {
-        if (artworkUri != null && artworkUri == cachedArtworkUri && cachedAlbumArt != null) return cachedAlbumArt
-        val albumArt = artworkUri?.let { loadAlbumArt(it, 300) }
+    private suspend fun getCachedAlbumArt(artworkUri: String?, size: Int = 300): Bitmap? {
+        if (artworkUri != null && artworkUri == cachedArtworkUri && cachedAlbumArt != null && cachedArtworkSize >= size) {
+            return cachedAlbumArt
+        }
+        val albumArt = artworkUri?.let {
+            val source = if (size > 300) sizedArtworkUrl(it, size) else it
+            loadAlbumArt(source, size) ?: if (source != it) loadAlbumArt(it, size) else null
+        }
         cachedArtworkUri = artworkUri
+        cachedArtworkSize = size
         cachedAlbumArt = albumArt
         turntableArtwork.clear()
         cachedTurntableRecord = null
