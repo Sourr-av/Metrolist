@@ -118,7 +118,7 @@ fun AppleMiniPlayer(
                         else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     }
                 } else {
-                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = artworkSize,
+                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = artworkSize, clipContent = false,
                         glyphModifier = Modifier.playerMorphElement(PlayerMorphPart.Play, expanded = false))
                 }
                 if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,

@@ -40,7 +40,11 @@ internal object AppleMotion : MotionScheme {
 
 /** Deform the material and its foreground together; interaction/semantics remain on the button. */
 @Composable
-fun Modifier.applePressResponse(source: MutableInteractionSource, enabled: Boolean = true): Modifier {
+fun Modifier.applePressResponse(
+    source: MutableInteractionSource,
+    enabled: Boolean = true,
+    clipContent: Boolean = true,
+): Modifier {
     val pressure = remember { Animatable(0f) }
     LaunchedEffect(source, enabled) {
         if (!enabled) {
@@ -71,10 +75,11 @@ fun Modifier.applePressResponse(source: MutableInteractionSource, enabled: Boole
     return graphicsLayer {
         scaleX = 1f + pressure.value * 0.10f
         scaleY = 1f + pressure.value * 0.06f
-    }.clip(CircleShape).drawWithContent {
+    }.then(if (clipContent) Modifier.clip(CircleShape) else Modifier).drawWithContent {
         drawContent()
         if (pressure.value > 0f) {
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f * pressure.value.coerceIn(0f, 1f)), Color.Transparent)))
+            val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f * pressure.value.coerceIn(0f, 1f)), Color.Transparent))
+            if (clipContent) drawRect(sheen) else drawCircle(sheen, radius = size.minDimension / 2f)
         }
     }
 }

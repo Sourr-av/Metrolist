@@ -87,3 +87,17 @@ For collection headers and selection, check Liked Music, an empty playlist, a re
 Android and iOS share selected lyrics as a 9:16 PNG story card with artwork and track metadata. The image footer includes a YouTube Music link only for remote tracks. Local tracks omit the link. Desktop keeps its square exporter. Verify both mobile share sheets, local songs and five selected lines.
 
 Mobile lyric sharing offers both a story image and the square exporter. The square format retains its background and color controls.
+
+## Modern playlist actions and dialogs
+
+The opt-in modern playlist header exposes Add Songs below its playback controls, including for an empty editable playlist. It invokes the host's existing Add song sheet; search, duplicate confirmation, playlist permissions and membership persistence are unchanged. Read-only and automatic collections do not acquire manual membership controls. Selection hides the header action. The legacy scrolling FAB remains unchanged.
+
+Modern mobile shared alerts now use the SF typography, a neutral dark rounded panel, a subtle translucent gradient and edge highlight, and grouped capsule actions. Long action labels wrap to another row. Caller-owned dismissal, validation, action callbacks, error text and popup motion remain in place. Text bodies keep control of their own scrolling, so list-based dialogs are not placed inside another unbounded vertical scroller. The playlist editor and built-in collection cover chooser provide their own body scrolling. The cover chooser previews the current custom or built-in cover and keeps upload/removal busy and failure handling.
+
+The mobile account popup uses the same modal treatment, circular avatar and rounded navigation groups instead of the expressive cookie avatar and staggered row entrances. Sign-in, token login, channel switching, history, statistics, integrations, settings and confirmed sign-out still use the existing callbacks and dismissal sequencing. Desktop, TV and legacy-layout dialogs retain their existing presentation. This does not convert every custom dialog or bottom sheet: the common AlertDialog wrapper and account popup are the shared entry points changed here.
+
+Modal panels use a tinted glass-like gradient, not a claimed cross-window live blur. Android Dialog windows have different coordinate spaces; sampling retained page layers there could show unrelated/stale artwork. The new in-page Add Songs capsule uses the existing live liquid material and press behavior.
+
+YouTube Music AI cover generation is **not implemented**. Inspection of the pinned InnerTubeX v0.13.1 client found playlist thumbnail upload/removal, but no cover-generation operation. Downloaded Songs is a local collection rather than a remote editable playlist. No invented API, unsupported generation button, image-generator dependency, credential prompt or remote upload of a local collection was added. A real generation integration requires a supported service contract and a decision about how generated images are obtained and saved locally.
+
+Validation for these changes is static source/parser, resource and diff inspection only, with no build or UI/device tests. Device checks should cover empty/local/remote/read-only playlists, search and duplicates, selection, cover picking/cancelling/removing/failing, account actions and confirmation, outside tap and Back dismissal, short windows/IME, long translations and large text. Existing downloads, credentials and collection data are not migrated or cleared.

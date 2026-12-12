@@ -32,6 +32,12 @@ object HomeShelfBuilder {
 
         fun sourceFor(shelf: HomeShelf): HomeSection? {
             if (shelf.style == HomeShelfStyle.SPEED_DIAL) return null
+            if (shelf.style == HomeShelfStyle.SIMILAR_TO) {
+                return sourceSections.singleOrNull {
+                    it.browseId == shelf.browseId && it.params == shelf.params &&
+                        it.title == shelf.headerTitle
+                }
+            }
             val itemIds = shelf.items.mapTo(mutableSetOf(), ::canonicalHomeItemId)
             if (shelf.key == "quick_picks") {
                 val candidates =
@@ -246,10 +252,9 @@ object HomeShelfBuilder {
                 ) {
                     return@forEachIndexed
                 }
-                val uniqueSimilar =
-                    recommendation.items
-                        .distinctBy(::canonicalHomeItemId)
-                        .filter { seenItemKeys.add(canonicalHomeItemId(it)) }
+                // Keep this recommendation's mix intact even if Quick picks already showed a song.
+                val uniqueSimilar = recommendation.items.distinctBy(::canonicalHomeItemId)
+                seenItemKeys += uniqueSimilar.map(::canonicalHomeItemId)
                 val title = "${text.similarTo} ${recommendation.artist.title}"
                 if (uniqueSimilar.isNotEmpty() && seenShelfTitles.add(title.trim().lowercase())) {
                     add(

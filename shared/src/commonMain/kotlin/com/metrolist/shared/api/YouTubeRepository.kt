@@ -527,7 +527,8 @@ class YouTubeRepository(
         params: String? = null,
         browseId: String = "FEmusic_home",
         setLogin: Boolean = innerTube.useLoginForBrowse,
-    ): HomePageData = browseOperations.getHomePageData(params, browseId, setLogin)
+        refreshContinuation: String? = null,
+    ): HomePageData = browseOperations.getHomePageData(params, browseId, setLogin, refreshContinuation)
 
     internal fun browseUsesLogin(browseId: String?): Boolean =
         innerTube.useLoginForBrowse || browseId?.startsWith("FEmusic_library") == true ||

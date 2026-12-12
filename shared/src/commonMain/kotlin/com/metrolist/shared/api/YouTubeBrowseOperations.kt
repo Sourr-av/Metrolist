@@ -7,6 +7,7 @@ import com.metrolist.innertubex.models.response.BrowseResponse
 import com.metrolist.shared.api.YouTubeResponseParser.browseId
 import com.metrolist.shared.api.YouTubeResponseParser.browseParams
 import com.metrolist.shared.api.YouTubeResponseParser.continuationToken
+import com.metrolist.shared.api.YouTubeResponseParser.homeReloadToken
 import com.metrolist.shared.api.YouTubeResponseParser.pageTitle
 import com.metrolist.shared.api.YouTubeResponseParser.parseItem
 import com.metrolist.shared.api.YouTubeResponseParser.processShelfToSections
@@ -49,6 +50,7 @@ internal class YouTubeBrowseOperations(
         params: String? = null,
         browseId: String = "FEmusic_home",
         setLogin: Boolean = innerTube.useLoginForBrowse,
+        refreshContinuation: String? = null,
     ): HomePageData =
         withContext(responseDecodeDispatcher) {
             val session = innerTube.sessionSnapshot()
@@ -56,8 +58,9 @@ internal class YouTubeBrowseOperations(
             val httpResponse =
                 innerTube.browse(
                     YouTubeClient.WEB_REMIX,
-                    browseId = browseId,
-                    params = params,
+                    browseId = browseId.takeIf { refreshContinuation == null },
+                    params = params.takeIf { refreshContinuation == null },
+                    continuation = refreshContinuation,
                     setLogin = setLogin,
                 )
             check(httpResponse.status.isSuccess()) { "Home browse failed with HTTP ${httpResponse.status.value}" }
@@ -130,6 +133,7 @@ internal class YouTubeBrowseOperations(
                 chips = (chips + categoryChips).distinctBy { it.title to it.params },
                 sections = BlockedContent.filterSections(sections.filterNot { it.isCategoryComponent }),
                 continuation = continuationToken,
+                refreshContinuation = sectionList?.homeReloadToken(),
             )
         }
 

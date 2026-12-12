@@ -59,6 +59,10 @@ internal fun LazyListScope.appleHomeShelves(
     }) { index, shelf ->
         val songShelf = index != 0 && shelf.items.all { it is SongItem }
         Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+            shelf.label?.takeIf { it.isNotBlank() && it != (shelf.headerTitle ?: shelf.title) }?.let { label ->
+                Text(label, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp))
+            }
             AppleArtistSectionTitle(shelf.headerTitle ?: shelf.title,
                 onShelfClick?.takeIf { shelf.style != HomeShelfStyle.MOOD_AND_GENRES }?.let { { it(shelf) } })
             val onOpen: (YTItem) -> Unit = { item ->

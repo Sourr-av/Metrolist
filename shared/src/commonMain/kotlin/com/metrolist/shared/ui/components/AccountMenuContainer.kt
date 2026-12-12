@@ -18,6 +18,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.apple.AppleModalSurface
+import com.metrolist.shared.ui.apple.AppleModalTheme
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 
 internal class AccountMenuDismissal {
     var visible by mutableStateOf(true)
@@ -46,6 +49,13 @@ internal fun AccountMenuContainer(
     color: Color,
     content: @Composable () -> Unit,
 ) {
+    if (modernCollectionLayoutEnabled()) {
+        AppleModalTheme(enabled = true) {
+            AppleModalSurface(modifier.popupMotion().semantics { isTraversalGroup = true }
+                .pointerInput(Unit) { detectTapGestures {} }, content)
+        }
+        return
+    }
     Box(
         modifier
             .popupMotion()

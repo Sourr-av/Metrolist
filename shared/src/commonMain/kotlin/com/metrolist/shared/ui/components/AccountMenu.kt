@@ -47,6 +47,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -86,6 +88,7 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.toPolygonShape
@@ -235,6 +238,7 @@ internal fun AccountMenuContent(
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val modern = modernCollectionLayoutEnabled()
     var showLogoutDialog by remember { mutableStateOf(false) }
     val showHistory = onNavigateToHistory != null
     val statisticsVisible = showStatistics && onNavigateToStatistics != null
@@ -243,7 +247,7 @@ internal fun AccountMenuContent(
         modifier = Modifier.verticalScrollWithDrag(rememberScrollState()).then(modifier),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AccountMenuGroup(Modifier.expressiveEntrance(0)) {
+        AccountMenuGroup(if (modern) Modifier else Modifier.expressiveEntrance(0)) {
             AccountMenuHero(
                 isSignedIn = isSignedIn,
                 accountName = accountName,
@@ -262,7 +266,8 @@ internal fun AccountMenuContent(
             )
             val tokenInteraction = remember { MutableInteractionSource() }
             val tokenPressed by tokenInteraction.collectIsPressedAsState()
-            val tokenShape = segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+            val tokenShape = if (modern) RoundedCornerShape(20.dp) else
+                segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
             Row(
                 modifier =
                     Modifier
@@ -294,9 +299,9 @@ internal fun AccountMenuContent(
         }
 
         if (showHistory || statisticsVisible) {
-            AccountMenuGroup(Modifier.expressiveEntrance(2)) {
+            AccountMenuGroup(if (modern) Modifier else Modifier.expressiveEntrance(2)) {
                 if (showHistory) {
-                    SettingsNavigationRow(
+                    AccountNavigationRow(
                         title = stringResource(Res.string.menu_history),
                         icon = MetrolistIcons.Filled.MusicHistory,
                         iconSize = 28.dp,
@@ -311,7 +316,7 @@ internal fun AccountMenuContent(
                     )
                 }
                 if (statisticsVisible) {
-                    SettingsNavigationRow(
+                    AccountNavigationRow(
                         title = stringResource(Res.string.statistics),
                         icon = MetrolistIcons.Filled.SsidChart,
                         iconSize = 28.dp,
@@ -328,9 +333,9 @@ internal fun AccountMenuContent(
             }
         }
 
-        AccountMenuGroup(Modifier.expressiveEntrance(3)) {
+        AccountMenuGroup(if (modern) Modifier else Modifier.expressiveEntrance(3)) {
             if (showIntegrations) {
-                SettingsNavigationRow(
+                AccountNavigationRow(
                     title = stringResource(Res.string.integrations),
                     icon = MetrolistIcons.Outlined.Api,
                     iconSize = 28.dp,
@@ -344,7 +349,7 @@ internal fun AccountMenuContent(
                     focusModifier = focusModifier,
                 )
             }
-            SettingsNavigationRow(
+            AccountNavigationRow(
                 title = stringResource(Res.string.settings),
                 icon = MetrolistIcons.Outlined.Settings,
                 iconSize = 28.dp,
@@ -362,7 +367,7 @@ internal fun AccountMenuContent(
         afterMenuContent?.invoke(this, onDismiss)
 
         Column(
-            modifier = Modifier.fillMaxWidth().expressiveEntrance(4).padding(top = 4.dp, bottom = 6.dp),
+            modifier = Modifier.fillMaxWidth().then(if (modern) Modifier else Modifier.expressiveEntrance(4)).padding(top = 4.dp, bottom = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -462,11 +467,12 @@ private fun AccountMenuHero(
     focusModifier: @Composable (Shape) -> Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val heroShape = segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
-    val avatarShape = MaterialShapes.Cookie9Sided.toPolygonShape()
+    val modern = modernCollectionLayoutEnabled()
+    val heroShape = if (modern) RoundedCornerShape(24.dp) else segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
+    val avatarShape = if (modern) CircleShape else MaterialShapes.Cookie9Sided.toPolygonShape()
     val reveal = remember { Animatable(0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(Unit) { reveal.animateTo(1f, spatial) }
+    LaunchedEffect(modern) { if (modern) reveal.snapTo(1f) else reveal.animateTo(1f, spatial) }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -563,5 +569,36 @@ private fun AccountMenuHero(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AccountNavigationRow(
+    title: String,
+    icon: ImageVector,
+    iconSize: Dp,
+    iconTint: Color,
+    trailingContent: (@Composable () -> Unit)?,
+    first: Boolean,
+    last: Boolean,
+    onClick: () -> Unit,
+    focusModifier: @Composable (Shape) -> Modifier,
+) {
+    if (!modernCollectionLayoutEnabled()) {
+        SettingsNavigationRow(title = title, icon = icon, iconSize = iconSize, iconTint = iconTint,
+            trailingContent = trailingContent, first = first, last = last, onClick = onClick, focusModifier = focusModifier)
+        return
+    }
+    val shape = RoundedCornerShape(
+        topStart = if (first) 20.dp else 6.dp, topEnd = if (first) 20.dp else 6.dp,
+        bottomStart = if (last) 20.dp else 6.dp, bottomEnd = if (last) 20.dp else 6.dp,
+    )
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).then(focusModifier(shape)).clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainer).clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, null, Modifier.size(24.dp), tint = Color.White)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (trailingContent != null) trailingContent()
     }
 }

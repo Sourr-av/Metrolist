@@ -1468,9 +1468,8 @@ fun MetrolistApp(
                                         topBar = {
                                             if (shouldShowTopBar && modernRootHeader) {
                                                 com.metrolist.shared.ui.apple.AppleStyleTheme {
-                                                    AppleRootGlassHeader(headerGlass) {
+                                                    AppleRootGlassHeader(headerGlass, topInset = with(density) { statusBarHeight.toDp() }) {
                                                         Row(Modifier.fillMaxWidth()
-                                                            .windowInsetsPadding(WindowInsets.statusBars)
                                                             .height(64.dp).padding(horizontal = 20.dp),
                                                             verticalAlignment = Alignment.CenterVertically,
                                                             horizontalArrangement = Arrangement.SpaceBetween) {

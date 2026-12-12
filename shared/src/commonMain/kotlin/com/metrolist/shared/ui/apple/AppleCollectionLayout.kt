@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.Role
+import com.metrolist.shared.generated.resources.add_songs
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.play
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -79,7 +81,7 @@ internal fun AppleCollectionLayout(
                 LocalModernCollectionShare provides onShare,
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.matchParentSize().appleButtonGlassSource().background(background))
+                    Box(Modifier.matchParentSize().background(background))
                     content()
                 }
             }
@@ -102,7 +104,13 @@ internal fun AppleCollectionNavigation(
             }
         } else {
             val searchPadding = if (LocalModernCollectionSearch.current) Modifier.statusBarsPadding().padding(top = 72.dp) else Modifier
-            Box(Modifier.fillMaxSize().then(searchPadding)) { content() }
+            // Capture the composited viewport once for navigation glass. Scrolling cover
+            // layers must not be independent navigation sources after they leave the screen.
+            Box(Modifier.fillMaxSize().then(searchPadding).clipToBounds().appleButtonGlassSource()
+                .background(LocalModernCollectionBackground.current ?: Color.Black)) {
+                // Playback buttons in the captured content sample a different state.
+                AppleButtonGlassScope { content() }
+            }
             // Hosts with an external selection toolbar pass no back callback while selecting.
             if (onBackClick != null) {
                 Row(
@@ -141,39 +149,53 @@ internal fun AppleCollectionActions(
     onDownload: (() -> Unit)? = null,
     isDownloaded: Boolean = false,
     playLabel: String? = null,
+    onAddSong: (() -> Unit)? = null,
 ) {
-    val playInteractions = remember { MutableInteractionSource() }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showPlayback) {
-            AppleRoundButton(AppleIcons.Shuffle, shuffleLabel, onShuffle)
-            Row(
-                Modifier.width(132.dp).height(40.dp).applePressResponse(playInteractions).background(AppleStyleColors.Text, AppleContinuousPillShape)
-                    .clickable(interactionSource = playInteractions, indication = null,
-                        role = Role.Button, onClick = onPlayAll),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
-                Spacer(Modifier.size(6.dp))
-                Text(playLabel ?: stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val playInteractions = remember { MutableInteractionSource() }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showPlayback) {
+                AppleRoundButton(AppleIcons.Shuffle, shuffleLabel, onShuffle)
+                Row(
+                    Modifier.width(132.dp).height(40.dp).applePressResponse(playInteractions).background(AppleStyleColors.Text, AppleContinuousPillShape)
+                        .clickable(interactionSource = playInteractions, indication = null,
+                            role = Role.Button, onClick = onPlayAll),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
+                    Spacer(Modifier.size(6.dp))
+                    Text(playLabel ?: stringResource(Res.string.play), style = AppleStyleTypography.button, color = Color.Black, maxLines = 1)
+                }
+            }
+            if (onDownload != null) {
+                AppleRoundButton(
+                    if (isDownloaded) AppleIcons.Checkmark else MetrolistIcons.Outlined.Download,
+                    stringResource(if (isDownloaded) Res.string.filter_downloaded else Res.string.action_download),
+                    onDownload, selected = isDownloaded,
+                )
+            } else if (onFavorite != null) {
+                AppleRoundButton(
+                    if (isFavorite) AppleIcons.Checkmark else AppleIcons.Plus,
+                    stringResource(if (isFavorite) Res.string.remove_from_library else Res.string.add_to_library),
+                    onFavorite, selected = isFavorite,
+                )
             }
         }
-        if (onDownload != null) {
-            AppleRoundButton(
-                if (isDownloaded) AppleIcons.Checkmark else MetrolistIcons.Outlined.Download,
-                stringResource(if (isDownloaded) Res.string.filter_downloaded else Res.string.action_download),
-                onDownload, selected = isDownloaded,
-            )
-        } else if (onFavorite != null) {
-            AppleRoundButton(
-                if (isFavorite) AppleIcons.Checkmark else AppleIcons.Plus,
-                stringResource(if (isFavorite) Res.string.remove_from_library else Res.string.add_to_library),
-                onFavorite, selected = isFavorite,
-            )
+        if (onAddSong != null) {
+            val addInteractions = remember { MutableInteractionSource() }
+            Row(Modifier.height(48.dp).applePressResponse(addInteractions, clipContent = false).appleGlass(AppleContinuousPillShape)
+                .clickable(interactionSource = addInteractions, indication = null, role = Role.Button, onClick = onAddSong)
+                .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(AppleIcons.Plus, null, Modifier.size(18.dp), tint = Color.White)
+                Text(stringResource(Res.string.add_songs), style = AppleStyleTypography.button, color = Color.White)
+            }
         }
     }
 }

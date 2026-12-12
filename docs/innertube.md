@@ -21,6 +21,16 @@ Only the InnerTube locale maps the language to a YouTube-accepted `hl`, trying t
 
 If no tag is accepted, `hl` is blank and InnerTubeX v0.13.1 or later leaves it out of the request context, so YouTube picks the language from the IP address and request headers.
 
+## Home refresh and artist recommendation shelves
+
+Home keeps `reloadContinuationData` separate from `nextContinuationData`. Pull-to-refresh uses the last server-provided reload token for the selected feed when the account/session and content locale still match. Pagination continues to use only the next-page token. Token parsing scans the continuation entries instead of assuming the first entry is a next-page token.
+
+Reload responses replace the current feed through the normal Home load path. Missing chip headers retain the current filter choices. A failed or empty reload response falls back to a fresh initial browse request. When no reload token is available, Home also makes the initial browse request. The server can still return the same recommendations; the app does not invent new tracks, rotate visitor identity or shuffle unchanged shelves to simulate a successful refresh. Reload tokens remain in memory, not in the persisted startup snapshot. Downloads, settings and account data are not cleared.
+
+Artist-context shelves include the artist header identity and title in their merge key, so a generic browse destination cannot join different artist recommendations under the first heading. Modern Home shows the shelf's context label, such as the API's localized equivalent of "Similar to", above its title. These are related recommendations, not an artist's discography. A related shelf retains its returned songs even when another shelf already showed them, instead of losing those songs to page-wide deduplication and leaving only the remaining albums/playlists. Metadata lookup for related shelves requires a matching heading/destination rather than inferring an artist from a shared item.
+
+Validation for this follow-up is static source parsing/import/named-argument and diff review only. A reduced wire-shape fixture extends `YouTubeItemParserTest` for separate reload/next tokens in either order, but has not been executed. No Gradle build, live YouTube call or device validation was run. Check repeated refresh with a populated signed-in feed, guest mode, filtered Home, offline/retry, account/locale changes, pagination after refresh and different artist-related headings. Newly returned content and continued animation smoothness require device verification.
+
 ## Pagination
 
 App callers use `shared/src/commonMain/kotlin/com/metrolist/shared/api/YouTubeRepository.kt`.

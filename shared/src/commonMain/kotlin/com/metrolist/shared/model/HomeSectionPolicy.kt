@@ -49,7 +49,7 @@ fun mergeAndDeduplicateHomeSections(
 
     val result = mutableListOf<HomeSection>()
     var firstLibraryIndex = -1
-    val seenBrowseDestinations = mutableMapOf<Pair<String, String?>, Int>()
+    val seenBrowseDestinations = mutableMapOf<HomeSectionDestination, Int>()
     val seenUnparameterizedTitles = mutableMapOf<String, Int>()
 
     for (section in sections) {
@@ -68,20 +68,20 @@ fun mergeAndDeduplicateHomeSections(
                 firstLibraryIndex = result.size
                 result.add(section.copy(items = uniqueItems))
                 destination?.let { seenBrowseDestinations[it] = firstLibraryIndex }
-                if (destination?.second == null) titleKey?.let { seenUnparameterizedTitles[it] = firstLibraryIndex }
+                if (destination?.params == null) titleKey?.let { seenUnparameterizedTitles[it] = firstLibraryIndex }
             } else {
                 val existing = result[firstLibraryIndex]
                 val mergedItems = (existing.items + uniqueItems).distinctBy(::canonicalHomeItemId)
                 result[firstLibraryIndex] = existing.copy(items = mergedItems)
                 destination?.let { seenBrowseDestinations[it] = firstLibraryIndex }
-                if (destination?.second == null) titleKey?.let { seenUnparameterizedTitles[it] = firstLibraryIndex }
+                if (destination?.params == null) titleKey?.let { seenUnparameterizedTitles[it] = firstLibraryIndex }
             }
             continue
         }
 
         val existingIndex =
             destination?.let { seenBrowseDestinations[it] }
-                ?: titleKey?.takeIf { destination?.second == null }?.let { seenUnparameterizedTitles[it] }?.takeIf { index ->
+                ?: titleKey?.takeIf { destination?.params == null }?.let { seenUnparameterizedTitles[it] }?.takeIf { index ->
                     // Identical labels can refer to different browse destinations.
                     val existingDestination = result[index].browseDestination()
                     destination == null || existingDestination == null || destination == existingDestination
@@ -94,12 +94,27 @@ fun mergeAndDeduplicateHomeSections(
             val index = result.size
             result.add(section.copy(items = uniqueItems))
             destination?.let { seenBrowseDestinations[it] = index }
-            if (destination?.second == null) titleKey?.let { seenUnparameterizedTitles.getOrPut(it) { index } }
+            if (destination?.params == null) titleKey?.let { seenUnparameterizedTitles.getOrPut(it) { index } }
         }
     }
 
     return result
 }
 
-private fun HomeSection.browseDestination(): Pair<String, String?>? =
-    browseId?.takeIf(String::isNotBlank)?.let { id -> id to params?.takeIf(String::isNotBlank) }
+private data class HomeSectionDestination(
+    val browseId: String,
+    val params: String?,
+    val artistContext: Pair<String?, String>?,
+)
+
+private fun HomeSection.browseDestination(): HomeSectionDestination? =
+    browseId?.takeIf(String::isNotBlank)?.let { id ->
+        // Related-artist shelves can share a generic destination without sharing a subject.
+        val artistContext =
+            if (id.startsWith("FEmusic_similar") || headerBrowseId?.startsWith("UC") == true) {
+                headerBrowseId to title.trim().lowercase()
+            } else {
+                null
+            }
+        HomeSectionDestination(id, params?.takeIf(String::isNotBlank), artistContext)
+    }

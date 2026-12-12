@@ -67,11 +67,13 @@ internal fun AppleIconButton(
     glyphWidth: Dp = glyphSize,
     glyphHeight: Dp = glyphSize,
     glyphModifier: Modifier = Modifier,
+    clipContent: Boolean = true,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val foreground = if (glass) Color.White.copy(alpha = tint.alpha) else tint
     Box(
-        modifier.size(size).applePressResponse(interactions, enabled).then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
+        modifier.size(size).applePressResponse(interactions, enabled, clipContent = glass || clipContent)
+            .then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else if (clipContent) Modifier.clip(CircleShape) else Modifier)
             .semantics { this.selected = selected }
             .clickable(
                 interactionSource = interactions,
@@ -143,6 +145,7 @@ internal fun ApplePlayerControls(
                                 else -> Res.string.play
                             }),
                             onClick = onTogglePlay, size = 48.dp, glyphWidth = 36.dp, glyphHeight = 44.dp, tint = Color.White,
+                            clipContent = false,
                             glyphModifier = Modifier.playerMorphElement(PlayerMorphPart.Play, expanded = true),
                         )
                     }

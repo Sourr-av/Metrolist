@@ -344,6 +344,7 @@ data class HomePageData(
     val chips: List<Chip> = emptyList(),
     val sections: List<HomeSection> = emptyList(),
     val continuation: String? = null,
+    val refreshContinuation: String? = null,
 )
 
 @Serializable

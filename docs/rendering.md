@@ -134,3 +134,11 @@ Native checks must cover interrupted motion, missing and portrait artwork, theme
 Light-theme Liquid backgrounds use a white wash with dark controls. Fullscreen video backdrops retain light controls. Lyrics use the same foreground polarity for blending and contrast scrims; additive blending applies only to light text.
 
 The landscape fullscreen contrast wash covers the sharp artwork as well as its backdrop, so tablet controls remain legible when opening the queue narrows the player pane.
+
+## Modern collection navigation glass capture
+
+Album/playlist navigation glass previously registered the solid page, scrolling clear cover, reflected continuation and individual text nodes as independent sources of one button scene. Source layers moving beyond a lazy header's clipped area could still contribute at its boundary; the reported white horizontal flash is consistent with that capture topology, but has not been reproduced or confirmed on a device here.
+
+Navigation buttons now sample one viewport-sized composited source: an opaque collection background plus the visible scrolling content, clipped to the viewport. The reflected album backdrop and cover fades remain visible in the page, but are no longer independent sources in the navigation buttons' state. Nested playback/header controls get their own button scene. Capturing their rendered result in the outer viewport is safe because their effects sample that different state, not the state capturing them. Navigation effects remain siblings outside the captured viewport. Selection without navigation does not need that source.
+
+This preserves the existing frost, refraction, tint, artwork requests, album continuation and springs rather than hiding the flash with a new opaque strip or motion blur. It adds a viewport recording for the navigation scene; no claim about device frame timing or elimination of all glass artifacts is made. The player/dock sampling implementation is unchanged. Verify a white-cover album scrolling slowly and rapidly through its first song and in reverse, header recycling, navigation away/back, playlist search and selection, orientation changes, and both navigation and dock glass. If the dock alone still flashes, inspect its separate scene rather than assuming this navigation fix covers it.

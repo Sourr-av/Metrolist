@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -24,12 +25,13 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.fletchmckee.liquid.liquid
 
 /** One frosted, edge-to-edge material over the entire scrolling navigation scene. */
 @Composable
-fun AppleRootGlassHeader(source: AppleGlassBackdrop, content: @Composable BoxScope.() -> Unit) {
+fun AppleRootGlassHeader(source: AppleGlassBackdrop, topInset: Dp = 0.dp, content: @Composable BoxScope.() -> Unit) {
     var bounds by remember(source) { mutableStateOf<Rect?>(null) }
     val canSample by remember(source) {
         derivedStateOf(structuralEqualityPolicy()) {
@@ -71,6 +73,7 @@ fun AppleRootGlassHeader(source: AppleGlassBackdrop, content: @Composable BoxSco
             drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, size.height - 0.25.dp.toPx()),
                 Offset(size.width, size.height - 0.25.dp.toPx()), 0.5.dp.toPx())
         })
-        content()
+        // Reserve the status area inside the material, not outside its sampled bounds.
+        Box(Modifier.fillMaxWidth().padding(top = topInset), content = content)
     }
 }

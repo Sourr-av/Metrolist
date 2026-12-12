@@ -2,7 +2,9 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog as MaterialAlertDialog
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -12,8 +14,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material3.AlertDialog as MaterialAlertDialog
-import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
+import com.metrolist.shared.ui.apple.AppleAlertContent
+import com.metrolist.shared.ui.apple.AppleModalTheme
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 
 // Android dialog windows replace LocalDensity, so restore the app appearance scale inside them.
 
@@ -59,6 +62,16 @@ fun AlertDialog(
         @Composable {
             Box(if (outlineActions) Modifier.focusOutline(CircleShape) else Modifier) { WithDensity(density, slot) }
         }
+    }
+    if (modernCollectionLayoutEnabled()) {
+        MaterialBasicAlertDialog(onDismissRequest, modifier.popupMotion(), properties) {
+            WithDensity(density) {
+                AppleModalTheme(enabled = true) {
+                    AppleAlertContent(action(confirmButton), dismissButton?.let(action), icon, title, text)
+                }
+            }
+        }
+        return
     }
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,

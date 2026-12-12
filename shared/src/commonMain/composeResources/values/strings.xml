@@ -5656,4 +5656,5 @@
     <string name="comment_more_replies">Show more replies</string>
     <string name="comment_replies_empty">No replies are available.</string>
     <string name="comment_replies_failed">Could not load replies. Please try again.</string>
+    <string name="add_songs">Add Songs</string>
 </resources>

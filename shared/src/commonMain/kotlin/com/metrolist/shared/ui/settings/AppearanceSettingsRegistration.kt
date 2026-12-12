@@ -533,7 +533,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 }
             }
         }
-        if (host.platform != SettingsPlatform.DESKTOP) {
+        if (host.platform == SettingsPlatform.IOS) {
             group("misc", stringResource(Res.string.appearance_misc)) {
                 switch(
                     id = "haptics",

@@ -1,5 +1,7 @@
 package com.metrolist.shared.api
 
+import com.metrolist.shared.api.YouTubeResponseParser.continuationToken
+import com.metrolist.shared.api.YouTubeResponseParser.homeReloadToken
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.MUSIC_VIDEO_TYPE_LIVE
 import com.metrolist.shared.model.MUSIC_VIDEO_TYPE_OMV
@@ -16,6 +18,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class YouTubeItemParserTest {
+    @Test
+    fun homeReloadAndNextPageTokensAreDistinctRegardlessOfWireOrder() {
+        val continuations = listOf(
+            """{"reloadContinuationData":{"continuation":"refresh-feed"}}""",
+            """{"nextContinuationData":{"continuation":"next-page"}}""",
+        )
+        for (entries in listOf(continuations, continuations.reversed())) {
+            val section = Json.parseToJsonElement("""{"continuations":[${entries.joinToString(",")}]}""").jsonObject
+            assertEquals("refresh-feed", section.homeReloadToken())
+            assertEquals("next-page", section.continuationToken())
+        }
+        val nextOnly = Json.parseToJsonElement("""{"continuations":[${continuations.last()}]}""").jsonObject
+        assertNull(nextOnly.homeReloadToken())
+        val reloadOnly = Json.parseToJsonElement("""{"continuations":[${continuations.first()}]}""").jsonObject
+        assertNull(reloadOnly.continuationToken())
+    }
+
     @Test
     fun albumNavigationTakesPriorityOverTheThumbnailPlayAction() {
         val item =

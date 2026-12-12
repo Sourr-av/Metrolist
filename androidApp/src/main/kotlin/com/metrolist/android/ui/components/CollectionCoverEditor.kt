@@ -13,6 +13,7 @@ import com.metrolist.android.utils.readPlaylistCover
 import com.metrolist.shared.playlist.storeCollectionCover
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.CollectionCoverDialog
+import com.metrolist.shared.ui.components.libraryArtwork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
@@ -51,6 +52,7 @@ fun CollectionCoverEditor(
         }
     CollectionCoverDialog(
         hasCover = Settings.shared.collectionCovers[type] != null,
+        coverUrl = libraryArtwork(type, customThumbnail = Settings.shared.collectionCovers[type]),
         busy = busy,
         failed = failed,
         onChoose = { picker.launch("image/*") },

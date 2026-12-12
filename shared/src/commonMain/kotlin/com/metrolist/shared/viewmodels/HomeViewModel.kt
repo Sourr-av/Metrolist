@@ -694,6 +694,7 @@ class HomeViewModel(
         isRefresh: Boolean = false,
         onComplete: () -> Unit = {},
         primaryPageOverride: HomePageData? = null,
+        refreshContinuation: String? = null,
     ) {
         val isFiltered = isFilteredHome(params, browseId)
         val hadIncompleteAllContent = allContentReloadRequired || cachedAllContent?.isAllContentPending == true
@@ -701,6 +702,7 @@ class HomeViewModel(
         val loadStartedAt = TimeSource.Monotonic.markNow()
         val generation = ++contentLoadGeneration
         val sessionKey = GlobalYouTube.innerTube.sessionSnapshot().homeCacheSessionKey()
+        val previousChips = _uiState.value.chips
         cancelPagination()
         cachedAllContent = cachedAllContent?.withoutChipFeeds()
         _uiState.update { it.withoutChipFeeds().copy(isRefreshing = isRefresh, loadMoreError = false) }
@@ -733,7 +735,21 @@ class HomeViewModel(
                             async {
                                 primaryPageOverride?.let { Result.success(it) }
                                     ?: homeRequestResult("primary home") {
-                                        GlobalYouTubeRepository.instance.getHomePageData(params, browseId)
+                                        val repository = GlobalYouTubeRepository.instance
+                                        // Reload tokens refresh this feed; pagination tokens append to it.
+                                        // An expired/unsupported reload falls back to a fresh initial request.
+                                        val reloaded = refreshContinuation?.let { token ->
+                                            try {
+                                                repository.getHomePageData(params, browseId, refreshContinuation = token)
+                                                    .takeIf { it.sections.isNotEmpty() }
+                                                    ?.let { page -> page.copy(chips = page.chips.ifEmpty { previousChips }) }
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (_: Exception) {
+                                                null
+                                            }
+                                        }
+                                        reloaded ?: repository.getHomePageData(params, browseId)
                                     }
                             }
                         val authenticatedSpeedDialSectionsDeferred =
@@ -811,6 +827,7 @@ class HomeViewModel(
                                             chips = homeChipsForSelection(homePageData.chips, state.selectedChip),
                                             userPlaylists = userPlaylists,
                                         ).copy(
+                                            refreshContinuation = homePageData.refreshContinuation,
                                             trending = chartSections.flatMap { it.items.filterIsInstance<SongItem>() },
                                             albumCharts = chartSections.flatMap { it.items.filterIsInstance<AlbumItem>() },
                                             quickPicks = findSectionSongs(hydratedPrimarySections, "FEmusic_quickpicks"),
@@ -974,6 +991,7 @@ class HomeViewModel(
                                 isLoadingMore = loadingMoods,
                                 chips = homeChipsForSelection(homePageData.chips, _uiState.value.selectedChip),
                                 continuation = homePageData.continuation,
+                                refreshContinuation = homePageData.refreshContinuation,
                                 trending =
                                     findSectionsByBrowseId(sections, "FEmusic_charts")
                                         .flatMap { it.items.filterIsInstance<SongItem>() }
@@ -1558,12 +1576,18 @@ class HomeViewModel(
 
     fun refresh(onComplete: () -> Unit) {
         chipContentCache = emptyMap()
-        val selectedChip = _uiState.value.selectedChip?.takeUnless { Settings.shared.hidePodcasts && it.isPodcastChip }
+        val state = _uiState.value
+        val selectedChip = state.selectedChip?.takeUnless { Settings.shared.hidePodcasts && it.isPodcastChip }
         loadHomeData(
             params = selectedChip?.params,
             browseId = selectedChip?.browseId ?: "FEmusic_home",
             isRefresh = true,
             onComplete = onComplete,
+            refreshContinuation = state.refreshContinuation.takeIf {
+                selectedChip == state.selectedChip &&
+                    state.contentLocaleSignature == currentContentLocaleSignature() &&
+                    state.sessionKey == GlobalYouTube.innerTube.sessionSnapshot().homeCacheSessionKey()
+            },
         )
     }
 
@@ -1955,6 +1979,7 @@ class HomeViewModel(
         val selectedChip: Chip? = null,
         val chips: List<Chip> = emptyList(),
         val continuation: String? = null,
+        @Transient val refreshContinuation: String? = null,
         @Transient val chipFeeds: List<HomeChipFeed> = emptyList(),
         @Transient val usedHomeChips: List<Chip> = emptyList(),
         @Transient val chipFeedGeneration: Long = 0,
@@ -2085,6 +2110,7 @@ internal fun homeContentForAllSelection(
             podcasts = emptyList(),
             similarRecommendations = emptyList(),
             continuation = null,
+            refreshContinuation = null,
             sections = emptyList(),
             chipFeeds = emptyList(),
             selectedChip = null,

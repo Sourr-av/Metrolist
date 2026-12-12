@@ -344,16 +344,21 @@ internal object YouTubeResponseParser {
                 ?.contentOrNull
     }
 
-    internal fun JsonObject.continuationToken(): String? =
+    internal fun JsonObject.continuationToken(): String? = continuationToken("nextContinuationData")
+
+    internal fun JsonObject.homeReloadToken(): String? = continuationToken("reloadContinuationData")
+
+    private fun JsonObject.continuationToken(kind: String): String? =
         get("continuations")
             ?.jsonArray
-            ?.getOrNull(0)
-            ?.jsonObject
-            ?.get("nextContinuationData")
-            ?.jsonObject
-            ?.get("continuation")
-            ?.jsonPrimitive
-            ?.contentOrNull
+            ?.firstNotNullOfOrNull { entry ->
+                entry.jsonObject[kind]
+                    ?.jsonObject
+                    ?.get("continuation")
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    ?.takeIf(String::isNotBlank)
+            }
 
     private fun JsonObject.flexColumnTextObject(index: Int): JsonObject? =
         get("flexColumns")

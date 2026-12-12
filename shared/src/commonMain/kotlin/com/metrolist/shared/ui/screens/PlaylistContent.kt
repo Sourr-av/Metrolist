@@ -440,7 +440,7 @@ fun PlaylistContent(
                                         onAuthorClick = onArtistClick,
                                         fallbackIcon = fallbackIcon,
                                         actions =
-                                            if (showPlayback || onAddToLibrary != null) {
+                                            if (showPlayback || onAddToLibrary != null || (modernLayout && onAddSong != null)) {
                                                 {
                                                     PlaylistHeaderActions(
                                                         onPlayAll = onPlayAll,
@@ -451,6 +451,7 @@ fun PlaylistContent(
                                                         isFavorite = isFavorite,
                                                         onFavorite = onAddToLibrary,
                                                         buttonHeight = 48.dp,
+                                                        onAddSong = onAddSong.takeIf { !selectionActive },
                                                     )
                                                 }
                                             } else {
@@ -639,7 +640,7 @@ fun PlaylistContent(
                                             isMedium = isMedium,
                                             mediumArtworkSize = mediumArtworkSize,
                                             actions =
-                                                if (showPlayback || onAddToLibrary != null) {
+                                                if (showPlayback || onAddToLibrary != null || (modernLayout && onAddSong != null)) {
                                                     {
                                                         PlaylistHeaderActions(
                                                             onPlayAll = onPlayAll,
@@ -650,6 +651,7 @@ fun PlaylistContent(
                                                             isFavorite = isFavorite,
                                                             onFavorite = onAddToLibrary,
                                                             buttonHeight = 40.dp,
+                                                            onAddSong = onAddSong.takeIf { !selectionActive },
                                                         )
                                                     }
                                                 } else {
