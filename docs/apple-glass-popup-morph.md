@@ -52,3 +52,24 @@ Static parsing/import/named-argument and whitespace inspection only; no builds
 or tests. Device follow-up: top-left/top-right/bottom-left/bottom-right triggers,
 short-screen menu scrolling, source disappearance/restoration, queue seekbar
 clearance, timer/profile placement, opening/dismissal and spring overshoot.
+
+## Plain-button origins
+
+Corner anchoring is now independent of whether the source has a glass background.
+Every valid captured source in the modern layout sets `anchorToSource`; only actual
+glass sources set `glassMorph`. Plain three-dot buttons therefore use the same
+corner placement, available-quadrant sizing and player-region clearance as glass
+buttons, without pretending the plain icon already has a glass surface. Shared
+AppleIconButton now registers non-glass sources automatically as well.
+
+The ordinary popup's scale-in uses the chosen source corner as its transform
+origin, so it cannot slide an otherwise correctly positioned menu by scaling
+about its center. The full-window dialog wrapper does not scale its entire
+viewport around a separate anchored panel. Sleep Timer uses the same anchored
+host for both glass and non-glass triggers. Glass lens interpolation/source
+visibility behavior is unchanged; plain song/card rows are not hidden by menus.
+Legacy layout and popups with no valid source keep their prior presentation.
+
+Validation remains static only; verify plain collection/Home three-dot menus,
+long-press song/card menus, opposite screen edges, small screens, and repeat
+opening/closing on device. No builds or tests run.

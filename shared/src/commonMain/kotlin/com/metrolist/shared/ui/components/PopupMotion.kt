@@ -19,6 +19,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
+import kotlin.math.abs
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +56,7 @@ internal class PopupSession {
     val glassProgress = Animatable(0f)
     val glassTargetAttached = mutableStateOf(false)
     var glassMorph = false
+    var anchorToSource = false
     val sheetVisible = mutableStateOf(false)
     var origin: NavigationPopupOrigin? = null
 }
@@ -79,6 +84,7 @@ private fun rememberPopupSession(visible: Boolean): PopupSession {
     val modern = com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled()
     if (session.state.request(visible) && visible) {
         session.origin = containers?.takePopupSource()
+        session.anchorToSource = modern && session.origin != null
         session.glassMorph = modern && session.origin?.glass == true
     }
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -131,12 +137,26 @@ fun PopupVisibility(
 }
 
 @Composable
-fun Modifier.popupMotion(interactive: Boolean = true): Modifier {
+fun Modifier.popupMotion(interactive: Boolean = true, scaleContent: Boolean = true): Modifier {
     val session = LocalPopupSession.current ?: rememberPopupSession(true)
-    return graphicsLayer {
+    var bounds by remember(session) { mutableStateOf<Rect?>(null) }
+    val measured = if (session.anchorToSource) onGloballyPositioned {
+        val topLeft = it.positionOnScreen()
+        bounds = Rect(topLeft.x, topLeft.y, topLeft.x + it.size.width, topLeft.y + it.size.height)
+    } else this
+    return measured.graphicsLayer {
         val morphing = session.glassMorph && session.glassTargetAttached.value
-        alpha = if (morphing) 1f else session.alpha.value.coerceIn(0f, 1f)
-        scaleX = if (morphing) 1f else session.scale.value
+        val source = session.origin?.screenBounds
+        val target = bounds
+        // Plain triggers share the menu's placement rule; their scale-in must also keep
+        // that corner fixed instead of nudging an otherwise correctly placed rectangle.
+        transformOrigin = if (session.anchorToSource && source != null && target != null) TransformOrigin(
+            if (abs(source.left - target.left) <= abs(source.right - target.right)) 0f else 1f,
+            if (abs(source.top - target.top) <= abs(source.bottom - target.bottom)) 0f else 1f,
+        ) else TransformOrigin.Center
+        alpha = if (session.anchorToSource && target == null) 0f
+            else if (morphing) 1f else session.alpha.value.coerceIn(0f, 1f)
+        scaleX = if (morphing || (session.anchorToSource && !scaleContent)) 1f else session.scale.value
         scaleY = scaleX
     }.blockInput(!session.state.acceptsInput || !interactive)
 }
@@ -149,7 +169,7 @@ internal fun Modifier.popupWindowBounds(
     positionProvider: PopupPositionProvider? = null,
 ): Modifier {
     val origin = LocalPopupSession.current?.origin ?: return this
-    val anchoredGlass = LocalPopupSession.current?.glassMorph == true
+    val anchored = LocalPopupSession.current?.anchorToSource == true
     val margin = with(LocalDensity.current) { 16.dp.roundToPx() }
     var contentBounds by remember { mutableStateOf(Rect.Zero) }
     val acceptsInput = LocalPopupSession.current?.state?.acceptsInput != false
@@ -179,9 +199,9 @@ internal fun Modifier.popupWindowBounds(
             val anchoredHeight = maxOf(region.bottom - anchor.top, anchor.bottom - region.top)
                 .coerceIn(1, region.height.coerceAtLeast(1))
             val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0,
-                maxWidth = if (anchoredGlass) anchoredWidth else width,
-                maxHeight = if (anchoredGlass) anchoredHeight else height))
-            val offset = if (anchoredGlass) anchoredGlassPopupOffset(origin.windowBounds.roundToIntRect(),
+                maxWidth = if (anchored) anchoredWidth else width,
+                maxHeight = if (anchored) anchoredHeight else height))
+            val offset = if (anchored) anchoredGlassPopupOffset(origin.windowBounds.roundToIntRect(),
                 IntSize(child.width, child.height), region) else
                 positionProvider?.calculatePosition(
                     origin.windowBounds.roundToIntRect(),
@@ -214,7 +234,8 @@ fun Dialog(
     val session = LocalPopupSession.current ?: rememberPopupSession(true)
     PlatformDialog(onDismissRequest, properties) {
         CompositionLocalProvider(LocalDensity provides density, LocalPopupSession provides session) {
-            Box(Modifier.popupMotion()) { content() }
+            // A fullscreen window must not scale a separately anchored dialog panel.
+            Box(Modifier.popupMotion(scaleContent = false)) { content() }
         }
     }
 }

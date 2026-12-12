@@ -162,3 +162,14 @@ The Android dock source used a transparent Column over the navigation scaffold's
 The dock and Home/Library header captures now include the navigation background inside their recorded content. This replaces the sharp underlay with the sampled material instead of adding a translucent blurred copy over it. The header keeps its requested fixed frost; dock controls still read all persisted glass settings. Foreground text/icons, dimensions, source/effect separation and player morph geometry are unchanged.
 
 Validation is static only. No build or device rendering was run. On the phone, compare Home, Search and Library with the same nonzero frost setting, scroll artwork and text behind the dock/header, and check clear frost, expansion/collapse and Modern OFF.
+
+## Song long-press feedback: no white wash
+
+The shared modern `AppleBouncyIndication` no longer paints its pressure-driven
+white gradient over song/card content. Its existing spring, enlargement scales,
+release impulse and cancellation remain unchanged. Keyboard-focus and mouse-hover
+feedback are retained, as are the separate sheen effects owned by dedicated glass
+buttons. This removes the white overlay during a held song press without removing
+the enlargement animation or disabling the row's interaction indication.
+
+Static source inspection only; no builds/tests or device rendering verification.

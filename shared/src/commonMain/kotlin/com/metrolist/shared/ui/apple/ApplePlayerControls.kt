@@ -48,6 +48,7 @@ import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.unmute
 import com.metrolist.shared.generated.resources.volume
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
 import org.jetbrains.compose.resources.stringResource
@@ -73,7 +74,9 @@ internal fun AppleIconButton(
     val interactions = remember { MutableInteractionSource() }
     val foreground = if (glass) Color.White.copy(alpha = tint.alpha) else tint
     Box(
-        modifier.size(size).applePressResponse(interactions, enabled, clipContent = glass || clipContent)
+        modifier.size(size)
+            .then(if (!glass) Modifier.navigationPopupSource(CircleShape) else Modifier)
+            .applePressResponse(interactions, enabled, clipContent = glass || clipContent)
             .then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else if (clipContent) Modifier.clip(CircleShape) else Modifier)
             .semantics { this.selected = selected }
             .clickable(

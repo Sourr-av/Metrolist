@@ -39,7 +39,7 @@ internal fun anchoredGlassPopupOffset(source: IntRect, size: IntSize, region: In
 @Composable
 internal fun GlassAnchoredDialogHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val session = LocalPopupSession.current
-    val origin = session?.takeIf { it.glassMorph }?.origin
+    val origin = session?.takeIf { it.anchorToSource }?.origin
     var screenOrigin by remember { mutableStateOf<Offset?>(null) }
     Layout(modifier = modifier.onGloballyPositioned { screenOrigin = it.positionOnScreen() },
         content = { Box { content() } }) { measurables, constraints ->
