@@ -10,6 +10,7 @@ import com.metrolist.android.R
 import com.metrolist.android.models.decodePersistPlayerState
 import com.metrolist.android.playback.playbackWidgetState
 import com.metrolist.android.playback.restoredPlaybackState
+import com.metrolist.shared.model.isLive
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
