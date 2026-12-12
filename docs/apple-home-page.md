@@ -12,9 +12,9 @@ History is available inside that account menu on modern Home, using the existing
 
 `AppleHomeContent.kt` presents existing `HomeShelfCache`/`HomeShelfBuilder` data, after existing section-visibility/settings filters:
 
-1. Promote the first actual album/playlist-bearing shelf to a large featured-card carousel (near-page width, 16dp corners, inset square art, real title/author/description when supplied).
-2. Put existing `keep_listening` next when available; retain its actual source title rather than calling it "Recently Played" without proof of that meaning.
-3. Keep remaining real shelves in their original order, with SF section headings/chevrons, 156dp square covers (artist images circular), and four-row horizontal pages for song-only shelves below the featured shelf.
+1. Put existing From recent searches shelves first, matching the localized resource heading against the returned title, header title or context label. Do not create a shelf when the feed does not supply it.
+2. Among the other recommendations, promote the first actual album/playlist-bearing shelf, then retain the remaining recommendation order. The first visible shelf retains the large-card presentation; song-only shelves below it use four-row horizontal pages.
+3. Put Listen again after the other content, identified by `keep_listening` or its `FEmusic_listen_again` destination, even when it contains albums/playlists. If it is the only available shelf it remains visible rather than inventing filler content. Preserve its actual source title.
 
 No fabricated Top Picks, favourites playlist, editorial descriptions, artwork, account identities or counts. If no collection shelf exists, the actual first content shelf is shown; empty feeds produce no fake cards. Existing title/subtitle data and content identities are retained. The speed-dial/surprise launcher, chip shortcuts and Wrapped promotional card are omitted from this modern Home presentation, as are voice-recognition and shuffle floating action buttons. Playback/menu/recognition functionality elsewhere remains available. No settings are changed to hide or delete content globally.
 
@@ -35,3 +35,10 @@ Home header now has a black, fixed **64dp content row** below status-bar insets.
 A modern-Home `LifecycleResumeEffect` revalidates on returning/resuming while active and connected, unless an initial load/refresh/revalidation/content load or chip reset is already in progress. This calls the existing refresh pipeline (API home plus fresh local most-played query) rather than only displaying the retained first snapshot. Existing pull-to-refresh remains. No DB data is modified and no fake/random reshuffle is added: the server can legitimately return the same Listen Again songs. No promise of a different ordering per request. Verify resume/navigation and playback→return→Home with signed-in/out accounts and offline states.
 
 Static checks only; no build/device or Kotlin-test execution.
+
+
+## Home order follow-up
+
+The ordering change is limited to modern mobile Home. Shelf items, keys, visibility, playback callbacks, pagination and stored history are unchanged. Matching the search context uses the existing UI resource, not a hardcoded English heading. A server heading returned in a different content language from the app UI may not match; there is no confirmed stable recent-search browse identifier in the available fixtures. No local search history is copied into Home.
+
+Updated ordering fixtures cover search-first placement, album-bearing Listen again demotion, localized context labels, API destination matching, sparse feeds and stable remaining order. Fixtures were not executed. Validation is static Kotlin/import/named-argument and diff checks only, without a build or device test. On-device checks should include Home refresh/pagination, section visibility and return-to-Home scroll position.

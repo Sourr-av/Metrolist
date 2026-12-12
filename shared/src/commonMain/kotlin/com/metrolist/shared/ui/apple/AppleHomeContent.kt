@@ -37,19 +37,28 @@ internal fun AppleHomeTheme(enabled: Boolean, content: @Composable () -> Unit) {
 }
 
 /** Present real, already-filtered shelves only. Speed-dial shortcuts are not editorial content. */
-internal fun appleHomeShelfOrder(shelves: List<HomeShelf>): List<HomeShelf> {
+internal fun appleHomeShelfOrder(shelves: List<HomeShelf>, recentSearchesTitle: String): List<HomeShelf> {
     val content = shelves.filter { it.items.isNotEmpty() && it.style != HomeShelfStyle.SPEED_DIAL }
-    val featured = content.firstOrNull { shelf -> shelf.items.any { it is AlbumItem || it is PlaylistItem } }
-    val recent = content.firstOrNull { it.key == "keep_listening" && it !== featured }
-    return listOfNotNull(featured, recent) + content.filter { it !== featured && it !== recent }
+    val (listenAgain, recommendations) = content.partition {
+        it.key == "keep_listening" || it.browseId?.startsWith("FEmusic_listen_again") == true
+    }
+    // Match the localized heading, including shelves whose context is in the subtitle.
+    val (searches, other) = recommendations.partition { shelf ->
+        listOfNotNull(shelf.title, shelf.headerTitle, shelf.label).any {
+            it.trim().equals(recentSearchesTitle.trim(), ignoreCase = true)
+        }
+    }
+    val featured = other.firstOrNull { shelf -> shelf.items.any { it is AlbumItem || it is PlaylistItem } }
+    return searches + listOfNotNull(featured) + other.filter { it !== featured } + listenAgain
 }
 
 internal fun LazyListScope.appleHomeShelves(
     shelves: List<HomeShelf>, onItemClick: (YTItem) -> Unit, onVideoItemClick: (YTItem) -> Unit,
     onItemLongClick: ((YTItem) -> Unit)?, onShelfClick: ((HomeShelf) -> Unit)?,
     currentSongId: State<String?>, isPlaying: State<Boolean>, isItemEnabled: (YTItem) -> Boolean,
+    recentSearchesTitle: String,
 ) {
-    val ordered = appleHomeShelfOrder(shelves)
+    val ordered = appleHomeShelfOrder(shelves, recentSearchesTitle)
     itemsIndexed(ordered, key = { _, shelf -> shelf.key }, contentType = { index, shelf ->
         when {
             index == 0 -> "apple_home_featured_shelf"
