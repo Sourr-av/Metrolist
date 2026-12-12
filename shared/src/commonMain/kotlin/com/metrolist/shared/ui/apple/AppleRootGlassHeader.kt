@@ -39,11 +39,13 @@ fun AppleRootGlassHeader(source: AppleGlassBackdrop, topInset: Dp = 0.dp, conten
         }
     }
     val hasRenderEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
-    Box(Modifier.fillMaxWidth().onGloballyPositioned { bounds = it.boundsInWindow() }.clipToBounds()) {
+    Box(Modifier.fillMaxWidth().onGloballyPositioned { bounds = it.boundsInWindow() }
+        .clipToBounds().background(Color.Black)) {
         if (canSample) {
             key(source) {
-                // Capture beyond the visible strip before blurring. Content approaching
-                // from below contributes its real colour instead of a painted glow.
+                // The source starts at the window's top edge. Extending above it records
+                // transparent rows, whose blurred alpha exposes the sharp page underneath.
+                // Keep only bottom overscan; Liquid's CLAMP blur extends the filled top row.
                 Layout(content = {
                     Box(Modifier.liquid(source.state) {
                         shape = RectangleShape
@@ -59,13 +61,13 @@ fun AppleRootGlassHeader(source: AppleGlassBackdrop, topInset: Dp = 0.dp, conten
                 }, modifier = Modifier.matchParentSize()) { measurables, constraints ->
                     val overscan = 40.dp.roundToPx()
                     val material = measurables.single().measure(Constraints.fixed(
-                        constraints.maxWidth, constraints.maxHeight + overscan * 2,
+                        constraints.maxWidth, constraints.maxHeight + overscan,
                     ))
-                    layout(constraints.maxWidth, constraints.maxHeight) { material.place(0, -overscan) }
+                    layout(constraints.maxWidth, constraints.maxHeight) { material.place(0, 0) }
                 }
             }
         } else {
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.24f)))
+            Box(Modifier.matchParentSize().background(Color.Black))
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
             Color.White.copy(alpha = 0.045f), Color.White.copy(alpha = 0.015f),

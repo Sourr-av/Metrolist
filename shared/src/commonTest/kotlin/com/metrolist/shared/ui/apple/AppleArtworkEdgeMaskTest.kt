@@ -6,6 +6,16 @@ import kotlin.test.assertTrue
 
 class AppleArtworkEdgeMaskTest {
     @Test
+    fun albumMaskKeepsTheTopOpaqueAndOnlyFadesTheBottom() {
+        val stops = splitArtworkEdgeMaskStops(0f, 0.8f, fadeTop = false)
+        assertEquals(0f to 1f, stops.first())
+        assertEquals(0.8f to 1f, stops[1])
+        assertEquals(1f to 0f, stops.last())
+        assertTrue(stops.zipWithNext().all { (a, b) -> a.first < b.first })
+        assertTrue(stops.zipWithNext().all { (a, b) -> a.second >= b.second })
+    }
+
+    @Test
     fun maskHasTransparentEdgesAndAnUnmodifiedCentre() {
         val stops = splitArtworkEdgeMaskStops(64f / 360f, 1f - 28f / 360f)
         assertEquals(0f to 0f, stops.first())
