@@ -87,6 +87,7 @@ import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
 import com.metrolist.shared.ui.theme.uiEnhanced
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -259,6 +260,7 @@ fun BottomSheet(
 
                     val onDismiss = currentPrepareDismissal?.invoke()
                     velocityTracker.resetTracking()
+                    if (liquidMotion) velocityTracker.addPosition(down.uptimeMillis, down.position)
                     var verticalGesture: Boolean? = null
                     val drag =
                         awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
@@ -391,7 +393,7 @@ fun BottomSheet(
                 Layout(content = {
                     AppleGlassSurface(
                         modifier = Modifier.graphicsLayer { alpha = 1f - playerMorph.chromeAlpha },
-                        shape = RoundedCornerShape(30.dp * (1f - state.progress.coerceIn(0f, 1f))),
+                        shapeProvider = { RoundedCornerShape(30.dp * (1f - state.progress.coerceIn(0f, 1f))) },
                     ) { }
                 }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
                     val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
@@ -515,6 +517,7 @@ class BottomSheetState(
     private val spatialSpec: AnimationSpec<Dp>,
     private val isDismissible: Boolean = true,
     private val expansionOvershoot: Dp = 0.dp,
+    private val gestureVelocityToDp: ((Float) -> Dp)? = null,
 ) : DraggableState by draggableState {
     var collapsedBound by mutableStateOf(initialCollapsedBound)
         private set
@@ -696,6 +699,31 @@ class BottomSheetState(
         velocity: Float,
         onDismiss: (() -> Unit)?,
     ) {
+        val releaseVelocity = gestureVelocityToDp?.invoke(velocity)
+        if (releaseVelocity != null) {
+            // Project the gesture, then carry its velocity into the same spring. Do
+            // not restart at zero speed when the finger hands control to the sheet.
+            val decelerationRate = 0.99f
+            val projected = value + releaseVelocity * (decelerationRate / (1000f * (1f - decelerationRate)))
+            val anchor = when {
+                onDismiss != null && value < collapsedBound &&
+                    projected < dismissedBound + (collapsedBound - dismissedBound) / 2 -> DISMISSED_ANCHOR
+                projected < collapsedBound + (expandedBound - collapsedBound) / 2 -> COLLAPSED_ANCHOR
+                else -> EXPANDED_ANCHOR
+            }
+            val destination = when (anchor) {
+                DISMISSED_ANCHOR -> dismissedBound
+                COLLAPSED_ANCHOR -> collapsedBound
+                else -> expandedBound
+            }
+            onDismissComplete = if (anchor == DISMISSED_ANCHOR) onDismiss else null
+            changeAnchor(anchor)
+            coroutineScope.launch {
+                animatable.animateTo(destination, spatialSpec, initialVelocity = releaseVelocity)
+                if (anchor == DISMISSED_ANCHOR) completeDismissal()
+            }
+            return
+        }
         if (velocity > 250) {
             expand()
         } else if (velocity < -250) {
@@ -836,13 +864,13 @@ fun rememberBottomSheetState(
         }
     val currentDensity by rememberUpdatedState(density)
     val currentExpandedBound by rememberUpdatedState(expandedBound)
-    val spatialSpec = if (liquidMotion) AppleMotion.defaultSpatialSpec<Dp>() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+    val spatialSpec = if (liquidMotion) AppleMotion.playerExpansionSpec() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
     val state =
         remember(coroutineScope, spatialSpec, isDismissible, liquidMotion) {
             BottomSheetState(
                 draggableState =
                     DraggableState { delta ->
-                        coroutineScope.launch {
+                        coroutineScope.launch(start = if (liquidMotion) CoroutineStart.UNDISPATCHED else CoroutineStart.DEFAULT) {
                             animatable.snapTo((animatable.value - with(currentDensity) { delta.toDp() }).coerceAtMost(currentExpandedBound))
                         }
                     },
@@ -854,6 +882,7 @@ fun rememberBottomSheetState(
                 spatialSpec = spatialSpec,
                 isDismissible = isDismissible,
                 expansionOvershoot = expansionOvershoot,
+                gestureVelocityToDp = if (liquidMotion) { velocity: Float -> with(currentDensity) { velocity.toDp() } } else null,
             )
         }
     LaunchedEffect(state, dismissedBound, expandedBound, collapsedBound) {

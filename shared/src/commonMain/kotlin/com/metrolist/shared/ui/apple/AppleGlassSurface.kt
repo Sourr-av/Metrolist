@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -129,25 +130,35 @@ internal fun LiquidScope.appleLiquidMaterial(surfaceShape: Shape) {
 @Composable
 internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = AppleLiquidGlassStyle.Shape,
     sceneKey: Any? = null,
+    shapeProvider: (() -> Shape)? = null,
     content: @Composable BoxScope.() -> Unit) {
     val source = LocalAppleGlassBackdrop.current
     val surfaceShape = shape
     var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
-    val sourceBounds = source?.sourceBounds?.values?.toList().orEmpty()
-    val canSample = appleGlassSourceOverlaps(sourceBounds, effectBounds)
-    Box(modifier.onGloballyPositioned { effectBounds = it.boundsInWindow() }.clip(shape)) {
+    val canSample by remember(source) {
+        derivedStateOf(structuralEqualityPolicy()) { appleGlassSourceOverlaps(source?.sourceBounds?.values?.toList().orEmpty(), effectBounds) }
+    }
+    Box(modifier.onGloballyPositioned { effectBounds = it.boundsInWindow() }.graphicsLayer {
+        this.shape = shapeProvider?.invoke() ?: surfaceShape
+        clip = true
+    }) {
         if (source != null && canSample) {
             // Liquid can retain its last recorded layer when no source overlaps. Do not
-            // retain that effect node across invalid geometry, viewport or track changes.
-            key(source, sourceBounds, sceneKey) {
+            // retain that effect node while overlap is invalid or across track changes.
+            key(source, sceneKey) {
                 Box(Modifier.matchParentSize().liquid(source.state) {
-                    appleLiquidMaterial(surfaceShape)
+                    appleLiquidMaterial(shapeProvider?.invoke() ?: surfaceShape)
                 })
             }
         } else {
             Box(Modifier.matchParentSize().background(AppleLiquidGlassStyle.Fallback))
         }
-        Box(Modifier.matchParentSize().appleGlassFinish(shape))
+        Box(Modifier.matchParentSize().then(if (shapeProvider == null) Modifier.appleGlassFinish(shape) else
+            Modifier.background(AppleLiquidGlassStyle.Sheen).drawWithContent {
+                drawContent()
+                drawOutline(shapeProvider().createOutline(size, layoutDirection, this),
+                    AppleLiquidGlassStyle.OutlineColor, style = Stroke(AppleLiquidGlassStyle.OutlineWidth.toPx()))
+            }))
         CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
     }
 }

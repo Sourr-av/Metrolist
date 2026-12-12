@@ -236,13 +236,14 @@ internal fun modernSearchResultItems(state: SearchUiState): List<YTItem> =
 private fun AppleSearchField(query: String, text: SearchScreenText, change: (String) -> Unit,
     search: (String) -> Unit, home: () -> Unit, microphone: (() -> Unit)?, recognition: (() -> Unit)?, focusRequester: FocusRequester,
     modifier: Modifier) {
+    val fieldInteractions = remember { MutableInteractionSource() }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         AppleSearchCircle(AppleChromeIcons.Home, stringResource(Res.string.home), home)
-        AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp)) {
+        AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp).applePressResponse(fieldInteractions)) {
           Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).align(Alignment.Center)
               .padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
-            BasicTextField(value = query, onValueChange = change,
+            BasicTextField(value = query, onValueChange = change, interactionSource = fieldInteractions,
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp).focusRequester(focusRequester),
                 textStyle = AppleStyleTypography.row.copy(color = Color.White), singleLine = true,
                 cursorBrush = SolidColor(Color.White), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -295,11 +296,14 @@ private fun AppleSearchFilters(selected: SearchFilter?, text: SearchScreenText, 
                 SearchFilter.EPISODE -> text.contentText.filterEpisodes
                 SearchFilter.PROFILE -> text.contentText.filterProfiles
             }
-            AppleGlassSurface(shape = AppleContinuousPillShape) {
+            val interactions = remember { MutableInteractionSource() }
+            AppleGlassSurface(Modifier.applePressResponse(interactions)
+                .clickable(interactionSource = interactions, indication = null, role = Role.Tab) { select(filter) },
+                shape = AppleContinuousPillShape) {
                 Text(label, style = AppleStyleTypography.button, color = Color.White,
                     modifier = Modifier.clip(AppleContinuousPillShape).background(if (selected == filter) Color.White.copy(alpha = 0.18f) else Color.Transparent)
                         .semantics { this.selected = selected == filter }
-                        .clickable(role = Role.Tab) { select(filter) }.padding(horizontal = 14.dp, vertical = 10.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp))
             }
         }
     }

@@ -2,15 +2,18 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -34,7 +37,7 @@ internal class ApplePlayerMorphState(val progress: () -> Float) {
     var coordinates: LayoutCoordinates? = null
     val endpoints = PlayerMorphPart.entries.associateWith { PlayerMorphEndpoint() }
     var backdrop by mutableStateOf<AppleGlassBackdrop?>(null)
-    val moving get() = progress() > 0f && progress() < 1f
+    val moving by derivedStateOf(structuralEqualityPolicy()) { progress() > 0f && progress() < 1f }
 
     // Only secondary chrome/background fades. The shared foreground stays opaque.
     val chromeAlpha: Float get() {
@@ -99,18 +102,9 @@ internal fun Modifier.playerMorphElement(part: PlayerMorphPart, expanded: Boolea
     }
 }
 
-/** Record before fading, so shared leaves are available even at the beginning of the morph. */
+/** Fade a retained render layer, not a newly recorded full-player subtree on every frame. */
 @Composable
 internal fun Modifier.playerMorphChrome(state: ApplePlayerMorphState? = LocalApplePlayerMorph.current): Modifier {
     val morph = state ?: return this
-    val layer = rememberGraphicsLayer()
-    return drawWithContent {
-        if (morph.progress() <= 0f) {
-            // A collapse spring can briefly pass below the mini anchor.
-        } else if (morph.moving) {
-            layer.record { this@drawWithContent.drawContent() }
-            layer.alpha = morph.chromeAlpha
-            drawLayer(layer)
-        } else drawContent()
-    }
+    return graphicsLayer { alpha = morph.chromeAlpha }
 }

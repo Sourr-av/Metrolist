@@ -48,11 +48,14 @@ private class PressureNode(private val source: InteractionSource) : Modifier.Nod
                     is HoverInteraction.Exit -> { hovered = false; return@collect }
                     else -> return@collect
                 }
+                val velocity = if (interaction is PressInteraction.Release && presses.isEmpty() && pressure.value < 0.6f) {
+                    maxOf(26f, pressure.velocity)
+                } else pressure.velocity
                 animation?.cancel()
                 animation = launch {
                     pressure.animateTo(if (presses.isEmpty()) 0f else 1f,
-                        spring(dampingRatio = 0.5f, stiffness = 500f),
-                        initialVelocity = if (interaction is PressInteraction.Release && pressure.value < 0.5f) 24f else pressure.velocity)
+                        spring(dampingRatio = 0.48f, stiffness = 450f),
+                        initialVelocity = velocity)
                 }
             }
         }
@@ -60,8 +63,8 @@ private class PressureNode(private val source: InteractionSource) : Modifier.Nod
 
     override fun ContentDrawScope.draw() {
         val p = pressure.value
-        val glow = maxOf(0.075f * p.coerceIn(0f, 1f), if (focused || hovered) 0.055f else 0f)
-        withTransform({ scale(1f + p * 0.045f, 1f - p * 0.075f, center) }) {
+        val glow = maxOf(0.13f * p.coerceIn(0f, 1f), if (focused || hovered) 0.055f else 0f)
+        withTransform({ scale(1f + p * 0.10f, 1f + p * 0.06f, center) }) {
             this@draw.drawContent()
             if (glow > 0f) drawRect(Brush.verticalGradient(listOf(
                 Color.White.copy(alpha = glow), Color.Transparent,

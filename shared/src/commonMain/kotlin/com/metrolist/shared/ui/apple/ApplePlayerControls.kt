@@ -183,11 +183,12 @@ internal fun ApplePlayerControls(
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val lyricsLabel = stringResource(Res.string.lyrics)
                 val lyricsMenuLabel = stringResource(Res.string.more_lyrics_options)
+                val lyricsInteractions = remember { MutableInteractionSource() }
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape)
+                    Modifier.size(40.dp).applePressResponse(lyricsInteractions)
                         .semantics { selected = lyricsVisible }
                         .combinedClickable(
-                            interactionSource = remember { MutableInteractionSource() }, indication = null,
+                            interactionSource = lyricsInteractions, indication = null,
                             role = Role.Button, onClick = onToggleLyrics, onClickLabel = lyricsLabel,
                             onLongClick = onLyricsMenu, onLongClickLabel = lyricsMenuLabel,
                         ), contentAlignment = Alignment.Center,

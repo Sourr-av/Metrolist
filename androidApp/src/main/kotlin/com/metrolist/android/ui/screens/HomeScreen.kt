@@ -407,7 +407,7 @@ fun HomeScreen(
                             modifier =
                                 Modifier
                                     .align(Alignment.TopCenter)
-                                    .padding(top = topPadding),
+                                    .padding(top = if (modernHome) (topPadding - 24.dp).coerceAtLeast(0.dp) else topPadding),
                         )
                     }
                 },

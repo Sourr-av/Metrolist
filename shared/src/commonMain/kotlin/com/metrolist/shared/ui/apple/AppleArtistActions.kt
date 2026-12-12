@@ -22,14 +22,15 @@ internal fun AppleArtistActions(
     play: () -> Unit, shuffle: () -> Unit, subscribe: () -> Unit,
     unblock: () -> Unit,
 ) {
+    val playInteractions = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Match AppleCollectionActions: 40dp side buttons, 132x40dp pill, 12dp gaps.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             AppleRoundButton(AppleIcons.Shuffle, stringResource(Res.string.shuffle), shuffle)
-            Row(Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, AppleContinuousPillShape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+            Row(Modifier.width(132.dp).height(40.dp).applePressResponse(playInteractions).background(AppleStyleColors.Text, AppleContinuousPillShape)
+                .clickable(interactionSource = playInteractions, indication = null,
                     role = Role.Button, onClick = play),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppleIcons.Play, null, Modifier.size(16.dp), tint = Color.Black)
