@@ -91,7 +91,8 @@ internal fun AppleSplitArtworkBackground(
             Box(Modifier.fillMaxWidth().offset(y = frameTop.dp).aspectRatio(1f)
                 .then(modernPlayerMeasuredRow("artworkBox"))
                 .graphicsLayer { scaleX = 1.04f; scaleY = 1.04f }
-                .then(artworkModifier)) {
+                .then(artworkModifier)
+                .playerMorphElement(PlayerMorphPart.Artwork, expanded = true)) {
                 Box(Modifier.fillMaxSize()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithCache {

@@ -64,6 +64,7 @@ internal fun AppleIconButton(
     glassFill: Color = AppleStyleGlass.PlayerFill,
     glyphWidth: Dp = glyphSize,
     glyphHeight: Dp = glyphSize,
+    glyphModifier: Modifier = Modifier,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val foreground = if (glass) Color.White.copy(alpha = tint.alpha) else tint
@@ -79,7 +80,7 @@ internal fun AppleIconButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = foreground.copy(alpha = if (enabled) foreground.alpha else 0.35f), modifier = Modifier.size(glyphWidth, glyphHeight))
+        Icon(icon, label, tint = foreground.copy(alpha = if (enabled) foreground.alpha else 0.35f), modifier = Modifier.size(glyphWidth, glyphHeight).then(glyphModifier))
     }
 }
 
@@ -142,6 +143,7 @@ internal fun ApplePlayerControls(
                                 else -> Res.string.play
                             }),
                             onClick = onTogglePlay, size = 48.dp, glyphWidth = 36.dp, glyphHeight = 44.dp, tint = Color.White,
+                            glyphModifier = Modifier.playerMorphElement(PlayerMorphPart.Play, expanded = true),
                         )
                     }
                 }

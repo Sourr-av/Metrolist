@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,10 @@ fun AppleMiniPlayer(
     compactDock: Boolean = false,
     searchDock: Boolean = false,
 ) {
-    val artworkSize = if (compactDock) 34.dp else 40.dp
+    val artworkSize = if (compactDock) 32.dp else 40.dp
+    val morph = LocalApplePlayerMorph.current
+    val backdrop = LocalAppleGlassBackdrop.current
+    SideEffect { morph?.backdrop = backdrop }
     val resolvedArtwork = LocalArtworkProvider.current.artwork(
         ArtworkRequest(youtubeId = youtubeId, albumSquareUrl = artworkUrl, artistName = artist, albumTitle = albumTitle),
     )
@@ -64,19 +68,19 @@ fun AppleMiniPlayer(
                 indication = null, onClick = onExpand),
             color = AppleStyleColors.MiniPlayer,
             continuousCorners = compactDock,
-            cornerRadius = 32.dp,
+            cornerRadius = if (compactDock) 30.dp else 32.dp,
             elevation = 8.dp,
             border = if (compactDock) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
             onClick = null,
         ) {
           AppleMiniPlayerGlass(compactDock, youtubeId) {
             Row(
-                Modifier.fillMaxSize().padding(start = if (compactDock) 6.dp else 8.dp, end = if (compactDock) 8.dp else 10.dp,
-                    top = if (compactDock) 4.dp else 8.dp, bottom = if (compactDock) 4.dp else 8.dp),
+                Modifier.fillMaxSize().padding(start = if (compactDock) 12.dp else 8.dp, end = if (compactDock) 8.dp else 10.dp,
+                    top = if (compactDock) 0.dp else 8.dp, bottom = if (compactDock) 0.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compactDock) 8.dp else 10.dp),
             ) {
-                Box(Modifier.size(artworkSize).clip(RoundedCornerShape(8.dp))) {
+                Box(Modifier.size(artworkSize).playerMorphElement(PlayerMorphPart.Artwork, expanded = false).clip(RoundedCornerShape(8.dp))) {
                     if (artwork != null) {
                         artwork()
                     } else {
@@ -99,7 +103,7 @@ fun AppleMiniPlayer(
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clipToBounds().then(marqueeModifier),
+                        modifier = Modifier.playerMorphElement(PlayerMorphPart.Title, expanded = false).clipToBounds().then(marqueeModifier),
                     )
                     Text(
                         text = artist,
@@ -107,7 +111,7 @@ fun AppleMiniPlayer(
                         color = Color.White.copy(alpha = 0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clipToBounds().then(marqueeModifier),
+                        modifier = Modifier.playerMorphElement(PlayerMorphPart.Artist, expanded = false).clipToBounds().then(marqueeModifier),
                     )
                 }
                 if (isLoading) {
@@ -116,7 +120,8 @@ fun AppleMiniPlayer(
                         else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
                     }
                 } else {
-                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = artworkSize)
+                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = artworkSize,
+                        glyphModifier = Modifier.playerMorphElement(PlayerMorphPart.Play, expanded = false))
                 }
                 if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
                     enabled = canSkipNext, glyphSize = 28.dp)
@@ -128,5 +133,5 @@ fun AppleMiniPlayer(
 
 @Composable
 private fun AppleMiniPlayerGlass(enabled: Boolean, trackId: String, content: @Composable () -> Unit) {
-    if (enabled) AppleGlassSurface(Modifier.fillMaxSize(), sceneKey = trackId) { content() } else content()
+    if (enabled && LocalApplePlayerMorph.current == null) AppleGlassSurface(Modifier.fillMaxSize(), sceneKey = trackId) { content() } else content()
 }

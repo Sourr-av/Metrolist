@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,18 +46,19 @@ internal fun AppleLyricsContent(
                 progress = { 0f },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)),
+                modifier = Modifier.size(56.dp).playerMorphElement(PlayerMorphPart.Artwork, expanded = true).clip(RoundedCornerShape(10.dp)),
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
+                    modifier = Modifier.playerMorphElement(PlayerMorphPart.Title, expanded = true),
                     style = AppleStyleTypography.subtitle,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                artist()
+                Box(Modifier.playerMorphElement(PlayerMorphPart.Artist, expanded = true)) { artist() }
             }
             AppleIconButton(
                 icon = AppleIcons.More,

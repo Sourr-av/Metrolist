@@ -105,7 +105,7 @@ internal fun AppleReplayMilestones(state: StatisticsUiState) {
     if (expanded) ModalBottomSheet(onDismissRequest = { expanded = false }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.replay_milestones), style = AppleStyleTypography.sectionTitle, modifier = Modifier.weight(1f))
-            TextButton(onClick = { expanded = false }) { Text(stringResource(Res.string.close)) }
+            ApplePressTextButton(onClick = { expanded = false }) { Text(stringResource(Res.string.close)) }
         }
         LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
             contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

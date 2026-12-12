@@ -13,10 +13,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,13 +137,13 @@ private fun SongCommentsBody(
     Column(Modifier.fillMaxWidth().fillMaxHeight(0.86f)) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            if (thread != null) IconButton(onClick = onBack) { Icon(AppleIcons.ChevronBack, stringResource(Res.string.back)) }
+            if (thread != null) ApplePressIconButton(onClick = onBack) { Icon(AppleIcons.ChevronBack, stringResource(Res.string.back)) }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(if (thread == null) Res.string.comments else Res.string.comment_replies), style = AppleStyleTypography.sectionTitle)
                 Text(songTitle.orEmpty(), style = AppleStyleTypography.caption, color = AppleStyleColors.Muted,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+            ApplePressTextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
                 Text(stringResource(Res.string.close), style = AppleStyleTypography.button)
             }
         }
@@ -237,7 +235,7 @@ private fun CommentRow(comment: SongComment, onReplies: (() -> Unit)? = null) {
 
 @Composable
 private fun CommentAction(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+    ApplePressTextButton(onClick = onClick, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
         Text(label, style = AppleStyleTypography.button)
     }
 }

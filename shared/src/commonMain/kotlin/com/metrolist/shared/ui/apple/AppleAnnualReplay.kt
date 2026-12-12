@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,8 +30,8 @@ internal fun AppleAnnualReplay(state: StatisticsUiState, year: String, notes: Li
             contentPadding = PaddingValues(bottom = bottomPadding + 40.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    IconButton(onClick = onBack) { Icon(AppleIcons.ChevronBack, stringResource(Res.string.back)) }
-                    IconButton(onClick = onShare) { Icon(AppleIcons.Share, stringResource(Res.string.share)) }
+                    ApplePressIconButton(onClick = onBack) { Icon(AppleIcons.ChevronBack, stringResource(Res.string.back)) }
+                    ApplePressIconButton(onClick = onShare) { Icon(AppleIcons.Share, stringResource(Res.string.share)) }
                 }
                 AppleReplayHero(state, year)
                 notes.forEach { Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted,

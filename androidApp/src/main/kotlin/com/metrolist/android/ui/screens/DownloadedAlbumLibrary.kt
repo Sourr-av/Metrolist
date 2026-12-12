@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistTiny
+import com.metrolist.shared.ui.apple.ApplePressIconButton
 import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.apple.AppleStyleTheme
@@ -135,7 +135,7 @@ private fun DownloadedSongsTile(count: Int, cover: String?, onClick: () -> Unit,
             if (cover != null) PlaylistCoverImage(cover, Modifier.fillMaxSize())
             else Image(painterResource(Res.drawable.library_cover_downloaded), null,
                 Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            IconButton(onClick = onEditCover, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+            ApplePressIconButton(onClick = onEditCover, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
                 .size(44.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape)) {
                 Icon(AppleIcons.Edit, editLabel, tint = Color.White, modifier = Modifier.size(20.dp))
             }

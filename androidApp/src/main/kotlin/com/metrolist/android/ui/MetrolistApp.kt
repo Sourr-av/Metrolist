@@ -315,6 +315,9 @@ import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
+import com.metrolist.shared.ui.apple.modernDockSideInset
+import com.metrolist.shared.ui.apple.ApplePressIconButton
+import com.metrolist.shared.ui.apple.applePressResponse
 import com.metrolist.shared.ui.apple.AppleIcons
 import com.metrolist.shared.ui.apple.AppleRootGlassHeader
 import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
@@ -1000,6 +1003,7 @@ fun MetrolistApp(
             LocalPlaylistAdder provides addToPlaylist,
         ) {
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+                val accountInteractions = remember { MutableInteractionSource() }
                 val accountName = authManager.accountName
                 val accountThumbnail = authManager.accountThumbnail
                 var showAccountMenu by remember { mutableStateOf(false) }
@@ -1007,6 +1011,7 @@ fun MetrolistApp(
                 Box {
                     IconButton(
                         onClick = { showAccountMenu = true },
+                        interactionSource = accountInteractions,
                         modifier =
                             (
                                 if (hasPendingUpdate) {
@@ -1014,7 +1019,7 @@ fun MetrolistApp(
                                 } else {
                                     buttonModifier
                                 }
-                            ).tvFocusHighlight(
+                            ).then(if (useModernLayout) Modifier.applePressResponse(accountInteractions) else Modifier).tvFocusHighlight(
                                 CircleShape,
                                 scale = 1.08f,
                                 bringIntoView = false,
@@ -1544,11 +1549,11 @@ fun MetrolistApp(
                                                                     color = Color.White)
                                                             }
                                                             if (modernLibraryPage) {
-                                                                IconButton(onClick = { navigator.navigate(Screen.Downloads) }) {
+                                                                ApplePressIconButton(onClick = { navigator.navigate(Screen.Downloads) }) {
                                                                     Icon(AppleIcons.Download, stringResource(Res.string.downloads),
                                                                         tint = Color.White, modifier = Modifier.size(24.dp))
                                                                 }
-                                                                IconButton(onClick = { showModernPlaylistCreate = true }) {
+                                                                ApplePressIconButton(onClick = { showModernPlaylistCreate = true }) {
                                                                     Icon(AppleIcons.Plus, stringResource(Res.string.create_playlist),
                                                                         tint = Color.White, modifier = Modifier.size(24.dp))
                                                                 }
@@ -1979,7 +1984,7 @@ fun MetrolistApp(
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                                .then(if (useModernNavigationDock) Modifier.padding(horizontal = if (modernSearchDock) 12.dp else com.metrolist.shared.ui.apple.ModernDockSideInset) else Modifier)
+                                                .then(if (useModernNavigationDock) Modifier.padding(horizontal = if (modernSearchDock) 12.dp else modernDockSideInset(density)) else Modifier)
                                                 .semantics {
                                                     customActions =
                                                         listOf(

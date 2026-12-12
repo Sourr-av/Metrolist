@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -178,7 +179,9 @@ fun AppleStyleTheme(content: @Composable () -> Unit) {
         )
     }
     CompositionLocalProvider(AppleStyleTypography.LocalStyles provides styles) {
-        MaterialTheme(typography = typography, motionScheme = AppleMotion, content = content)
+        MaterialTheme(typography = typography, motionScheme = AppleMotion) {
+            CompositionLocalProvider(LocalIndication provides AppleBouncyIndication, content = content)
+        }
     }
 }
 

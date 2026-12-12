@@ -36,7 +36,7 @@ internal fun ApplePlaylistChooser(playlists: List<PlaylistChoice>, membership: S
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(Res.string.add_to_playlist), style = AppleStyleTypography.button, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 56.dp))
-                IconButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.align(Alignment.CenterStart)) {
+                ApplePressIconButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.align(Alignment.CenterStart)) {
                     Icon(AppleIcons.Close, stringResource(Res.string.close))
                 }
             }
@@ -76,9 +76,9 @@ internal fun ApplePlaylistChooser(playlists: List<PlaylistChoice>, membership: S
                 }
             }
             if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).size(24.dp), color = Color.White, strokeWidth = 2.dp)
-            Button(onClick = onAdd, enabled = !busy && selected.any { it !in completed }, shape = CircleShape,
+            ApplePressButton(onClick = onAdd, enabled = !busy && selected.any { it !in completed }, shape = CircleShape,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Text(stringResource(Res.string.add)) }
-            if (busy && onCancel != null) TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.cancel)) }
+            if (busy && onCancel != null) ApplePressTextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.cancel)) }
         }
     }
 }
@@ -93,9 +93,9 @@ fun ApplePlaylistCreateSheet(name: String, onNameChange: (String) -> Unit, onDis
             sheetState = rememberModalSheetState(confirmValueChange = { !busy || it != SheetValue.Hidden })) {
             Column(Modifier.fillMaxWidth().fillMaxHeight(0.88f).imePadding(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss, enabled = !busy) { Icon(AppleIcons.Close, stringResource(Res.string.cancel)) }
+                    ApplePressIconButton(onClick = onDismiss, enabled = !busy) { Icon(AppleIcons.Close, stringResource(Res.string.cancel)) }
                     Text(title ?: stringResource(Res.string.create_playlist), style = AppleStyleTypography.button, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                    IconButton(onClick = onSave, enabled = name.isNotBlank() && !busy) { Icon(AppleIcons.Checkmark, stringResource(Res.string.save)) }
+                    ApplePressIconButton(onClick = onSave, enabled = name.isNotBlank() && !busy) { Icon(AppleIcons.Checkmark, stringResource(Res.string.save)) }
                 }
                 if (covers.isNotEmpty()) LazyRow(contentPadding = PaddingValues(horizontal = 32.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(covers.distinct()) { cover ->

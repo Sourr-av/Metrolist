@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,10 +27,11 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.Screen
 import org.jetbrains.compose.resources.stringResource
 
-val ModernDockSideInset = 68.dp // 12dp outside + 48dp circle + 8dp gap on each side
 fun modernNavigationDockHeight(density: Density): Dp = with(density) {
-    maxOf(56.dp, 18.75.sp.toDp() + 16.25.sp.toDp() + 12.dp)
+    maxOf(48.dp, 18.75.sp.toDp() + 16.25.sp.toDp() + 8.dp)
 }
+
+fun modernDockSideInset(density: Density): Dp = 12.dp + modernNavigationDockHeight(density) + 8.dp
 
 internal fun modernDockLeftDestination(route: Screen?): Screen = when (route) {
     Screen.Home, is Screen.Album, is Screen.Artist -> Screen.Library
@@ -44,6 +46,7 @@ fun AppleNavigationDock(
 ) {
     val leftInteractions = remember { MutableInteractionSource() }
     val searchInteractions = remember { MutableInteractionSource() }
+    val diameter = modernNavigationDockHeight(LocalDensity.current)
     val destination = modernDockLeftDestination(route)
     val recognizeLabel = stringResource(Res.string.recognize_music)
     AppleStyleTheme {
@@ -53,7 +56,7 @@ fun AppleNavigationDock(
         }
         Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppleGlassSurface(Modifier.size(48.dp).applePressResponse(leftInteractions)
+            AppleGlassSurface(Modifier.size(diameter).applePressResponse(leftInteractions)
                 .combinedClickable(interactionSource = leftInteractions, indication = null, role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
@@ -63,7 +66,7 @@ fun AppleNavigationDock(
               }
             if (hasMedia) Spacer(Modifier.weight(1f))
             else AppleDockIdlePlayer(Modifier.weight(1f).fillMaxHeight())
-            AppleGlassSurface(Modifier.size(48.dp).applePressResponse(searchInteractions)
+            AppleGlassSurface(Modifier.size(diameter).applePressResponse(searchInteractions)
                 .semantics { customActions = listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) }
                 .combinedClickable(interactionSource = searchInteractions, indication = null, role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
                 shape = CircleShape) {

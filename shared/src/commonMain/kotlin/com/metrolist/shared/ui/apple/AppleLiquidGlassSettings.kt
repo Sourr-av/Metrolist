@@ -23,7 +23,7 @@ internal fun AppleLiquidGlassSettings(onChanged: () -> Unit) {
     val settings = Settings.shared
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Liquid Glass · Hide controls" else "Liquid Glass · Preview and sliders") }
+        ApplePressTextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Liquid Glass · Hide controls" else "Liquid Glass · Preview and sliders") }
         if (!expanded) return@Column
         Text("Scroll the preview behind the pills. Changes apply to existing glass controls only.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(12.dp))
@@ -39,7 +39,7 @@ internal fun AppleLiquidGlassSettings(onChanged: () -> Unit) {
             style = MaterialTheme.typography.bodySmall)
         GlassSlider("Corner", settings.liquidGlassCorner, 0f..60f, "dp", onChanged) { settings.liquidGlassCorner = it }
         GlassSlider("Dispersion", settings.liquidGlassDispersion, 0f..1f, "", onChanged) { settings.liquidGlassDispersion = it }
-        TextButton(onClick = {
+        ApplePressTextButton(onClick = {
             settings.liquidGlassFrost = 0f; settings.liquidGlassRefraction = 0.25f
             settings.liquidGlassCurve = 0.25f; settings.liquidGlassEdge = 0.10f
             settings.liquidGlassSaturation = 1f; settings.liquidGlassCorner = 30f

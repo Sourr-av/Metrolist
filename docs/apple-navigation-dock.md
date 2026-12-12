@@ -18,10 +18,10 @@ This uses the actual visible route, not the originating tab. Navigation calls `n
 
 ## Layout and player behavior
 
-- Shared `ui/apple/AppleNavigationDock.kt`: 48dp side circles, 12dp outside margins and 8dp clearance from the player. The centre player reserves 68dp on each side. Dock height starts at 56dp and scales with the two SF text lines.
-- Shared `AppleMiniPlayer`: `compactDock` defaults OFF. The dock variant uses 36dp artwork, compact spacing, Play/Pause (or the existing listen-together guest mute/unmute action) and a round loading spinner. It omits the visible Next button to preserve title space, matching the reference. Next/previous by swipe stay wired in the existing Android gesture host. Full-width/non-dock mini-player behavior is unchanged.
+- Shared `ui/apple/AppleNavigationDock.kt`: 48dp default side circles, 12dp outside margins and 8dp clearance from the player. The centre player reserves the measured circle diameter plus 20dp on each side. Pill height and circle diameter share one function, starting at 48dp and increasing together for large SF text. Compact artwork and play/pause glyphs are 32dp; the cover has a 12dp leading inset.
+- Shared `AppleMiniPlayer`: `compactDock` defaults OFF. The dock variant uses 32dp artwork, compact spacing, Play/Pause (or the existing listen-together guest mute/unmute action) and a round loading spinner. It omits the visible Next button to preserve title space, matching the reference. Next/previous by swipe stay wired in the existing Android gesture host. Full-width/non-dock mini-player behavior is unchanged.
 - Android `MiniPlayer`: optional dock sizing passes through to the existing Apple card, without replacing playback, artwork/video source, queue logic, live state, casting/listen-together controls, stop accessibility action or the player-sheet expand callback.
-- The side circles are a sibling overlay outside the player's morph clip. Only the centre PlayerSheetSurface registers the compact bounds and expands into the existing full player. No fullscreen-player transport/layout/tint code was changed. Side circles disappear during full-player expansion/while expanded.
+- The side circles are a sibling overlay outside the player's morph clip. Only the centre PlayerSheetSurface registers the compact bounds and expands into the existing full player. Full-player transport callbacks and tint are unchanged; measured artwork/text/play endpoints participate in the shared morph. Side circles disappear during full-player expansion/while expanded.
 - Without media, the dock still offers navigation and a neutral **Not Playing** centre placeholder. Its play glyph is decorative, not a fake enabled action. No session is loaded or playback started by the placeholder.
 
 ## Insets and visibility
@@ -32,7 +32,7 @@ The dock hides for the IME, full-player expansion, immersive content, PiP or obs
 
 ## Validation
 
-Added source-only `AppleNavigationDockTest` fixtures for Home/Library/Album/Artist/other-route destination policy and density/font-scaled dock metrics. They have **not been executed**. Static Kotlin syntax, XML resources, protected-source/wiring guards and `git diff --check` were used; no Gradle build, Kotlin compilation or device rendering/gesture test was run.
+Added source-only `AppleNavigationDockTest` fixtures for Home/Library/Album/Artist/other-route destination policy. The obsolete height-constant test was removed with the subsequent matched-diameter revision, per the repository's no-UI-test rule. They have **not been executed**. Static Kotlin syntax, XML resources, protected-source/wiring guards and `git diff --check` were used; no Gradle build, Kotlin compilation or device rendering/gesture test was run.
 
 Device checks: Home→Library→Home; open album/artist from either tab and verify Library action; open playlist/browse/settings and verify Home action; Search and long-press recognition; no-media placeholder before first playback and after stop; long titles and large system font size; play/pause/loading/live/listen-together guest controls; next/previous swipe on the centre only; expand/drag/back/dismiss sheet with unclipped side circles; keyboard open/close with and without media; safe gesture/three-button nav insets; rotation/rail/desktop mini-player setting; PiP and immersive video; modern OFF. This is reference-inspired geometry, not a claim of native Apple glass or pixel-perfect rendering.
 

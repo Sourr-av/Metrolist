@@ -120,7 +120,7 @@ fun ApplePlayerContent(
                                             Text(
                                                 text = title, style = AppleStyleTypography.playerTitle,
                                                 color = AppleStyleColors.Text, maxLines = 1, softWrap = false,
-                                                modifier = Modifier.weight(1f, fill = false).clipToBounds().then(modernPlayerMeasuredRow("title")).basicMarquee(iterations = if (active) Int.MAX_VALUE else 0,
+                                                modifier = Modifier.weight(1f, fill = false).playerMorphElement(PlayerMorphPart.Title, expanded = true).clipToBounds().then(modernPlayerMeasuredRow("title")).basicMarquee(iterations = if (active) Int.MAX_VALUE else 0,
                                                     initialDelayMillis = 3000, velocity = 22.dp)
                                                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                                                         enabled = onTitleClick != null) { onTitleClick?.invoke() },
@@ -131,7 +131,7 @@ fun ApplePlayerContent(
                                             ExplicitBadge()
                                         }
                                     }
-                                    artist()
+                                    Box(Modifier.playerMorphElement(PlayerMorphPart.Artist, expanded = true)) { artist() }
                                 }
                                 Spacer(Modifier.size(12.dp))
                                 AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMore,

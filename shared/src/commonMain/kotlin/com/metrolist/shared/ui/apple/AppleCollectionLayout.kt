@@ -142,6 +142,7 @@ internal fun AppleCollectionActions(
     isDownloaded: Boolean = false,
     playLabel: String? = null,
 ) {
+    val playInteractions = remember { MutableInteractionSource() }
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -150,8 +151,8 @@ internal fun AppleCollectionActions(
         if (showPlayback) {
             AppleRoundButton(AppleIcons.Shuffle, shuffleLabel, onShuffle)
             Row(
-                Modifier.width(132.dp).height(40.dp).background(AppleStyleColors.Text, AppleContinuousPillShape)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                Modifier.width(132.dp).height(40.dp).applePressResponse(playInteractions).background(AppleStyleColors.Text, AppleContinuousPillShape)
+                    .clickable(interactionSource = playInteractions, indication = null,
                         role = Role.Button, onClick = onPlayAll),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,

@@ -61,7 +61,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -73,6 +75,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.Constraints
+import com.metrolist.shared.ui.apple.AppleGlassSurface
+import com.metrolist.shared.ui.apple.ApplePlayerMorphState
+import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
+import com.metrolist.shared.ui.apple.LocalApplePlayerMorph
+import com.metrolist.shared.ui.apple.playerMorphChrome
 import com.metrolist.shared.ui.apple.AppleMotion
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
@@ -83,6 +92,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 private object HiddenSheetContentShape : Shape {
     override fun createOutline(
@@ -200,13 +210,16 @@ fun BottomSheet(
 ) {
     val density = LocalDensity.current
     val container = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerSheetContainerState() else null }
+    val playerMorph = remember(state, liquidMotion) { if (liquidMotion) ApplePlayerMorphState { state.progress } else null }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme, liquidMotion) { PlayerSheetMotion(motionScheme, continuous = liquidMotion) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
     val expandedAlpha = if (morphCollapsedContainer) motion::expandedAlpha else contentAlpha
-    val miniPlayerAlpha = if (morphCollapsedContainer) motion::collapsedAlpha else collapsedContentAlpha
+    val miniPlayerAlpha: (Float) -> Float = if (liquidMotion) {
+        { p -> if (p <= 0f) 1f else 0f }
+    } else if (morphCollapsedContainer) motion::collapsedAlpha else collapsedContentAlpha
 
     val fadeStrategy = CompositingStrategy.Auto
     val focusManager = LocalFocusManager.current
@@ -336,7 +349,15 @@ fun BottomSheet(
                         }
                     shadowElevation = if (style != null) style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f) else 0f
                     clip = true
-                }.onGloballyPositioned { container?.coordinates = it }
+                }.onPlaced {
+                    if (liquidMotion) {
+                        container?.coordinates = it
+                        playerMorph?.coordinates = it
+                    }
+                }.onGloballyPositioned {
+                    container?.coordinates = it
+                    playerMorph?.coordinates = it
+                }
                 .drawWithContent {
                     val style = container?.style
                     val bounds = container?.bounds
@@ -351,17 +372,37 @@ fun BottomSheet(
                                 collapsedHeaderHeight.toPx(),
                             ).createOutline(size, layoutDirection, this)
                         }
-                    if (morphCollapsedContainer) {
+                    if (morphCollapsedContainer && !liquidMotion) {
                         val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
                         drawOutline(outline, color)
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
                     drawContent()
+                    playerMorph?.drawSharedElements(this)
                     if (style?.border != null && bounds != null && progress < 1f) {
                         drawOutline(outline, style.border.brush, alpha = 1f - progress, style = Stroke(style.border.width.toPx() * 2f))
                     }
                 }.then(if (state.isCollapsed && !isDraggableWhenCollapsed) Modifier else dragGestureModifier),
     ) {
+        if (playerMorph != null && container != null && container.bounds != null) {
+            CompositionLocalProvider(LocalAppleGlassBackdrop provides playerMorph.backdrop) {
+                // One live material changes bounds from the actual pill to the viewport.
+                // The mini-player does not paint a second stationary lens over this surface.
+                Layout(content = {
+                    AppleGlassSurface(
+                        modifier = Modifier.graphicsLayer { alpha = 1f - playerMorph.chromeAlpha },
+                        shape = RoundedCornerShape(30.dp * (1f - state.progress.coerceIn(0f, 1f))),
+                    ) { }
+                }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
+                    val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                    val rect = playerSheetBounds(container.bounds ?: Rect(Offset.Zero, full), full, state.progress)
+                    val child = measurables.single().measure(Constraints.fixed(rect.width.roundToInt().coerceAtLeast(1), rect.height.roundToInt().coerceAtLeast(1)))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        child.placeRelative(rect.left.roundToInt(), rect.top.roundToInt())
+                    }
+                }
+            }
+        }
         if (!predictiveBack) {
             NavigationBackHandler(enabled = backHandlerEnabled && handlesBack, onBack = state::collapseSoft)
         }
@@ -369,14 +410,14 @@ fun BottomSheet(
         if (!state.isDismissed && (preserveContentWhenCollapsed || (isOpening && !state.isCollapsed))) {
             Box(
                 modifier =
-                    Modifier
+                    Modifier.playerMorphChrome(playerMorph)
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
                                 if (liquidMotion && preserveContentWhenCollapsed) {
                                     // Warm placement/artwork coordinates while hidden, not at mid-morph.
                                     placeable.placeRelativeWithLayer(0, 0) {
-                                        if (state.isCollapsed || state.isDismissed || expandedAlpha(state.progress) <= 0f) {
+                                        if (state.progress <= 0f || state.isDismissed) {
                                             shape = HiddenSheetContentShape
                                             clip = true
                                         }
@@ -396,13 +437,14 @@ fun BottomSheet(
                         .graphicsLayer {
                             compositingStrategy =
                                 if (!liquidMotion && state.progress > 0f && state.progress < 1f) CompositingStrategy.Offscreen else fadeStrategy
-                            alpha = expandedAlpha(state.progress).coerceIn(0f, 1f)
+                            alpha = if (liquidMotion) 1f else expandedAlpha(state.progress).coerceIn(0f, 1f)
                             if (backProgress != null) {
                                 applySheetBackTransform(backProgress.value, (state.expandedBound - state.value).toPx().coerceAtLeast(0f))
                             }
                         },
             ) {
                 CompositionLocalProvider(
+                    LocalApplePlayerMorph provides playerMorph,
                     LocalSheetBackProgress provides backProgress,
                     LocalPlayerArtworkHandoff provides artworkHandoff,
                 ) {
@@ -451,6 +493,7 @@ fun BottomSheet(
                 modifier = collapsedModifier,
             ) {
                 CompositionLocalProvider(
+                    LocalApplePlayerMorph provides playerMorph,
                     LocalPlayerSheetContainer provides container,
                     LocalPlayerArtworkHandoff provides artworkHandoff,
                 ) {

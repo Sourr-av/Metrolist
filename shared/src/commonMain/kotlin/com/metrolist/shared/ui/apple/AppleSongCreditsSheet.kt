@@ -46,7 +46,7 @@ fun AppleSongCreditsSheet(song: SongItem, onDismiss: () -> Unit) {
                 Column(Modifier.fillMaxWidth().fillMaxHeight(0.86f)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.song_credits), style = AppleStyleTypography.title, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close), color = Color.White) }
+                        ApplePressTextButton(onClick = onDismiss) { Text(stringResource(Res.string.close), color = Color.White) }
                     }
                     HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
                     LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -57,7 +57,7 @@ fun AppleSongCreditsSheet(song: SongItem, onDismiss: () -> Unit) {
                         when {
                             failed -> item {
                                 Text(stringResource(Res.string.song_credits_failed), color = AppleStyleColors.Muted)
-                                TextButton(onClick = { revision++ }) { Text(stringResource(Res.string.retry)) }
+                                ApplePressTextButton(onClick = { revision++ }) { Text(stringResource(Res.string.retry)) }
                             }
                             sections == null -> item { CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp) }
                             sections?.isEmpty() == true -> item { Text(stringResource(Res.string.song_credits_empty), color = AppleStyleColors.Muted) }
