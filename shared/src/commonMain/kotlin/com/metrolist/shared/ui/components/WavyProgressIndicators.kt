@@ -5,14 +5,19 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,8 +28,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
+import com.metrolist.shared.ui.apple.AppleGlassSurface
+import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -71,11 +77,21 @@ fun LoadingScreen(
     modifier: Modifier = Modifier,
     label: String = stringResource(Res.string.loading),
 ) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        ContainedLoadingIndicator(label = label)
+    CompositionLocalProvider(LocalAppleGlassBackdrop provides null) {
+        Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            GlassLoadingIndicator(label = label)
+        }
+    }
+}
+
+/** Shared with pull-to-refresh: one glass circle and the same white loading glyph. */
+@Composable
+fun GlassLoadingIndicator(modifier: Modifier = Modifier, label: String = stringResource(Res.string.loading)) {
+    AppleGlassSurface(modifier.size(52.dp), shape = CircleShape) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            ContainedLoadingIndicator(Modifier.size(32.dp), containerColor = Color.Transparent,
+                indicatorColor = Color.White, label = label)
+        }
     }
 }
 

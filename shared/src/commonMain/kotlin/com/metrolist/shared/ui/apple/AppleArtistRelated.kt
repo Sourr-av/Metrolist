@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.ui.components.playbackMarquee
 
 @Composable
 internal fun AppleArtistRelated(title: String, artists: List<ArtistItem>, browse: (() -> Unit)?,
@@ -23,8 +24,8 @@ internal fun AppleArtistRelated(title: String, artists: List<ArtistItem>, browse
             itemsIndexed(artists, key = { index, artist -> "${artist.id}:$index" }) { _, artist ->
                 Column(Modifier.width(132.dp).combinedClickable(onClick = { onOpen(artist) }, onLongClick = { menu(artist) })) {
                     AppleArtistProfileImage(artist, Modifier.size(132.dp).clip(CircleShape))
-                    Text(artist.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).appleButtonGlassSource())
+                    Text(artist.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1, softWrap = false,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).fillMaxWidth().playbackMarquee().appleButtonGlassSource())
                 }
             }
             if (continuation != null) item { continuation() }

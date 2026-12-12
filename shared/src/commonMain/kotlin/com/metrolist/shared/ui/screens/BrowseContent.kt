@@ -9,14 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -42,12 +38,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.constants.GridRowSpacing
@@ -56,7 +48,6 @@ import com.metrolist.shared.constants.currentGridCells
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.browse
-import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.nothing_to_show
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.model.AlbumItem
@@ -71,10 +62,10 @@ import com.metrolist.shared.model.homeSectionLayout
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GenreCard
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
-import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -195,62 +186,7 @@ fun BrowseContent(
             }
 
             isLoading && page.sections.isEmpty() -> {
-                val loadingLabel = stringResource(Res.string.loading)
-                val isSongList = browseId?.startsWith("VLOL") == true
-                DragScrollableGrid(
-                    columns = if (sectionPage) GridCells.Fixed(2) else currentGridCells(),
-                    modifier = Modifier.fillMaxSize().semantics { contentDescription = loadingLabel },
-                    contentPadding =
-                        PaddingValues(
-                            start = padding.calculateLeftPadding(layoutDirection) + 16.dp,
-                            top = padding.calculateTopPadding(),
-                            end = padding.calculateRightPadding(layoutDirection) + 16.dp,
-                            bottom = padding.calculateBottomPadding(),
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(GridTileSpacing),
-                    verticalArrangement = Arrangement.spacedBy(GridRowSpacing),
-                    userScrollEnabled = false,
-                ) {
-                    if (isSongList) {
-                        items(12, span = { GridItemSpan(maxLineSpan) }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                ImageLoadingPlaceholder(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    val density = LocalDensity.current
-                                    val titleHeight =
-                                        with(density) {
-                                            MaterialTheme.typography.bodyMedium.lineHeight
-                                                .toDp()
-                                        }
-                                    val subtitleHeight =
-                                        with(density) {
-                                            MaterialTheme.typography.labelSmall.lineHeight
-                                                .toDp()
-                                        }
-                                    ImageLoadingPlaceholder(Modifier.fillMaxWidth(0.8f).height(titleHeight))
-                                    ImageLoadingPlaceholder(Modifier.fillMaxWidth(0.5f).height(subtitleHeight))
-                                }
-                            }
-                        }
-                    } else {
-                        repeat(3) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                ImageLoadingPlaceholder(Modifier.padding(vertical = 8.dp).fillMaxWidth(0.55f).height(28.dp))
-                            }
-                            items(12) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ImageLoadingPlaceholder(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(4.dp)))
-                                    ImageLoadingPlaceholder(Modifier.fillMaxWidth(0.8f).height(16.dp))
-                                    ImageLoadingPlaceholder(Modifier.fillMaxWidth(0.5f).height(12.dp))
-                                }
-                            }
-                        }
-                    }
-                }
+                LoadingScreen(Modifier.fillMaxSize().padding(padding))
             }
 
             page.sections.all { it.items.isEmpty() } && !hasMore && !isLoadingMore -> {

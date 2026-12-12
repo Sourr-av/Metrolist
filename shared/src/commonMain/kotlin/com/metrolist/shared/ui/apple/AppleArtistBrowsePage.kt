@@ -22,6 +22,7 @@ import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -44,6 +45,10 @@ internal fun AppleArtistBrowsePage(
     modifier: Modifier = Modifier,
     headerContent: (@Composable () -> Unit)? = null,
 ) {
+    if (isLoading && page.sections.all { it.items.isEmpty() }) {
+        LoadingScreen(modifier)
+        return
+    }
     AppleButtonGlassScope {
         Box(modifier.fillMaxSize()) {
             Box(Modifier.matchParentSize().appleButtonGlassSource().background(Color.Black))
@@ -63,12 +68,6 @@ internal fun AppleArtistBrowsePage(
                     if (onPlayAll != null && onShuffleAll != null) item(key = "artist_browse_actions") {
                         AppleArtistBrowseActions(onPlayAll, onShuffleAll)
                     } else if (headerContent != null) item(key = "browse_custom_header") { headerContent() }
-                    if (isLoading && page.sections.all { it.items.isEmpty() }) item(key = "artist_browse_loading") {
-                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            ContainedLoadingIndicator()
-                            Text(stringResource(Res.string.loading), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, modifier = Modifier.appleButtonGlassSource())
-                        }
-                    }
                     page.sections.forEachIndexed { sectionIndex, section ->
                         val songs = section.items.toPlayableSongs() // Preserve the existing section queue, not just visible rows.
                         if (section.items.isNotEmpty() && section.title.isNotBlank() &&

@@ -2,17 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.apple.AppleArtistPage
-import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
-import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
-import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
-import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.apple.AppleArtistPhoto
-import com.metrolist.shared.ui.apple.rememberAppleArtistPhoto
-import com.metrolist.shared.ui.apple.AppleStyleTypography
-import com.metrolist.shared.ui.apple.AppleStyleGlass
-import com.metrolist.shared.ui.apple.appleGlass
-import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,7 +69,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -104,11 +92,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -123,13 +109,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
+import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.constants.CarouselItemCornerRadius
 import com.metrolist.shared.constants.CarouselItemSize
 import com.metrolist.shared.constants.CarouselItemSpacing
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about
 import com.metrolist.shared.generated.resources.action_like
-import com.metrolist.shared.generated.resources.album_type
 import com.metrolist.shared.generated.resources.artist_actions
 import com.metrolist.shared.generated.resources.artist_latest_release
 import com.metrolist.shared.generated.resources.artist_play_all
@@ -166,15 +153,25 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.isVideoShelf
 import com.metrolist.shared.model.previewAspectRatio
 import com.metrolist.shared.model.previewThumbnailUrl
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayTitle
 import com.metrolist.shared.state.SongMetadataState
+import com.metrolist.shared.ui.apple.AppleArtistNoHeroHeader
+import com.metrolist.shared.ui.apple.AppleArtistPage
+import com.metrolist.shared.ui.apple.AppleArtistPhoto
+import com.metrolist.shared.ui.apple.AppleStyleGlass
+import com.metrolist.shared.ui.apple.AppleStyleTypography
+import com.metrolist.shared.ui.apple.appleGlass
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.apple.rememberAppleArtistPhoto
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.ExplicitBadge
 import com.metrolist.shared.ui.components.FittingText
 import com.metrolist.shared.ui.components.ListItemTitle
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
@@ -202,8 +199,8 @@ import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
-import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.utils.Logger
+import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.utils.highResolutionArtworkUrl
 import com.metrolist.shared.utils.isPullToRefreshSupported
 import com.metrolist.shared.utils.monthlyAudienceText
@@ -269,6 +266,7 @@ fun ArtistScreen(
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     overlay: @Composable () -> Unit = {},
+    isMetadataLoading: Boolean = false,
 ) {
     val initialArtist =
         remember(artistId, initialArtistName) {
@@ -282,6 +280,7 @@ fun ArtistScreen(
                 com.metrolist.shared.ui.apple.AppleArtistNeutralTheme {
                     AppleArtistPage(
                         isLoading = isLoading,
+                        isMetadataLoading = isMetadataLoading,
                         errorMessage = errorMessage,
                         onRefresh = onRefresh,
                         artist = artist ?: initialArtist,
@@ -416,6 +415,7 @@ private fun ArtistScreenLayout(
         }
         val layoutBody = @Composable {
             when {
+                !hasContent && isLoading -> LoadingScreen(Modifier.fillMaxSize())
                 !hasContent && !isLoading -> {
                     Column(
                         Modifier.fillMaxSize(),

@@ -260,6 +260,7 @@ fun ArtistScreenHost(
             }
         },
         isLoading = uiState.isLoading,
+        isMetadataLoading = uiState.isMetadataLoading,
         errorMessage = uiState.errorMessage,
         onRefresh = ::refresh,
         onAlbumArtworkClick = { album, token ->

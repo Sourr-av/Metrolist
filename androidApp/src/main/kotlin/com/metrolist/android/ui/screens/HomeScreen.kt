@@ -39,11 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
-import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
-import com.metrolist.shared.ui.apple.appleGlassSource
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -53,9 +50,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -71,7 +68,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
@@ -103,6 +99,9 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.isAvailableOffline
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
+import com.metrolist.shared.ui.apple.appleGlassSource
+import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -338,7 +337,7 @@ fun HomeScreen(
                 when {
                     uiState.showLoadingPlaceholder -> {
                         item(key = "home_loading") {
-                            HomeLoadingPlaceholder(isLandscape = isLandscape)
+                            HomeLoadingPlaceholder(Modifier.fillParentMaxSize(), isLandscape = isLandscape)
                         }
                     }
 

@@ -24,14 +24,16 @@ import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernAppleArtistNamesMatch
 import com.metrolist.shared.ui.utils.toImageBitmap
 import com.metrolist.shared.utils.Logger
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlin.time.TimeSource
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null,
-    val appleArtistId: Long? = null, val storefront: String? = null, val backdropUrl: String? = null)
+    val appleArtistId: Long? = null, val storefront: String? = null, val backdropUrl: String? = null,
+    val isLoading: Boolean = false)
 
 /** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
 @Composable
@@ -45,8 +47,8 @@ internal fun rememberAppleArtistPhoto(
 ): AppleArtistMedia {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
-    val media by produceState(AppleArtistMedia(), context, artistId, artistName, enabled, referenceTitles, videoAllowed) {
-        value = AppleArtistMedia()
+    val media by produceState(AppleArtistMedia(isLoading = enabled), context, artistId, artistName, enabled, referenceTitles, videoAllowed) {
+        value = AppleArtistMedia(isLoading = enabled)
         val started = TimeSource.Monotonic.markNow()
         var lookup = ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         var nameMatch = false
@@ -58,67 +60,64 @@ internal fun rememberAppleArtistPhoto(
         var decoded: ImageBitmap? = null
         var videoUrl: String? = null
         var backdropUrl: String? = null
-        try {
-            if (enabled) {
-                stage = "lookup"
-                reason = "loader_error"
-                lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, videoAllowed) }
-                stage = lookup.stage
-                reason = lookup.reason
-                val candidate = lookup.artwork
-                nameMatchChecked = !candidate?.appleArtistName.isNullOrBlank()
-                nameMatch = modernAppleArtistNamesMatch(artistName, candidate?.appleArtistName)
-                videoUrl = candidate?.videoUrl?.takeIf { videoAllowed && nameMatch && candidate?.appleArtistId != null }
-                // Start the resolved hero video while the independently cached photo decodes.
-                value = AppleArtistMedia(videoUrl = videoUrl,
-                    appleArtistId = candidate?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront)
-                val url = candidate?.imageUrl
-                val width = candidate?.imageWidth ?: 0
-                val height = candidate?.imageHeight ?: 0
-                if (candidate != null) {
-                    stage = "image_validation"
-                    reason = when {
-                        !nameMatchChecked -> "missing_apple_name"
-                        !nameMatch -> "name_mismatch"
-                        candidate.appleArtistId == null -> "missing_apple_id"
-                        url.isNullOrBlank() -> "missing_or_rejected_artwork_url"
-                        width <= 0 || height <= 0 -> "missing_artwork_dimensions"
-                        else -> "ready"
-                    }
-                }
-                if (nameMatch && candidate?.appleArtistId != null && !url.isNullOrBlank() && width > 0 && height > 0) {
-                    backdropUrl = url
-                    value = AppleArtistMedia(videoUrl = videoUrl, appleArtistId = candidate.appleArtistId,
-                        storefront = lookup.storefront, backdropUrl = backdropUrl)
-                    stage = "image_decode"
-                    reason = "image_request_failed"
-                    decoded = withContext(Dispatchers.IO) {
-                        // Resolver substitutes Apple's largest advertised width/height into its template.
-                        val size = maxOf(width, height)
-                        val request = ImageRequest.Builder(context).data(url).size(width, height)
-                            .precision(Precision.EXACT).scale(Scale.FIT)
-                            .memoryCacheKey("modern-artist-apple:$url:$size").build()
-                        when (val result = SingletonImageLoader.get(context).execute(request)) {
-                            is SuccessResult -> result.image.toImageBitmap()
-                            is ErrorResult -> {
-                                imageError = result.throwable::class.simpleName
-                                null
-                            }
+        withTimeoutOrNull(20_000L) {
+            try {
+                if (enabled) {
+                    stage = "lookup"
+                    reason = "loader_error"
+                    lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, videoAllowed) }
+                    stage = lookup.stage
+                    reason = lookup.reason
+                    val candidate = lookup.artwork
+                    nameMatchChecked = !candidate?.appleArtistName.isNullOrBlank()
+                    nameMatch = modernAppleArtistNamesMatch(artistName, candidate?.appleArtistName)
+                    videoUrl = candidate?.videoUrl?.takeIf { videoAllowed && nameMatch && candidate?.appleArtistId != null }
+                    val url = candidate?.imageUrl
+                    val width = candidate?.imageWidth ?: 0
+                    val height = candidate?.imageHeight ?: 0
+                    if (candidate != null) {
+                        stage = "image_validation"
+                        reason = when {
+                            !nameMatchChecked -> "missing_apple_name"
+                            !nameMatch -> "name_mismatch"
+                            candidate.appleArtistId == null -> "missing_apple_id"
+                            url.isNullOrBlank() -> "missing_or_rejected_artwork_url"
+                            width <= 0 || height <= 0 -> "missing_artwork_dimensions"
+                            else -> "ready"
                         }
                     }
-                    if (decoded != null) {
-                        displayedUrl = url
-                        stage = "display"
-                        reason = "loaded"
+                    if (nameMatch && candidate?.appleArtistId != null && !url.isNullOrBlank() && width > 0 && height > 0) {
+                        backdropUrl = url
+                        stage = "image_decode"
+                        reason = "image_request_failed"
+                        decoded = withContext(Dispatchers.IO) {
+                            // Resolver substitutes Apple's largest advertised width/height into its template.
+                            val size = maxOf(width, height)
+                            val request = ImageRequest.Builder(context).data(url).size(width, height)
+                                .precision(Precision.EXACT).scale(Scale.FIT)
+                                .memoryCacheKey("modern-artist-apple:$url:$size").build()
+                            when (val result = SingletonImageLoader.get(context).execute(request)) {
+                                is SuccessResult -> result.image.toImageBitmap()
+                                is ErrorResult -> {
+                                    imageError = result.throwable::class.simpleName
+                                    null
+                                }
+                            }
+                        }
+                        if (decoded != null) {
+                            displayedUrl = url
+                            stage = "display"
+                            reason = "loaded"
+                        }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // Only the exception type, never messages/headers/request objects that may carry credentials.
+                reason = "request_or_decode_exception"
+                imageError = error::class.simpleName
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            // Only the exception type, never messages/headers/request objects that may carry credentials.
-            reason = "request_or_decode_exception"
-            imageError = error::class.simpleName
         }
         if (decoded == null && videoUrl != null) {
             stage = "video"

@@ -7,13 +7,6 @@
 
 package com.metrolist.android.ui.menu
 
-import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
-import com.metrolist.shared.ui.apple.AppleIcons
-import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
-import com.metrolist.shared.ui.components.PlayerMenuAction
-import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.song_credits
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -26,14 +19,21 @@ import androidx.compose.runtime.setValue
 import com.metrolist.android.ui.component.Material3CardItem
 import com.metrolist.android.ui.component.Material3CardsGroup
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.song_credits
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
+import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.menu.QueueMenuSheetContent
 import com.metrolist.shared.ui.menu.queueMediaMenuModel
 import com.metrolist.shared.ui.menu.rememberDeleteUploadAction
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +69,7 @@ fun QueueMenu(
     if (showCredits) { AppleSongCreditsSheet(song, onDismiss); return }
     var showDetails by remember(song.id) { mutableStateOf(false) }
     val isTv = LocalIsTv.current
+    val modern = modernCollectionLayoutEnabled()
     val menuSheetState = rememberModalSheetState()
     val scope = rememberCoroutineScope()
     val showSongDetails: () -> Unit = {
@@ -76,7 +77,7 @@ fun QueueMenu(
             onShowInfo()
             onDismiss()
         } else {
-            scope.launch { if (isTv || menuSheetState.hide()) showDetails = true }
+            scope.launch { if (modern || isTv || menuSheetState.hide()) showDetails = true }
         }
     }
     if (showDetails) {
@@ -92,6 +93,8 @@ fun QueueMenu(
             albumName = albumName,
             thumbnailUrl = thumbnailUrl,
             isDisliked = isDisliked,
+            isLiked = isLiked,
+            onLike = onLike,
             onDismiss = onDismiss,
             onStartRadio = onStartRadio,
             onAddToPlaylist = onAddToPlaylist,
@@ -111,7 +114,9 @@ fun QueueMenu(
     val shownModel = if (modernCollectionLayoutEnabled()) model.copy(actionGroups = model.actionGroups + listOf(
         listOf(PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits)) { showCredits = true }),
     )) else model
-    MediaMenuBottomSheet(onDismissRequest = onDismiss, scrollContent = false, sheetState = menuSheetState) {
+    val contextModel = shownModel.copy(contextActions = shownModel.contextActions.orEmpty() +
+        shownModel.actionGroups.flatten().filter { candidate -> candidate !in model.actionGroups.flatten() })
+    MediaMenuBottomSheet(model = contextModel.takeIf { modern }, onDismissRequest = onDismiss, scrollContent = false, sheetState = menuSheetState) {
         QueueMenuSheetContent(shownModel, duration, isLiked, onLike) { actions ->
             Material3CardsGroup(
                 items =

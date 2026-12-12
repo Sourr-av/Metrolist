@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -40,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
@@ -334,7 +333,7 @@ fun AlbumScreen(
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
             when {
-                isLoading && albumInfo == null && preview == null -> {
+                isLoading && albumInfo == null -> {
                     CollectionLoadingPlaceholder(
                         modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
                     )
@@ -404,7 +403,9 @@ fun AlbumScreen(
                             searchAvailable = true,
                             sortAvailable = true,
                             onPlayAll = { queue ->
-                                if (queue.isNotEmpty()) {
+                                if (useModernLayout && (currentSong?.album?.id == info.id || songs.any { it.id == currentSong?.id })) {
+                                    playerConnection?.togglePlayPause()
+                                } else if (queue.isNotEmpty()) {
                                     playQueue(queue, 0)
                                 }
                             },
@@ -445,6 +446,7 @@ fun AlbumScreen(
                             onTrackMenuClick = { selectedMenuSong = it },
                             currentSongId = currentSong?.id,
                             isPlaying = isPlaying,
+                            onTogglePlayPause = { playerConnection?.togglePlayPause() },
                             isAlbumPlaying = isPlaying && (currentSong?.album?.id == info.id || songs.any { it.id == currentSong?.id }),
                             downloadedSongIds = downloadedSongIds,
                             description = albumPage?.description,

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_order_original
+import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.PlaylistSongSort
@@ -54,12 +55,12 @@ import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.filterForPlaylistSearch
 import com.metrolist.shared.model.indexOfPlaylistOccurrence
 import com.metrolist.shared.model.sortedForPlaylist
-import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.settings.displayName
-import com.metrolist.shared.ui.apple.AppleStyleTypography
-import com.metrolist.shared.ui.apple.AppleStyleColors
+import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.apple.AppleAlbumFooter
 import com.metrolist.shared.ui.apple.AppleCollectionLayout
+import com.metrolist.shared.ui.apple.AppleStyleColors
+import com.metrolist.shared.ui.apple.AppleStyleTypography
 import com.metrolist.shared.ui.components.AlbumHeader
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
@@ -141,6 +142,7 @@ fun AlbumContent(
     isDownloaded: Boolean = false,
     trackTitleTrailingContent: (@Composable (SongItem) -> Unit)? = null,
     isAlbumPlaying: Boolean = isPlaying && songs.any { it.id == currentSongId },
+    onTogglePlayPause: (() -> Unit)? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -250,9 +252,13 @@ fun AlbumContent(
                     if (showPlayback || onFavorite != null || onDownload != null) {
                         {
                             PlaylistHeaderActions(
-                                onPlayAll = { onPlayAll(displayedSongs) },
+                                onPlayAll = {
+                                    if (modernLayout && isAlbumPlaying && onTogglePlayPause != null) onTogglePlayPause()
+                                    else onPlayAll(displayedSongs)
+                                },
                                 onShuffle = { onShuffle(displayedSongs) },
-                                playLabel = if (modernLayout && isAlbumPlaying) "Playing" else text.play,
+                                playLabel = if (modernLayout && isAlbumPlaying) stringResource(Res.string.pause) else text.play,
+                                isPlaying = modernLayout && isAlbumPlaying,
                                 shuffleLabel = text.shuffle,
                                 buttonHeight = if (isWide) 48.dp else 40.dp,
                                 showPlayback = showPlayback,

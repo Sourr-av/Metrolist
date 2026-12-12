@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.AlbumItem
+import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.stringResource
@@ -29,7 +30,7 @@ internal fun AppleArtistLatestRelease(album: AlbumItem, token: String, saved: Bo
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // AlbumItem has a real year, but no month/day release date.
                 album.year?.takeIf(String::isNotBlank)?.let { Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted, modifier = Modifier.appleButtonGlassSource()) }
-                Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.appleButtonGlassSource())
+                Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().playbackMarquee().appleButtonGlassSource())
                 Row {
                     if (save != null) AppleIconButton(if (saved) AppleIcons.Checkmark else AppleIcons.Plus,
                         stringResource(if (saved) Res.string.remove_from_library else Res.string.add_to_library), save,

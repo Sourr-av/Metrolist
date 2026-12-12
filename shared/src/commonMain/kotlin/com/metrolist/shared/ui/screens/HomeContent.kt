@@ -2,8 +2,6 @@
 
 package com.metrolist.shared.ui.screens
 
-import com.metrolist.shared.ui.apple.AppleHomeTheme
-import com.metrolist.shared.ui.apple.appleHomeShelves
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -86,7 +84,6 @@ import com.metrolist.shared.constants.GridTileSpacing
 import com.metrolist.shared.constants.currentGridThumbnailHeight
 import com.metrolist.shared.constants.gridCaptionHeight
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.recent_from_searches
 import com.metrolist.shared.generated.resources.artist_play_all
 import com.metrolist.shared.generated.resources.refreshing
 import com.metrolist.shared.model.AlbumItem
@@ -104,6 +101,8 @@ import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.AppleHomeTheme
+import com.metrolist.shared.ui.apple.appleHomeShelves
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
 import com.metrolist.shared.ui.components.GenreCard
@@ -225,7 +224,6 @@ fun HomeContent(
         }
     val localShelfCache = remember { HomeShelfCache() }
     val paginationScrollConnection = rememberHomePagination(uiState, listState, onLoadMore)
-    val recentSearchesTitle = stringResource(Res.string.recent_from_searches)
     AppleHomeTheme(modernLayout) {
         BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val isWide = maxWidth > 840.dp
@@ -242,7 +240,7 @@ fun HomeContent(
 
                 if (modernLayout) {
                     appleHomeShelves(effectiveShelves, onItemClick, onVideoItemClick, onItemLongClick,
-                        onLocalShelfClick, activeSongId, isPlaying, isItemEnabled, recentSearchesTitle)
+                        onLocalShelfClick, activeSongId, isPlaying, isItemEnabled)
                 } else {
                     renderHomeShelves(
                         shelves = effectiveShelves,

@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.apple.AppleContextMenuSurface
 import com.metrolist.shared.ui.apple.AppleModalSurface
 import com.metrolist.shared.ui.apple.AppleModalTheme
 import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
@@ -47,8 +48,13 @@ internal fun AccountMenuContainer(
     modifier: Modifier,
     shape: Shape,
     color: Color,
+    compact: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    if (compact) {
+        AppleContextMenuSurface(modifier.popupMotion().semantics { isTraversalGroup = true }) { content() }
+        return
+    }
     if (modernCollectionLayoutEnabled()) {
         AppleModalTheme(enabled = true) {
             AppleModalSurface(modifier.popupMotion().semantics { isTraversalGroup = true }

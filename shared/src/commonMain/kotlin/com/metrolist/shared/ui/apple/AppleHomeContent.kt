@@ -24,6 +24,7 @@ import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.model.*
 import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.*
 import org.jetbrains.compose.resources.stringResource
@@ -37,36 +38,28 @@ internal fun AppleHomeTheme(enabled: Boolean, content: @Composable () -> Unit) {
 }
 
 /** Present real, already-filtered shelves only. Speed-dial shortcuts are not editorial content. */
-internal fun appleHomeShelfOrder(shelves: List<HomeShelf>, recentSearchesTitle: String): List<HomeShelf> {
+internal fun appleHomeShelfOrder(shelves: List<HomeShelf>): List<HomeShelf> {
     val content = shelves.filter { it.items.isNotEmpty() && it.style != HomeShelfStyle.SPEED_DIAL }
-    val (listenAgain, recommendations) = content.partition {
-        it.key == "keep_listening" || it.browseId?.startsWith("FEmusic_listen_again") == true
-    }
-    // Match the localized heading, including shelves whose context is in the subtitle.
-    val (searches, other) = recommendations.partition { shelf ->
-        listOfNotNull(shelf.title, shelf.headerTitle, shelf.label).any {
-            it.trim().equals(recentSearchesTitle.trim(), ignoreCase = true)
-        }
-    }
-    val featured = other.firstOrNull { shelf -> shelf.items.any { it is AlbumItem || it is PlaylistItem } }
-    return searches + listOfNotNull(featured) + other.filter { it !== featured } + listenAgain
+    // Lead with real song rows, not a promoted artwork card. Listen Again is eligible too.
+    val firstSongs = content.firstOrNull { shelf -> shelf.items.all { it is SongItem } }
+    return listOfNotNull(firstSongs) + content.filter { it !== firstSongs }
 }
 
 internal fun LazyListScope.appleHomeShelves(
     shelves: List<HomeShelf>, onItemClick: (YTItem) -> Unit, onVideoItemClick: (YTItem) -> Unit,
     onItemLongClick: ((YTItem) -> Unit)?, onShelfClick: ((HomeShelf) -> Unit)?,
     currentSongId: State<String?>, isPlaying: State<Boolean>, isItemEnabled: (YTItem) -> Boolean,
-    recentSearchesTitle: String,
 ) {
-    val ordered = appleHomeShelfOrder(shelves, recentSearchesTitle)
+    val ordered = appleHomeShelfOrder(shelves)
+    val featuredIndex = ordered.indexOfFirst { shelf -> shelf.items.any { it !is SongItem } }.takeIf { it > 0 }
     itemsIndexed(ordered, key = { _, shelf -> shelf.key }, contentType = { index, shelf ->
         when {
-            index == 0 -> "apple_home_featured_shelf"
+            index == featuredIndex -> "apple_home_featured_shelf"
             shelf.items.all { it is SongItem } -> "apple_home_song_shelf"
             else -> "apple_home_card_shelf"
         }
     }) { index, shelf ->
-        val songShelf = index != 0 && shelf.items.all { it is SongItem }
+        val songShelf = shelf.items.all { it is SongItem }
         Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
             shelf.label?.takeIf { it.isNotBlank() && it != (shelf.headerTitle ?: shelf.title) }?.let { label ->
                 Text(label, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
@@ -97,7 +90,7 @@ internal fun LazyListScope.appleHomeShelves(
                 }
             } else {
                 BoxWithConstraints {
-                    val featured = index == 0
+                    val featured = index == featuredIndex
                     val width = if (featured) (maxWidth - 52.dp).coerceAtMost(340.dp) else 156.dp
                     val itemKeys = remember(shelf.items) { shelf.items.appleLazyItemKeys { it.librarySearchKey() } }
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -133,14 +126,14 @@ private fun AppleHomeCard(item: YTItem, width: androidx.compose.ui.unit.Dp, feat
                 .clip(if (item is ArtistItem) CircleShape else RoundedCornerShape(6.dp)).background(Color(0xFF292929)))
         Spacer(Modifier.height(10.dp))
         Text(item.title, style = if (featured) AppleStyleTypography.title else AppleStyleTypography.collectionRow,
-            color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        homeSubtitle(item)?.let {
-            Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (featured && item is PlaylistItem) item.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().playbackMarquee())
+        Text(homeSubtitle(item).orEmpty(), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+            maxLines = 1, minLines = 1, overflow = TextOverflow.Ellipsis)
+        if (featured) {
+            Text((item as? PlaylistItem)?.description.orEmpty(), style = AppleStyleTypography.collectionSubtitle,
+                color = AppleStyleColors.Secondary, maxLines = 2, minLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -149,6 +142,7 @@ private fun AppleHomeCard(item: YTItem, width: androidx.compose.ui.unit.Dp, feat
 private fun AppleHomeSong(song: SongItem, current: Boolean, playing: Boolean, enabled: Boolean,
     click: () -> Unit, menu: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().currentSongSemantics(current, playing)
+        .navigationPopupSource(RoundedCornerShape(8.dp))
         .combinedClickable(enabled = enabled, onClick = click, onLongClick = menu)
         .alpha(if (enabled) 1f else 0.4f).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF292929))) {

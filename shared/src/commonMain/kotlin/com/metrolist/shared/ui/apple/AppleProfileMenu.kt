@@ -2,8 +2,8 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -41,7 +41,7 @@ internal fun AppleProfileMenuContent(
     onSettings: () -> Unit,
     initialFocusRequester: FocusRequester?,
 ) {
-    Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         if (onStatistics != null) {
             AppleProfileMenuRow(stringResource(Res.string.statistics), MetrolistIcons.Filled.SsidChart,
                 onStatistics, initialFocusRequester)
@@ -57,14 +57,14 @@ private fun AppleProfileMenuRow(title: String, icon: ImageVector, onClick: () ->
     val pressed by interactions.collectIsPressedAsState()
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)
-        .clip(RoundedCornerShape(14.dp)).background(if (pressed || hovered || focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+        .clip(RoundedCornerShape(10.dp)).background(if (pressed || hovered || focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
         .hoverable(interactions)
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(icon, null, Modifier.size(22.dp), tint = Color.White)
-        Text(title, style = AppleStyleTypography.row, color = Color.White)
+        .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(icon, null, Modifier.size(18.dp), tint = Color.White)
+        Text(title, style = AppleStyleTypography.button, color = Color.White)
     }
 }

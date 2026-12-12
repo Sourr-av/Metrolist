@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ErrorResult
@@ -26,44 +26,55 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
-/** Logos are loaded independently after identity verification; retain the real text on any failure. */
+internal data class ArtistWordmarkState(val bitmap: ImageBitmap? = null, val isLoading: Boolean = false)
+
+/** Resolve the optional verified wordmark before revealing the artist page. */
 @Composable
-internal fun AppleArtistName(name: String, appleArtistId: Long?, storefront: String?,
-    load: suspend (Long, String, String) -> ModernArtistLogo?, modifier: Modifier = Modifier) {
+internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefront: String?,
+    load: suspend (Long, String, String) -> ModernArtistLogo?): ArtistWordmarkState {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
     // key resets the displayed logo synchronously when navigating to another artist/storefront.
-    key(appleArtistId, name, storefront, context) {
-        val bitmap by produceState<ImageBitmap?>(null) {
+    return key(appleArtistId, name, storefront, context) {
+        val bitmap by produceState(ArtistWordmarkState(isLoading = appleArtistId != null && appleArtistId > 0 && storefront != null)) {
             if (appleArtistId == null || appleArtistId <= 0 || storefront == null) return@produceState
-            try {
-                value = withContext(Dispatchers.IO) {
-                    val logo = loader(appleArtistId, name, storefront) ?: return@withContext null
-                    // Decode for the name overlay only. This does not change native hero-photo requests.
-                    val edge = maxOf(logo.width, logo.height).coerceAtMost(1600)
-                    val ratio = edge.toFloat() / maxOf(logo.width, logo.height)
-                    val request = ImageRequest.Builder(context).data(logo.url)
-                        .size((logo.width * ratio).toInt().coerceAtLeast(1), (logo.height * ratio).toInt().coerceAtLeast(1))
-                        .precision(Precision.EXACT).scale(Scale.FIT)
-                        .memoryCacheKey("modern-artist-logo:${logo.url}:$edge").build()
-                    when (val result = SingletonImageLoader.get(context).execute(request)) {
-                        is SuccessResult -> result.image.toImageBitmap()
-                        is ErrorResult -> null
+            var decoded: ImageBitmap? = null
+            withTimeoutOrNull(8_000L) {
+                try {
+                    decoded = withContext(Dispatchers.IO) {
+                        val logo = loader(appleArtistId, name, storefront) ?: return@withContext null
+                        // Decode for the name overlay only. This does not change native hero-photo requests.
+                        val edge = maxOf(logo.width, logo.height).coerceAtMost(1600)
+                        val ratio = edge.toFloat() / maxOf(logo.width, logo.height)
+                        val request = ImageRequest.Builder(context).data(logo.url)
+                            .size((logo.width * ratio).toInt().coerceAtLeast(1), (logo.height * ratio).toInt().coerceAtLeast(1))
+                            .precision(Precision.EXACT).scale(Scale.FIT)
+                            .memoryCacheKey("modern-artist-logo:${logo.url}:$edge").build()
+                        when (val result = SingletonImageLoader.get(context).execute(request)) {
+                            is SuccessResult -> result.image.toImageBitmap()
+                            is ErrorResult -> null
+                        }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // A wordmark is optional. Do not expose raw network errors or request URLs.
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // A wordmark is optional. Do not expose raw network errors or request URLs.
             }
+            value = ArtistWordmarkState(decoded)
         }
-        Box(modifier.fillMaxWidth().appleButtonGlassSource(), contentAlignment = Alignment.BottomCenter) {
-            val logo = bitmap
-            if (logo != null) Image(logo, contentDescription = name, contentScale = ContentScale.Fit,
-                alignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth().height(80.dp))
-            else Text(name, style = AppleStyleTypography.largeTitle, color = Color.White,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        }
+        bitmap
+    }
+}
+
+@Composable
+internal fun AppleArtistName(name: String, bitmap: ImageBitmap?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(80.dp).appleButtonGlassSource(), contentAlignment = Alignment.BottomCenter) {
+        if (bitmap != null) Image(bitmap, contentDescription = name, contentScale = ContentScale.Fit,
+            alignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth().height(80.dp))
+        else Text(name, style = AppleStyleTypography.largeTitle, color = Color.White,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }

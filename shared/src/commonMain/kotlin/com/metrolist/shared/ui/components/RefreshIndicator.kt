@@ -37,12 +37,12 @@ fun RefreshIndicator(
             containerColor = Color.Transparent,
             elevation = 0.dp,
         ) {
-            AppleGlassSurface(Modifier.fillMaxSize(), shape = CircleShape) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Crossfade(isRefreshing, animationSpec = AppleMotion.fastEffectsSpec(), label = "glassRefresh") { refreshing ->
-                        if (refreshing) {
-                            ContainedLoadingIndicator(Modifier.size(32.dp), containerColor = Color.Transparent, indicatorColor = Color.White)
-                        } else {
+            Crossfade(isRefreshing, animationSpec = AppleMotion.fastEffectsSpec(), label = "glassRefresh") { refreshing ->
+                if (refreshing) {
+                    GlassLoadingIndicator()
+                } else {
+                    AppleGlassSurface(Modifier.size(52.dp), shape = CircleShape) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             ContainedLoadingIndicator(
                                 progress = { state.distanceFraction.coerceIn(0f, 1f) },
                                 modifier = Modifier.size(32.dp).graphicsLayer {

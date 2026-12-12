@@ -31,14 +31,18 @@ import com.metrolist.shared.generated.resources.removed_dislike
 import com.metrolist.shared.generated.resources.share_song
 import com.metrolist.shared.generated.resources.song_updated
 import com.metrolist.shared.generated.resources.suggested_to_host
+import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.model.canSwitchToMusicVideo
 import com.metrolist.shared.model.editSongMetadata
+import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.resetSongMetadata
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -107,13 +111,24 @@ fun SongMenu(
     val menuSheetState = rememberModalSheetState(confirmValueChange = { it != SheetValue.Hidden || !downloadAction.isConfirming() })
     val isTv = LocalIsTv.current
     val isMouseInput = LocalContextMenuAnchor.current.isMouseInput
+    val modern = modernCollectionLayoutEnabled()
+    val playingSong by playerConnection.currentSong.collectAsState()
+    val isPlaying by playerConnection.isPlaying.collectAsState()
+    val videoActive by playerConnection.isVideoModeActive.collectAsState()
+    val switchToVideo = if (modern && playingSong?.id == song.id && isPlaying && !videoActive && !isGuest &&
+        (song.isVideoSong || song.canSwitchToMusicVideo)) {
+        PlayerMenuAction(MetrolistIcons.Outlined.SmartDisplay, stringResource(Res.string.switch_to_video)) {
+            playerConnection.setVideoMode(true)
+            onDismiss()
+        }
+    } else null
     val showSongDetails: () -> Unit = {
         if (onShowInfo != null) {
             onShowInfo()
             onDismiss()
         } else {
             scope.launch {
-                if (isTv || isMouseInput || menuSheetState.hide()) showDetails = true
+                if (modern || isTv || isMouseInput || menuSheetState.hide()) showDetails = true
             }
         }
     }
@@ -198,7 +213,7 @@ fun SongMenu(
             onEdit = if (showEditAction) ({ showEditDialog = true }) else null,
             onGoToArtist = onGoToArtist,
             onGoToAlbum = onGoToAlbum,
-            leadingPrimaryActions = leadingPrimaryActions,
+            leadingPrimaryActions = listOfNotNull(switchToVideo) + leadingPrimaryActions,
             trailingPrimaryActions = trailingPrimaryActions,
             additionalActions =
                 listOfNotNull(

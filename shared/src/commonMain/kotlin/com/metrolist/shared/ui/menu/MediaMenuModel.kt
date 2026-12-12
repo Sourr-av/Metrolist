@@ -2,10 +2,6 @@
 
 package com.metrolist.shared.ui.menu
 
-import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
-import com.metrolist.shared.ui.apple.AppleIcons
-import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
-import com.metrolist.shared.generated.resources.song_credits
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
@@ -52,7 +48,6 @@ import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.play_next
 import com.metrolist.shared.generated.resources.play_next_desc
 import com.metrolist.shared.generated.resources.play_oldest_first
-import com.metrolist.shared.generated.resources.remove
 import com.metrolist.shared.generated.resources.remove_all_downloads
 import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.remove_from_library
@@ -64,6 +59,7 @@ import com.metrolist.shared.generated.resources.save_podcast
 import com.metrolist.shared.generated.resources.select_songs
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.shuffle
+import com.metrolist.shared.generated.resources.song_credits
 import com.metrolist.shared.generated.resources.song_details
 import com.metrolist.shared.generated.resources.subscribe
 import com.metrolist.shared.generated.resources.subscribers
@@ -85,6 +81,9 @@ import com.metrolist.shared.settings.HiddenHomeItems
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayTitle
 import com.metrolist.shared.state.SongLibraryState
+import com.metrolist.shared.ui.apple.AppleIcons
+import com.metrolist.shared.ui.apple.AppleSongCreditsSheet
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.Material3MenuGroup
@@ -116,6 +115,8 @@ data class MediaMenuModel(
     val headerActions: List<PlayerMenuAction> = emptyList(),
     val primaryActions: List<PlayerMenuAction> = emptyList(),
     val actionGroups: List<List<PlayerMenuAction>> = emptyList(),
+    val quickActions: List<PlayerMenuAction> = emptyList(),
+    val contextActions: List<PlayerMenuAction>? = null,
 )
 
 @Composable
@@ -282,23 +283,18 @@ fun songMediaMenuModel(
         onShowDetails?.let {
             PlayerMenuAction(
                 MetrolistIcons.Outlined.Info,
-                stringResource(if (isPlayerMenu) Res.string.song_details else Res.string.details),
+                stringResource(if (isPlayerMenu || modern) Res.string.song_details else Res.string.details),
                 onClick = it,
             )
         }
+    val dislike = dislikeMenuAction(isDisliked, onDismiss, onDislike)?.copy(selected = isDisliked)
+    val queue = if (isGuest) listOfNotNull(onSuggestToHost?.let { suggestToHostMenuAction(onDismiss, it) })
+        else queueActions(onDismiss, onPlayNext, onAddToQueue)
+    val albumAction = albumNavigationMenuAction(onDismiss, onGoToAlbum.takeIf { navigation.albumId != null }, isPodcast = song.podcastId != null)
     val actionGroups =
         songMenuActionGroups(
             isPlayerMenu = isPlayerMenu,
-            queue =
-                if (isGuest) {
-                    listOfNotNull(
-                        onSuggestToHost?.let {
-                            suggestToHostMenuAction(onDismiss, it)
-                        },
-                    )
-                } else {
-                    queueActions(onDismiss, onPlayNext, onAddToQueue)
-                }.map { it.copy(enabled = it.enabled && !song.isUnavailable) },
+            queue = queue.map { it.copy(enabled = it.enabled && !song.isUnavailable) },
             removal =
                 listOfNotNull(
                     onMoveUp?.let {
@@ -322,7 +318,7 @@ fun songMediaMenuModel(
                     pinAction(isPinned, onDismiss, onTogglePin),
                     libraryAction,
                     hideAction(onDismiss, onHideFromLibrary),
-                    dislikeMenuAction(isDisliked, onDismiss, onDislike),
+                    dislike,
                     blockArtistMenuAction(onDismiss, onBlockArtist),
                     download.takeUnless { isPlayerMenu },
                     deleteUploadAction,
@@ -338,16 +334,20 @@ fun songMediaMenuModel(
             navigation =
                 buildList {
                     artistAction?.let(::add)
-                    albumNavigationMenuAction(
-                        onDismiss,
-                        onGoToAlbum.takeIf { navigation.albumId != null },
-                        isPodcast = song.podcastId != null,
-                    )?.let(::add)
+                    albumAction?.let(::add)
                     if (isPlayerMenu) detailsAction?.let(::add)
                 },
             additional = listOfNotNull(creditsAction, detailsAction.takeUnless { isPlayerMenu }) + additionalActions,
         )
 
+    val quick = listOfNotNull(
+        headerActions.firstOrNull().takeIf { onLike != null },
+        dislike,
+        queue.firstOrNull().takeIf { !isGuest && onPlayNext != null }?.copy(enabled = !song.isUnavailable),
+    )
+    val preferred = listOfNotNull(detailsAction) + leadingPrimaryActions +
+        primaryActions.filter { it !in leadingPrimaryActions && it !in trailingPrimaryActions }.take(1) + listOfNotNull(albumAction)
+    val remaining = headerActions + primaryActions + actionGroups.flatten()
     return MediaMenuModel(
         title = song.title,
         subtitle = song.artists.joinToString(", ") { it.displayName },
@@ -367,6 +367,11 @@ fun songMediaMenuModel(
         headerActions = headerActions,
         primaryActions = primaryActions,
         actionGroups = actionGroups,
+        quickActions = quick,
+        contextActions = (preferred + remaining).distinct().filterNot { candidate ->
+            candidate == dislike || (onLike != null && candidate == headerActions.firstOrNull()) ||
+                (!isGuest && onPlayNext != null && candidate.icon == queue.firstOrNull()?.icon && candidate.title == queue.firstOrNull()?.title)
+        },
     )
 }
 
@@ -525,6 +530,7 @@ fun artistMediaMenuModel(
         artistId = artist.id,
         description = artist.description,
         primaryActions = primaryActions(onDismiss, onPlay, onShuffle, onShare),
+        quickActions = queueActions(onDismiss, onPlayNext, null),
         actionGroups =
             listOf(
                 queueActions(onDismiss, onPlayNext, onAddToQueue),

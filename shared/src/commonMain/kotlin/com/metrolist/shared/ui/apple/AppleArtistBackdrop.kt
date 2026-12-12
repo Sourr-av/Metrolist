@@ -20,13 +20,14 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Artist-only tuning, independent of album/player framing and blur.
 // Extend content only: artwork stays at its original top/square size.
@@ -52,26 +53,32 @@ internal fun artistHeroBottomMaskStops(bottomFadeStart: Float): List<Pair<Float,
     }
 }
 
+internal data class ArtistBackdropState(val bitmap: ImageBitmap? = null, val isLoading: Boolean = false)
+
 /** Independent low-res decode of the verified Apple photo; never changes the native hero request. */
 @Composable
-internal fun rememberArtistBackdrop(url: String?): ImageBitmap? {
+internal fun rememberArtistBackdrop(url: String?): ArtistBackdropState {
     val context = LocalPlatformContext.current
     return key(url, context) {
-        val bitmap by produceState<ImageBitmap?>(null) {
+        val bitmap by produceState(ArtistBackdropState(isLoading = !url.isNullOrBlank())) {
             if (url.isNullOrBlank()) return@produceState
-            try {
-                value = withContext(Dispatchers.IO) {
-                    val request = ImageRequest.Builder(context).data(url).size(256, 256)
-                        .precision(Precision.EXACT).scale(Scale.FILL)
-                        .memoryCacheKey("modern-artist-backdrop:$url:256").build()
-                    val source = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image
-                    source?.let { prepareSplitBackdropLevel(prepareSplitBackdrop(it), 32) }
+            var decoded: ImageBitmap? = null
+            withTimeoutOrNull(8_000L) {
+                try {
+                    decoded = withContext(Dispatchers.IO) {
+                        val request = ImageRequest.Builder(context).data(url).size(256, 256)
+                            .precision(Precision.EXACT).scale(Scale.FILL)
+                            .memoryCacheKey("modern-artist-backdrop:$url:256").build()
+                        val source = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image
+                        source?.let { prepareSplitBackdropLevel(prepareSplitBackdrop(it), 32) }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Neutral black while unavailable. No raw source URLs, exceptions or YouTube fallback.
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Neutral black while unavailable. No raw source URLs, exceptions or YouTube fallback.
             }
+            value = ArtistBackdropState(decoded)
         }
         bitmap
     }

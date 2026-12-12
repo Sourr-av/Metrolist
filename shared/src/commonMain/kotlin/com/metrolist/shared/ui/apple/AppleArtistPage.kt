@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,14 +13,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.monthlyAudienceText
 import org.jetbrains.compose.resources.stringResource
@@ -70,16 +71,27 @@ internal fun AppleArtistPage(
     modernArtistVideoAllowed: Boolean = false,
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
+    isMetadataLoading: Boolean = false,
 ) {
+    if (isLoading && (isPlaceholder || sections.isEmpty())) {
+        LoadingScreen(modifier)
+        return
+    }
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
-    val references = remember(artist.id, sections) { modernArtistReferenceTitles(artist.id, sections) }
+    val references = remember(artist.id, artist.title) { modernArtistReferenceTitles(artist.id, sections) }
     val media = if (!isPlaceholder) key(artist.id, artist.title, references, Settings.shared.enableAppleMusicArtistImages,
         modernArtistVideoAllowed, Settings.shared.appleMusicArtistVideoResolution,
         Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage) {
         rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
             references, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
-    val backdrop = rememberArtistBackdrop(media?.backdropUrl)
+    val backdropState = rememberArtistBackdrop(media?.backdropUrl)
+    val backdrop = backdropState.bitmap
+    val wordmark = rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader)
+    if (isMetadataLoading || media?.isLoading == true || backdropState.isLoading || wordmark.isLoading) {
+        LoadingScreen(modifier)
+        return
+    }
     var videoFailed by remember(media?.videoUrl) { mutableStateOf(false) }
     val videoUrl = media?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
     val monthlyMillions = remember(artist.monthlyListeners) { artistMonthlyListenersInMillions(artist.monthlyListeners) }
@@ -131,7 +143,7 @@ internal fun AppleArtistPage(
                             if (onShareClick != null) AppleRoundButton(AppleIcons.Share,
                                 stringResource(Res.string.share_artist), onShareClick)
                         }
-                        AppleArtistName(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader,
+                        AppleArtistName(artist.title, wordmark.bitmap,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 24.dp))
                         // Name/listeners sit lower independently of the top-aligned artwork frame.
                         monthlyListeners?.let { listeners ->

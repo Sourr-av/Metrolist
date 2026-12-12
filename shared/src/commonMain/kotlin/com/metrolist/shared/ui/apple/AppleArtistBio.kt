@@ -22,9 +22,12 @@ internal fun AppleArtistBio(artistId: String, description: String) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(description, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
             textAlign = TextAlign.Center, maxLines = if (expanded) Int.MAX_VALUE else 3,
+            minLines = if (expanded) 1 else 3,
             overflow = TextOverflow.Ellipsis, onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }, modifier = Modifier.appleButtonGlassSource())
-        if (overflows || expanded) Text(stringResource(if (expanded) Res.string.show_less else Res.string.show_more),
-            style = AppleStyleTypography.caption, color = Color.White,
-            modifier = Modifier.clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 8.dp).appleButtonGlassSource())
+        Box(Modifier.heightIn(min = 32.dp)) {
+            if (overflows || expanded) Text(stringResource(if (expanded) Res.string.show_less else Res.string.show_more),
+                style = AppleStyleTypography.caption, color = Color.White,
+                modifier = Modifier.clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 8.dp).appleButtonGlassSource())
+        }
     }
 }

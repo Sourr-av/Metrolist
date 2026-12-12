@@ -16,6 +16,7 @@ Read these when working on the corresponding feature. They are not prerequisites
 | Desktop Native Image experiment and measurements | [Native Image experiment](desktop-native-image.md) |
 | Package-manager recipes and distribution automation | [Distribution](distribution.md) |
 | Artwork, animated covers and system colors | [Rendering](rendering.md) |
+| Page loading and modern loading indicator | [Page loading](apple-loading-pages.md) |
 | Media menus, action ownership and platform differences | [Media menus](media-menus.md) |
 | YouTube integration, pagination and live tests | [InnerTube](innertube.md) |
 | Cache, downloads and storage safety | [Audio caching](audio-cache.md) |

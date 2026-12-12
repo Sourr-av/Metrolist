@@ -4,8 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +25,10 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 
 @Composable
 internal fun AppleMediaMenuContent(model: MediaMenuModel) {
+    if (model.contextActions != null || model.artistId != null) {
+        AppleSecondaryTheme { AppleContextMenuContent(model) }
+        return
+    }
     AppleSecondaryTheme {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ExpressiveMediaMenuHeader(title = model.title, subtitle = model.subtitle, subtitleLinks = model.subtitleLinks,

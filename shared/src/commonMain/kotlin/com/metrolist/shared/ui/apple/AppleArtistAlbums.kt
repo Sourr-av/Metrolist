@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.model.AlbumItem
+import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 
 @Composable
@@ -27,9 +28,9 @@ internal fun AppleArtistAlbums(title: String, albums: List<AlbumItem>, browse: (
                 Column(Modifier.width(160.dp).combinedClickable(onClick = source::select, onLongClick = { menu(album) })) {
                     AppleFullArtwork(album.thumbnail, "artist:album:${album.id}",
                         Modifier.size(160.dp).then(source.modifier(8.dp)).clip(RoundedCornerShape(8.dp)))
-                    Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).appleButtonGlassSource())
-                    listOfNotNull(album.type, album.year).filter(String::isNotBlank).joinToString(" · ").takeIf(String::isNotBlank)?.let {
+                    Text(album.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1, softWrap = false,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).fillMaxWidth().playbackMarquee().appleButtonGlassSource())
+                    listOfNotNull(album.type, album.year).filter(String::isNotBlank).joinToString(" · ").let {
                         Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.appleButtonGlassSource())
                     }
                 }

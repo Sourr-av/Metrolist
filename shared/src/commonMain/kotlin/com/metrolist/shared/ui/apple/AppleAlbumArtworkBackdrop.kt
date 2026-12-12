@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -20,16 +18,17 @@ import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
 import com.metrolist.shared.utils.sizedArtworkUrl
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.roundToInt
 
 // Album-only tuning. Player blur radii, geometry, tint and native artwork requests are untouched.
 internal const val AlbumBackdropBlurRadiusPx = 180f
+private val AlbumTopEdgeFade = 64.dp
 private val AlbumBottomEdgeFade = 96.dp
 
 /** Same mirror-continuation technique/platform blur as the player, with a much stronger uniform blur. */
@@ -56,12 +55,7 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
             }
         }
         Box(modifier.background(background)) {
-            Box(Modifier.matchParentSize().drawWithContent {
-                // Reflect only below the sharp cover's lower fade, never behind its top/status area.
-                val reflectionTop = (AlbumArtworkTopInset.toPx() + size.width - AlbumBottomEdgeFade.toPx())
-                    .coerceIn(0f, size.height)
-                clipRect(top = reflectionTop) { this@drawWithContent.drawContent() }
-            }.splitBackdropBlur(AlbumBackdropBlurRadiusPx).drawWithCache {
+            Box(Modifier.matchParentSize().splitBackdropBlur(AlbumBackdropBlurRadiusPx).drawWithCache {
                 val bitmap = image
                 val tileSize = size.width.coerceAtLeast(1f)
                 val tileTop = AlbumArtworkTopInset.toPx()
@@ -98,13 +92,13 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
     }
 }
 
-/** Keep the top sharp; blend only the lower cover edge into its reflected continuation. */
+/** Blend the clear cover into the continuation, instead of painting a dark band over its lower half. */
 internal fun Modifier.albumArtworkEdgeFade(): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
 }.drawWithCache {
     val height = size.height.coerceAtLeast(1f)
-    val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(topFadeEnd = 0f,
-        bottomFadeStart = 1f - AlbumBottomEdgeFade.toPx() / height, fadeTop = false).map { (position, alpha) ->
+    val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(AlbumTopEdgeFade.toPx() / height,
+        1f - AlbumBottomEdgeFade.toPx() / height).map { (position, alpha) ->
         position to Color.White.copy(alpha = alpha)
     }.toTypedArray())
     onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }

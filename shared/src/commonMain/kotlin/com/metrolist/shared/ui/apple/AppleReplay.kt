@@ -7,17 +7,17 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,13 +29,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsUiState
 import com.metrolist.shared.ui.screens.hasMeasuredPlayTime
 import com.metrolist.shared.ui.screens.statisticsDuration
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.cos
 import kotlin.math.sin
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AppleReplayHero(state: StatisticsUiState, period: String) {
@@ -80,9 +81,9 @@ internal fun AppleReplayCards(items: List<StatisticsItem>, listState: LazyListSt
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)))))
                 Text((index + 1).toString(), style = AppleStyleTypography.largeTitle, color = Color.White, modifier = Modifier.padding(18.dp))
                 Column(Modifier.align(Alignment.BottomCenter).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(item.title, style = AppleStyleTypography.title, color = Color.White, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                    Text(item.subtitle, style = AppleStyleTypography.caption, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                    Text(item.title, style = AppleStyleTypography.title, color = Color.White, maxLines = 1, softWrap = false,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().playbackMarquee())
+                    Text(item.subtitle, style = AppleStyleTypography.caption, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
         }

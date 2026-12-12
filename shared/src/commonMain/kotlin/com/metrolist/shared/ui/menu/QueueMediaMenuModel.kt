@@ -7,14 +7,18 @@ package com.metrolist.shared.ui.menu
 
 import androidx.compose.runtime.Composable
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.details
 import com.metrolist.shared.generated.resources.details_desc
 import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.refetch
 import com.metrolist.shared.generated.resources.refetch_desc
 import com.metrolist.shared.generated.resources.remove_from_queue
+import com.metrolist.shared.generated.resources.song_details
+import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
@@ -43,6 +47,8 @@ fun queueMediaMenuModel(
     onNavigateToListenTogether: (() -> Unit)?,
     onDislike: (() -> Unit)?,
     deleteUploadAction: PlayerMenuAction? = null,
+    isLiked: Boolean = false,
+    onLike: (() -> Unit)? = null,
 ): MediaMenuModel =
     MediaMenuModel(
         title = songTitle,
@@ -93,11 +99,24 @@ fun queueMediaMenuModel(
                     onShowInfo?.let {
                         PlayerMenuAction(
                             MetrolistIcons.Outlined.Info,
-                            stringResource(Res.string.details),
+                            stringResource(if (modernCollectionLayoutEnabled()) Res.string.song_details else Res.string.details),
                             stringResource(Res.string.details_desc),
                             onClick = it,
                         )
                     },
                 ),
             ),
-    )
+    ).let { menu ->
+        val all = menu.headerActions + menu.primaryActions + menu.actionGroups.flatten()
+        val like = onLike?.let {
+            PlayerMenuAction(if (isLiked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                stringResource(if (isLiked) Res.string.unlike else Res.string.action_like), selected = isLiked, onClick = it)
+        }
+        val dislike = all.firstOrNull { it.icon.name.contains("ThumbDown") }
+        val next = all.firstOrNull { it.icon == MetrolistIcons.AutoMirrored.Filled.PlaylistPlay }
+        val preferred = listOfNotNull(all.firstOrNull { it.icon == MetrolistIcons.Outlined.Info },
+            all.firstOrNull { it.icon == MetrolistIcons.Outlined.Sensors },
+            all.firstOrNull { it.icon == MetrolistIcons.Outlined.Album })
+        menu.copy(quickActions = listOfNotNull(like, dislike?.copy(selected = isDisliked), next),
+            contextActions = (preferred + all).distinct().filterNot { it == dislike || it == next })
+    }

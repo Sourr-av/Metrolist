@@ -48,9 +48,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup as PlatformPopup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.metrolist.shared.BuildConfig
@@ -79,25 +80,21 @@ import com.metrolist.shared.generated.resources.account_user_icon
 import com.metrolist.shared.generated.resources.action_logout
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.integrations
-import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.switch_youtube_channel
+import com.metrolist.shared.ui.apple.AppleProfileMenuContent
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
-import com.metrolist.shared.ui.apple.AppleProfileMenuContent
-import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.ui.window.Popup as PlatformPopup
 
 @Composable
 fun AccountMenu(
@@ -178,6 +175,7 @@ fun AccountMenu(
                     .heightIn(max = maxMenuHeight),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            compact = compactMenu,
         ) {
             if (compactMenu) {
                 AppleProfileMenuContent(
@@ -212,13 +210,24 @@ fun AccountMenu(
     PopupVisibility(dismissal.visible, onHidden = { dismissal.finish(onDismiss) }) {
         val interactive = checkNotNull(LocalPopupSession.current).state.acceptsInput
         val dismissRequest = { if (interactive && !isLoggingOut) animateDismiss() }
-        AccountMenuScrim(visible = dismissal.visible, onClick = dismissRequest)
-        Popup(
-            popupPositionProvider = popupPositionProvider,
-            onDismissRequest = dismissRequest,
-            properties = PopupProperties(focusable = true),
-            content = menuContent,
-        )
+        if (compactMenu) {
+            // This menu is composed inside the avatar's Box: use its native anchor directly,
+            // without a synthetic full-window popup layout or a second dimming window.
+            PlatformPopup(
+                popupPositionProvider = popupPositionProvider,
+                onDismissRequest = dismissRequest,
+                properties = PopupProperties(focusable = true),
+                content = menuContent,
+            )
+        } else {
+            AccountMenuScrim(visible = dismissal.visible, onClick = dismissRequest)
+            Popup(
+                popupPositionProvider = popupPositionProvider,
+                onDismissRequest = dismissRequest,
+                properties = PopupProperties(focusable = true),
+                content = menuContent,
+            )
+        }
     }
 }
 

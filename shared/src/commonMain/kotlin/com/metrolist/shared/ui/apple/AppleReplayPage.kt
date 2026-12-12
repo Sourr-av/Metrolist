@@ -85,6 +85,10 @@ internal fun AppleReplayPage(
         snapshotFlow { loading }.first { !it }
         refreshing = false
     }
+    if (state.isLoading && !state.hasLoaded) {
+        LoadingScreen()
+        return
+    }
     Box(Modifier.fillMaxSize().background(Color.Black).pullToRefresh(
         isRefreshing = refreshing,
         enabled = isPullToRefreshSupported && onRefresh != null && !listState.canScrollBackward,
@@ -106,19 +110,15 @@ internal fun AppleReplayPage(
             state.errorMessage?.let { message ->
                 item { Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 24.dp)) }
             }
-            if (state.isLoading && !state.hasLoaded) {
-                item { LoadingScreen(Modifier.fillMaxWidth().heightIn(min = 160.dp)) }
-            } else {
-                item {
-                    ApplePressButton(onClick = onShuffle,
-                        enabled = !state.isLoading && state.errorMessage == null && state.tracks.isNotEmpty(),
-                        modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 48.dp)) {
-                        Icon(MetrolistIcons.Rounded.Shuffle, null, Modifier.size(20.dp))
-                        Text(stringResource(Res.string.shuffle), Modifier.padding(start = 10.dp), style = AppleStyleTypography.button)
-                    }
+            item {
+                ApplePressButton(onClick = onShuffle,
+                    enabled = !state.isLoading && state.errorMessage == null && state.tracks.isNotEmpty(),
+                    modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 48.dp)) {
+                    Icon(MetrolistIcons.Rounded.Shuffle, null, Modifier.size(20.dp))
+                    Text(stringResource(Res.string.shuffle), Modifier.padding(start = 10.dp), style = AppleStyleTypography.button)
                 }
-                content()
             }
+            content()
         }
         CompositionLocalProvider(LocalAppleGlassBackdrop provides scene) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),

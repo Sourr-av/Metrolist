@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal fun visibleArtistSections(
     sections: Map<String, List<YTItem>>,
@@ -67,6 +68,8 @@ class ArtistViewModel(
     private val tracksLoader = ArtistTracksLoader(artistId, scope, _uiState)
     private var appleMusicArtworkRequestKey: String? = null
     private var lastFmCacheJob: Job? = null
+    private var lastFmMetadataJob: Job? = null
+    private var lastFmMetadataGeneration = 0L
     private var lastFmLanguage: String? = null
     private var appleMusicArtworkJob: Job? = null
     private var modernArtistHeaderActive = false
@@ -119,6 +122,7 @@ class ArtistViewModel(
                         sectionBrowseIds = artistPage.sectionBrowseIds,
                         sectionContinuations = emptyMap(),
                         artistInfo = artistInfo,
+                        isMetadataLoading = state.artistInfo == null && artistInfo != null && artistInfo.description.isNullOrBlank(),
                         isLoading = false,
                     )
                 }
@@ -272,14 +276,28 @@ class ArtistViewModel(
                     }
                 }
             }
-        scope.launch(Dispatchers.Default) {
+        val generation = ++lastFmMetadataGeneration
+        lastFmMetadataJob?.cancel()
+        lastFmMetadataJob = scope.launch(Dispatchers.Default) {
             Logger.d(TAG, "metadata load start artistId=$artistId")
             try {
-                cache.refresh(cacheId, artistName, catalogTitles)
+                if (modernArtistHeaderActive) {
+                    withTimeoutOrNull(8_000L) { cache.refresh(cacheId, artistName, catalogTitles) }
+                } else {
+                    cache.refresh(cacheId, artistName, catalogTitles)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logger.w(TAG, "metadata load failed artistId=$artistId type=${e::class.simpleName ?: "unknown"}", e)
+            } finally {
+                if (generation == lastFmMetadataGeneration) {
+                    val data = cache.get(cacheId)
+                    _uiState.update {
+                        it.copy(lastFmPhotoUrl = data?.photos?.firstOrNull()?.url ?: it.lastFmPhotoUrl,
+                            lastFmBio = data?.summary ?: it.lastFmBio, isMetadataLoading = false)
+                    }
+                }
             }
         }
     }
@@ -293,6 +311,7 @@ class ArtistViewModel(
         val loadingSections: Set<String> = emptySet(),
         val failedSections: Set<String> = emptySet(),
         val isLoading: Boolean = false,
+        val isMetadataLoading: Boolean = false,
         val errorMessage: String? = null,
         val lastFmPhotoUrl: String? = null,
         val lastFmBio: String? = null,

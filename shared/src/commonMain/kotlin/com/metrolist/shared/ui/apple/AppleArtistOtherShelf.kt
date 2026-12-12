@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.stringResource
@@ -40,8 +41,8 @@ internal fun AppleArtistOtherShelf(title: String, items: List<YTItem>, browse: (
                         if (item is AlbumItem) AppleFullArtwork(item.thumbnail, "artist:mixed:${item.id}", artModifier)
                         else if (item is ArtistItem) AppleArtistProfileImage(item, artModifier)
                         else AsyncImage(item.thumbnail, artModifier)
-                        Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 2,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).appleButtonGlassSource())
+                        Text(item.title, style = AppleStyleTypography.row, color = Color.White, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).fillMaxWidth().playbackMarquee().appleButtonGlassSource())
                         AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), { menu(item) },
                             modifier = Modifier.navigationPopupSource(), size = 36.dp, glyphSize = 20.dp)
                     }

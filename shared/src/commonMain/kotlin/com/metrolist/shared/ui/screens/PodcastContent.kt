@@ -3,7 +3,6 @@
 package com.metrolist.shared.ui.screens
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -108,11 +107,12 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.EpisodePlayedIndicator
 import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.ExpandableText
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.SongThumbnailPlayingIndicator
 import com.metrolist.shared.ui.components.episodeProgressFraction
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.components.rememberModalSheetState as rememberBottomSheetState
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorDropdownMenu
 import com.metrolist.shared.ui.menu.contextMenuAnchor
@@ -130,7 +130,6 @@ import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.isDesktop
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import com.metrolist.shared.ui.components.rememberModalSheetState as rememberBottomSheetState
 
 @Composable
 fun PodcastContent(
@@ -330,40 +329,7 @@ fun PodcastContent(
 
 @Composable
 private fun PodcastLoadingPlaceholder(modifier: Modifier = Modifier) {
-    val loading = stringResource(Res.string.loading)
-    val color = MaterialTheme.colorScheme.surfaceContainerHigh
-    Column(
-        modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = loading }
-            .loadingShimmer(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Spacer(Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)).background(color))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Spacer(Modifier.fillMaxWidth().height(24.dp).background(color))
-                Spacer(Modifier.fillMaxWidth(0.6f).height(16.dp).background(color))
-            }
-        }
-        Spacer(
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(color),
-        )
-        repeat(6) {
-            Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(color),
-            )
-        }
-    }
+    LoadingScreen(modifier)
 }
 
 @Composable

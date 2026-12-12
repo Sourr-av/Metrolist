@@ -11,17 +11,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
-import com.metrolist.shared.ui.apple.AppleSecondaryTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
+import com.metrolist.shared.ui.apple.AppleMediaContextMenu
+import com.metrolist.shared.ui.apple.AppleSecondaryTheme
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.components.ModalSheetState
+import com.metrolist.shared.ui.components.rememberModalSheetState as rememberBottomSheetState
 import com.metrolist.shared.ui.menu.LocalContextMenuAnchor
 import com.metrolist.shared.ui.menu.MediaContextMenu
 import com.metrolist.shared.ui.menu.MediaMenuModel
-import com.metrolist.shared.ui.theme.ComponentShapes
-import com.metrolist.shared.ui.components.rememberModalSheetState as rememberBottomSheetState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +38,11 @@ internal fun MediaMenuBottomSheet(
 ) {
     val dismiss = { if (canDismiss()) onDismissRequest() }
     val anchor = LocalContextMenuAnchor.current
+    if (modernCollectionLayoutEnabled() && !anchor.isMouseInput && model != null &&
+        (model.contextActions != null || model.artistId != null)) {
+        AppleMediaContextMenu(model, expanded, dismiss)
+        return
+    }
     if (anchor.isMouseInput && model != null) {
         MediaContextMenu(model = model, expanded = expanded, offset = anchor.offset, onDismiss = dismiss)
         return

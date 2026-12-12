@@ -3,7 +3,6 @@
 package com.metrolist.shared.ui.mobile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,7 +51,6 @@ import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.AlbumPage
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.ArtistPageResult
-import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.PodcastPage
@@ -111,6 +109,7 @@ import com.metrolist.shared.viewmodels.ArtistSubscriptionState
 import com.metrolist.shared.viewmodels.PlaylistPageLoader
 import com.metrolist.shared.viewmodels.artistCatalogTitles
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -119,7 +118,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.TimeSource
 
 @Composable
 internal fun MobileAlbumScreen(
@@ -180,6 +178,7 @@ internal fun MobileAlbumScreen(
             AlbumContent(
                 isTrackSelected = { selection.isSelected(it.id) },
                 trackContainer = { song, content -> SongSwipeActions(song, onSwipeFeedback, content = content) },
+                onTogglePlayPause = playbackController::togglePlayPause,
                 album = page.album,
                 songs = page.songs,
                 text = albumContentText(),

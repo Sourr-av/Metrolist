@@ -82,21 +82,14 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.clearing_search_history
 import com.metrolist.shared.generated.resources.explicit
-import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.saved
@@ -122,6 +115,9 @@ import com.metrolist.shared.settings.ArtistNameAliases
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayTitle
+import com.metrolist.shared.ui.apple.AppleArtistProfileImage
+import com.metrolist.shared.ui.apple.appleArtistProfilesEnabled
+import com.metrolist.shared.ui.apple.rememberAppleArtistProfileUrl
 import com.metrolist.shared.ui.components.AlbumPlayButton
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ArtistSubtitle
@@ -130,6 +126,7 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.FittingText
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -138,9 +135,6 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.apple.AppleArtistProfileImage
-import com.metrolist.shared.ui.apple.appleArtistProfilesEnabled
-import com.metrolist.shared.ui.apple.rememberAppleArtistProfileUrl
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
@@ -167,7 +161,6 @@ import com.metrolist.shared.utils.withoutPlaybackCountLabel
 import com.metrolist.shared.viewmodels.SearchPresentation
 import com.metrolist.shared.viewmodels.SearchViewModel.SearchUiState
 import com.metrolist.shared.viewmodels.searchPresentation
-import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
@@ -1017,6 +1010,11 @@ private fun SearchResultsList(
         }
     }
 
+    if (isSearching) {
+        LoadingScreen(modifier)
+        return
+    }
+
     DragScrollableColumn(
         state = listState,
         modifier =
@@ -1062,18 +1060,7 @@ private fun SearchResultsList(
             }
         }
 
-        if (isSearching) {
-            item(key = "search_shimmer") {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 1400.dp).fillMaxWidth()) {
-                        SearchEnterMotion {
-                            SearchResultsShimmer(sectioned = selectedFilter == null)
-                        }
-                    }
-                }
-            }
-            return@DragScrollableColumn
-        }
+
 
         if (uiState.searchFailed) {
             item(key = "search_failed") {
@@ -1988,93 +1975,6 @@ private fun SearchResultGroup(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SearchResultsShimmer(sectioned: Boolean) {
-    val loadingText = stringResource(Res.string.loading)
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val animate = lifecycleState == Lifecycle.State.RESUMED
-
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics {
-                    contentDescription = loadingText
-                    liveRegion = LiveRegionMode.Polite
-                }.then(if (animate) Modifier.shimmer() else Modifier),
-        verticalArrangement = Arrangement.spacedBy(if (sectioned) 24.dp else 8.dp),
-    ) {
-        if (!sectioned) {
-            repeat(10) { SearchResultItemPlaceholder() }
-            return@Column
-        }
-        repeat(3) { sectionIndex ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Spacer(
-                    modifier =
-                        Modifier
-                            .padding(start = 16.dp, top = 16.dp, bottom = 4.dp)
-                            .width(if (sectionIndex == 0) 160.dp else 112.dp)
-                            .height(30.dp)
-                            .clip(ComponentShapes.SmallThumbnailShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                )
-                repeat(if (sectionIndex == 0) 2 else 4) {
-                    SearchResultItemPlaceholder()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchResultItemPlaceholder() {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Spacer(
-            modifier =
-                Modifier
-                    .size(48.dp)
-                    .clip(ComponentShapes.MenuItemShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Spacer(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(0.78f)
-                        .height(14.dp)
-                        .clip(ComponentShapes.MenuItemShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            Spacer(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(0.48f)
-                        .height(12.dp)
-                        .clip(ComponentShapes.MenuItemShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-        }
-        Spacer(
-            modifier =
-                Modifier
-                    .size(width = 4.dp, height = 28.dp)
-                    .clip(RoundedCornerShape(100.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-        )
     }
 }
 

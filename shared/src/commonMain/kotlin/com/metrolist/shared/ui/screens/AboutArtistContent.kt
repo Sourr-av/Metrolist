@@ -11,7 +11,6 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,16 +69,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -112,8 +107,7 @@ import com.metrolist.shared.generated.resources.subscribers
 import com.metrolist.shared.generated.resources.total_views
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.ui.components.ExpandableText
-import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.utils.Logger
@@ -212,7 +206,10 @@ fun AboutArtistContent(
             }
     }
     val uriHandler = LocalUriHandler.current
-    val loadingText = stringResource(Res.string.loading)
+    if (loading) {
+        LoadingScreen()
+        return
+    }
 
     fun openLastFm(name: String) {
         runCatching { uriHandler.openUri(LastFM.artistPageUrl(name)) }
@@ -254,17 +251,7 @@ fun AboutArtistContent(
                     )
                 }
             }
-            if (galleryPhotos.isEmpty()) {
-                Spacer(
-                    Modifier
-                        .padding(horizontal = 16.dp)
-                        .fillMaxWidth()
-                        .height(300.dp)
-                        .loadingShimmer()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                )
-            } else if (galleryPhotos.size == 1) {
+            if (galleryPhotos.size == 1) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
@@ -359,45 +346,6 @@ fun AboutArtistContent(
         }
 
         fun LazyListScope.details() {
-            if (loading) {
-                item(key = "loading", contentType = "loading") {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 24.dp)
-                            .clearAndSetSemantics {
-                                contentDescription = loadingText
-                                liveRegion = LiveRegionMode.Polite
-                            }.loadingShimmer(),
-                        verticalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        val color = MaterialTheme.colorScheme.surfaceContainerHigh
-                        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                            repeat(2) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Spacer(Modifier.fillMaxWidth(0.8f).height(32.dp).background(color, MaterialTheme.shapes.small))
-                                    Spacer(Modifier.fillMaxWidth(0.6f).height(20.dp).background(color, MaterialTheme.shapes.small))
-                                }
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Spacer(Modifier.width(100.dp).height(28.dp).background(color, MaterialTheme.shapes.small))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                repeat(3) { Spacer(Modifier.weight(1f).height(36.dp).background(color, RoundedCornerShape(100.dp))) }
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Spacer(Modifier.fillMaxWidth(0.5f).height(28.dp).background(color, MaterialTheme.shapes.small))
-                            repeat(6) { index ->
-                                val lineWidth = if (index == 5) 0.6f else 1f
-                                Spacer(Modifier.fillMaxWidth(lineWidth).height(18.dp).background(color, MaterialTheme.shapes.small))
-                            }
-                        }
-                    }
-                }
-                return
-            }
             val monthlyAudience = parseAudienceCount(info?.monthlyListeners)
             val subscribers = parseAudienceCount(info?.subscribers)
             val stats =

@@ -6,15 +6,15 @@ The user paused Liquid Glass work and supplied Home/New reference screenshots, e
 
 Android modern portrait phones (<600dp wide, not TV) use the new feed. The host also requires the modern mobile navigation dock. Modern OFF, landscape, rail/tablet and desktop retain the existing renderer/header/FAB behavior. A large SF Home title and the existing account avatar/menu replace the modern Home toolbar's History, Listen Together/friends and developer shortcuts. Home's background is black to match the established modern pages rather than copying the reference's light palette.
 
-History is available inside that account menu on modern Home, using the existing History route and existing account menu item (already used from Library). No history data, database, login or logout behavior is changed. Other routes' toolbar actions are unchanged.
+History is available in Settings, reached from the compact account menu, using the existing History route. No history data, database, login or logout behavior is changed. Other routes' toolbar actions are unchanged.
 
 ## Content structure
 
 `AppleHomeContent.kt` presents existing `HomeShelfCache`/`HomeShelfBuilder` data, after existing section-visibility/settings filters:
 
-1. Put existing From recent searches shelves first, matching the localized resource heading against the returned title, header title or context label. Do not create a shelf when the feed does not supply it.
-2. Among the other recommendations, promote the first actual album/playlist-bearing shelf, then retain the remaining recommendation order. The first visible shelf retains the large-card presentation; song-only shelves below it use four-row horizontal pages.
-3. Put Listen again after the other content, identified by `keep_listening` or its `FEmusic_listen_again` destination, even when it contains albums/playlists. If it is the only available shelf it remains visible rather than inventing filler content. Preserve its actual source title.
+1. Lead with the first supplied song-only shelf, rendered as compact four-row pages. Listen Again is eligible; its name is not a reason to demote it.
+2. Keep the remaining shelves in their original relative order. The first non-song shelf below the opening rows retains the large-card treatment.
+3. Never force a song-only opening shelf into artwork cards. If the feed has no song-only shelf, use ordinary small cards rather than inventing rows or leading with oversized cards.
 
 No fabricated Top Picks, favourites playlist, editorial descriptions, artwork, account identities or counts. If no collection shelf exists, the actual first content shelf is shown; empty feeds produce no fake cards. Existing title/subtitle data and content identities are retained. The speed-dial/surprise launcher, chip shortcuts and Wrapped promotional card are omitted from this modern Home presentation, as are voice-recognition and shuffle floating action buttons. Playback/menu/recognition functionality elsewhere remains available. No settings are changed to hide or delete content globally.
 
@@ -24,7 +24,7 @@ Entering the modern layout clears an existing in-memory chip selection through t
 
 ## Verification and limits
 
-Added pure shelf-order fixtures for featured/recent promotion, exclusions, stable remaining order and empty/sparse data; **not executed**. Static touched-Kotlin syntax/resources, protected-source gates, callback wiring, API signatures and diff checks only. **No Gradle build, Kotlin test execution, device/rendering or pixel-perfect claim.**
+Removed the previous UI-order fixture, which encoded the rejected large-card-first/search-first behavior; repository policy excludes UI/order tests. Static touched-Kotlin syntax/resources, protected-source gates, callback wiring, API signatures and diff checks only. **No Gradle build, Kotlin test execution, device/rendering or pixel-perfect claim.**
 
 On the phone check: Home large title/account/History, signed-in/out, first load/restore, empty/offline/retry, pull-to-refresh/pagination, actual feature/recent order and hidden sections; card/song tap, long-press menus and overflow anchor, disabled offline items, video/podcast/album/artist navigation; font scaling, small screen, rotation into legacy landscape, modern OFF, tablet/rail/desktop; dock/mini-player overlap and scroll-to-top. Current sources and per-item metadata govern what cards are available.
 
@@ -37,8 +37,14 @@ A modern-Home `LifecycleResumeEffect` revalidates on returning/resuming while ac
 Static checks only; no build/device or Kotlin-test execution.
 
 
-## Home order follow-up
+## Home order correction
 
-The ordering change is limited to modern mobile Home. Shelf items, keys, visibility, playback callbacks, pagination and stored history are unchanged. Matching the search context uses the existing UI resource, not a hardcoded English heading. A server heading returned in a different content language from the app UI may not match; there is no confirmed stable recent-search browse identifier in the available fixtures. No local search history is copied into Home.
+The earlier request was about oversized cards being first, not about excluding
+Listen Again from the top. No title matching or recent-search prioritization is
+used now. This changes presentation only: shelf data, visibility, callbacks,
+pagination and stored history remain unchanged. Validate compact opening rows,
+large cards below them, sparse feeds and retained scroll position on device.
 
-Updated ordering fixtures cover search-first placement, album-bearing Listen again demotion, localized context labels, API destination matching, sparse feeds and stable remaining order. Fixtures were not executed. Validation is static Kotlin/import/named-argument and diff checks only, without a build or device test. On-device checks should include Home refresh/pagination, section visibility and return-to-Home scroll position.
+### Loading and card text
+
+Home's initial loader now fills its page viewport with black and the shared centered 52dp glass loading circle. It uses the same indicator component as glass pull-to-refresh. Featured and ordinary card titles use single-line marquees. Featured cards reserve the same subtitle and two-line description space, including when metadata is absent, so title wrapping or missing descriptions cannot change card heights within a shelf.
