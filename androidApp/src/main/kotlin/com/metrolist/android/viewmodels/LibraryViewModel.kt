@@ -15,12 +15,14 @@ import kotlinx.coroutines.launch
 class LibraryViewModel(
     private val database: MusicDatabase,
 ) : ViewModel() {
-    private val sharedViewModel =
-        LibraryViewModel(viewModelScope, database)
-    val uiState = sharedViewModel.uiState
-    val presentation = sharedViewModel.presentation
-    val contentMatchedSongs = sharedViewModel.contentMatchedSongs
-    val contentSearchHasMore = sharedViewModel.contentSearchHasMore
+    // The root owns this wrapper even on Home. Do not start the shared model's
+    // full remote reconciliation until Library content or a Library action needs it.
+    private val sharedViewModelDelegate = lazy { LibraryViewModel(viewModelScope, database) }
+    private val sharedViewModel by sharedViewModelDelegate
+    val uiState get() = sharedViewModel.uiState
+    val presentation get() = sharedViewModel.presentation
+    val contentMatchedSongs get() = sharedViewModel.contentMatchedSongs
+    val contentSearchHasMore get() = sharedViewModel.contentSearchHasMore
 
     fun loadMoreContentMatches() = sharedViewModel.loadMoreContentMatches()
 
@@ -28,7 +30,9 @@ class LibraryViewModel(
 
     fun setSearchQuery(query: String) = sharedViewModel.setSearchQuery(query)
 
-    fun setActive(active: Boolean) = sharedViewModel.setActive(active)
+    fun setActive(active: Boolean) {
+        if (active || sharedViewModelDelegate.isInitialized()) sharedViewModel.setActive(active)
+    }
 
     fun refresh(force: Boolean = true) = sharedViewModel.refresh(force)
 

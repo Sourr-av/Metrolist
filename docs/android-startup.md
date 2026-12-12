@@ -86,6 +86,14 @@ Cast discovery runs while the device picker is open and its activity is started.
 
 Preference writes update memory immediately and persist on one ordered worker. `Settings.flush()` waits for earlier writes and propagates persistence failures. Backup and restart use that boundary; crash handoff uses a bounded best-effort flush.
 
+### Library demand
+
+Android's root retains a lightweight Library ViewModel wrapper. Its shared model is lazy, so starting on Home or Search does not start the shared model's complete remote Library reconciliation. Inactive lifecycle callbacks must not initialize it. Reading Library content or invoking a Library action initializes it normally.
+
+Library and history-playlist visibility request the existing freshness-checked refresh. Account changes refresh while those routes are active; opening them after an offscreen account change performs the same account validation before refresh. Local observation still follows the started lifecycle. Downloads, tracked-playlist synchronization, likes, Home revalidation and playback restoration remain independent of this UI model. Desktop/iOS shared-model startup is unchanged. No timer or warm-up delay replaces the removed eager work.
+
+Validation for this change is source inspection and static Kotlin/diff checks only, not a build or device performance measurement. Compare immediate Search/player interactions after force-stop with warm interactions. Also check cold launch directly to Library, downloaded content offline, history playlists, account changes before/after visiting Library, leaving and returning to Library, and download resumption. The amount of cold-start frame improvement remains unmeasured.
+
 ## Verification
 
 Run Android [platform checks](checks.md#platform-checks). On a device, check cold browsing without service creation, playback before queue restoration finishes, process recreation, deep links, Android Auto browsing and projection disconnection, background playback and recovery startup. Use disposable data for backup and downgrade checks. Backend tests do not establish OS lifecycle behavior.

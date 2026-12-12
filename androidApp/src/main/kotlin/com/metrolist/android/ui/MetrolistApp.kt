@@ -463,9 +463,6 @@ fun MetrolistApp(
 
     val playbackViewModel: PlaybackViewModel = koinViewModel()
     val libraryViewModel: LibraryViewModel = koinViewModel()
-    LaunchedEffect(Settings.shared.dataSyncId, Settings.shared.accountEmail, Settings.shared.innerTubeAuthUser) {
-        libraryViewModel.refresh(force = false)
-    }
     val lifecycleOwner = LocalLifecycleOwner.current
     if (Settings.shared.blockScreenshots) {
         BlockScreenshots()
@@ -1199,6 +1196,9 @@ fun MetrolistApp(
                     val libraryNeeded =
                         currentRoute == Screen.Library || (currentRoute is Screen.Playlist && isHistoryPlaylistId(currentRoute.id))
                     val libraryActive = libraryNeeded && !contentObscured && !isInPipMode
+                    LaunchedEffect(libraryActive, Settings.shared.dataSyncId, Settings.shared.accountEmail, Settings.shared.innerTubeAuthUser) {
+                        if (libraryActive) libraryViewModel.refresh(force = false)
+                    }
                     LifecycleStartEffect(libraryViewModel, libraryActive) {
                         libraryViewModel.setActive(libraryActive)
                         onStopOrDispose { libraryViewModel.setActive(false) }
