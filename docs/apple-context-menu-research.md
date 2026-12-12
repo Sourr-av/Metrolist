@@ -13,7 +13,7 @@ Research date: 2026-12-11. Scope: the modern media/profile popup menu's dimensio
 
 No Apple Figma kit, font or upstream implementation was imported as part of this change. Public behavior and reported measurements inform an original adaptation in the existing renderer.
 
-## Implementation
+## Earlier iPhone-density implementation (superseded below)
 
 - Shared menu metrics: nominal width 250dp capped by the window, radius 32dp, minimum row height 42dp, vertical panel inset 10dp, horizontal label inset 28dp, window-edge clearance/anchor gap 16dp. dp is our density-independent counterpart to points, not a guarantee of identical physical dimensions. Rows grow for translated/wrapped labels and font scaling; menus remain scrollable.
 - Profile and media menus share those metrics instead of independent 196/224dp widths and 32dp rows. Media menus centre on their anchor when space permits and align to its edge otherwise. Existing avatar/end alignment and popup lifecycle remain for profile menus.
@@ -27,3 +27,13 @@ No Apple Figma kit, font or upstream implementation was imported as part of this
 This change addresses the reported dimensions and frosting; it does **not** implement Apple's complete long-press presentation. The current app still uses its anchored, non-dimming popup without a lifted content preview or native button-to-menu morph. It does not reproduce the nonlinear/native adaptive material, vibrancy, per-user iOS appearance slider or Reduce Transparency/Increase Contrast responses. Apple UIKit/SwiftUI system components supply those behaviors on Apple platforms; changing numeric Compose presets cannot guarantee an exact match on Android. Native geometry itself also varies with content, text size and platform release.
 
 Static Kotlin parsing, duplicate argument/import checks, string-resource checks and `git diff --check` only. No builds, tests, screenshots, emulator or device rendering were run. On the populated installation verify menu dimensions at normal/large fonts, narrow/landscape windows, top/bottom/right anchors, backdrop alignment and legibility over black/white/artwork, selected/hover/pressed states, credits/quick actions, outside/Back dismissal and legacy layout isolation. Do not clear app data.
+
+## User screenshot correction: compact Apple Music desktop menu
+
+The supplied Apple Music desktop screenshot supersedes the iPhone-density choice above. The requested Android popup now uses **212dp nominal width, 12dp panel corners, 28dp minimum text rows, 32dp icon strip, 4dp top/bottom inset, 10dp label inset and 6dp anchor gap**. The 16dp window-edge clearance is separate from the anchor gap. Text is **13sp Regular / 18sp line height**, with 4dp vertical row padding and no inter-row gap. These are app-specific reference-matching choices, not claims about macOS pixels or native iOS metrics. Larger text and long translated labels may still grow rows. The menu material itself is unchanged.
+
+Order is now **quick icon strip → separator → Song Credits → remaining commands**. Thus Credits is the first *text* command, not above the icons. Existing compact-song action omissions remain.
+
+A viewport-level, non-consuming pointer observer tracks the initially pressed pointer against actual row/icon bounds. Only the currently touched row receives the touch highlight as the finger crosses targets, even though Compose keeps the original clickable's hit path during a gesture. Bounds are transformed into viewport coordinates and clipped, so scrolling does not use stale hardcoded row indices. Leaving the menu, release, gesture cancellation or a second finger clears the tracking highlight. Hover and keyboard-focus feedback remain when no touch is being tracked. Unavailable rows are still hidden. This is highlight feedback, **not** a new slide-to-execute gesture: clicks, long presses, scrolling and dismissal remain with the original controls, avoiding command execution while dragging. It observes touches begun in the open popup; it does not transfer a host window's original opening long-press gesture into the popup window.
+
+Media popup, compact profile popup and the alternate shared context-menu content use the same observer. Full alert dialogs retain their independent geometry/typography/actions. Static checks only; no builds or tests run. Device checks: slide slowly/rapidly across all rows and icons; leave/re-enter; lift/cancel; two fingers; tap/long-press actions; scroll a tall menu; mouse hover; keyboard focus; large fonts; Credits position; outside/Back dismissal.

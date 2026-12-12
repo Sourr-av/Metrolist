@@ -50,15 +50,17 @@ internal fun AppleProfileMenuContent(
 @Composable
 private fun AppleProfileMenuRow(title: String, icon: ImageVector, onClick: () -> Unit, focus: FocusRequester?) {
     val interactions = remember { MutableInteractionSource() }
-    val active = menuRowActive(interactions)
+    val touchKey = remember { Any() }
+    val active = menuRowActive(interactions, touchKey)
     Row(Modifier.fillMaxWidth().heightIn(min = AppleContextMenuMetrics.RowHeight)
+        .appleMenuTouchTarget(touchKey)
         .then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)
-        .clip(RoundedCornerShape(14.dp)).background(menuRowFill(active))
+        .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner)).background(menuRowFill(active))
         .hoverable(interactions)
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = 9.dp),
+        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = AppleContextMenuMetrics.RowPadding),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, style = AppleOverlayTypography.Menu, color = Color.White, modifier = Modifier.weight(1f))
-        Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+        Icon(icon, null, Modifier.size(16.dp), tint = Color.White)
     }
 }

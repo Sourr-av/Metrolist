@@ -45,7 +45,9 @@ internal fun AppleContextMenuSurface(modifier: Modifier = Modifier, content: @Co
     val shape = RoundedCornerShape(AppleContextMenuMetrics.Corner)
     AppleSecondaryTheme {
         AppleGlassSurface(modifier.shadow(16.dp, shape), shape = shape,
-            material = AppleGlassMaterial.Menu, crossWindow = true) { content() }
+            material = AppleGlassMaterial.Menu, crossWindow = true) {
+            AppleMenuTouchHighlight(content)
+        }
     }
 }
 
@@ -66,21 +68,22 @@ private fun MediaContextPopup(model: MediaMenuModel, onDismiss: () -> Unit) {
     val width = with(density) { (size.width.toDp() - AppleContextMenuMetrics.ScreenMargin * 2).coerceIn(1.dp, AppleContextMenuMetrics.Width) }
     val height = with(density) { (size.height.toDp() - 96.dp).coerceAtLeast(48.dp) }
     val gap = with(density) { AppleContextMenuMetrics.AnchorGap.roundToPx() }
-    val position = remember(gap) {
+    val margin = with(density) { AppleContextMenuMetrics.ScreenMargin.roundToPx() }
+    val position = remember(gap, margin) {
         object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
                 layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
                 val centred = (anchorBounds.left + anchorBounds.right - popupContentSize.width) / 2
                 val x = when {
-                    centred < gap -> anchorBounds.left
-                    centred + popupContentSize.width > windowSize.width - gap -> anchorBounds.right - popupContentSize.width
+                    centred < margin -> anchorBounds.left
+                    centred + popupContentSize.width > windowSize.width - margin -> anchorBounds.right - popupContentSize.width
                     else -> centred
                 }
                 val below = anchorBounds.bottom + gap
-                val y = if (below + popupContentSize.height <= windowSize.height - gap) below
+                val y = if (below + popupContentSize.height <= windowSize.height - margin) below
                     else anchorBounds.top - gap - popupContentSize.height
-                return IntOffset(x.coerceIn(gap, (windowSize.width - popupContentSize.width - gap).coerceAtLeast(gap)),
-                    y.coerceIn(gap, (windowSize.height - popupContentSize.height - gap).coerceAtLeast(gap)))
+                return IntOffset(x.coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)),
+                    y.coerceIn(margin, (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)))
             }
         }
     }
@@ -98,30 +101,33 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
         .filterNot { candidate -> quick.any { it.title == candidate.title && it.icon == candidate.icon } })
         .filter { it.enabled }
     Column(Modifier.fillMaxWidth().padding(vertical = AppleContextMenuMetrics.VerticalInset)) {
-        model.topContextActions.filter { it.enabled }.forEach { ContextTextAction(it) }
         if (quick.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 quick.forEach { action ->
                     val thumbDown = action.icon.name.contains("ThumbDown")
                     val icon = if (thumbDown) SfSymbolVectors.HandThumbsup else appleMenuSymbol(action.icon)
                     val interactions = remember { MutableInteractionSource() }
-                    val active = menuRowActive(interactions)
-                    Box(Modifier.weight(1f).heightIn(min = AppleContextMenuMetrics.RowHeight)
-                        .clip(RoundedCornerShape(14.dp))
+                    val touchKey = remember { Any() }
+                    val active = menuRowActive(interactions, touchKey)
+                    Box(Modifier.weight(1f).heightIn(min = AppleContextMenuMetrics.IconRowHeight)
+                        .appleMenuTouchTarget(touchKey)
+                        .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
                         .background(menuRowFill(active, action.selected == true))
                         .semantics { action.selected?.let { selected = it } }
                         .hoverable(interactions)
-                        .navigationPopupSource(RoundedCornerShape(14.dp))
+                        .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
                         .combinedClickable(interactionSource = interactions, indication = null,
                             enabled = action.enabled, role = Role.Button,
                             onClick = action.onClick, onLongClick = action.onLongClick),
                         contentAlignment = Alignment.Center) {
-                        Icon(icon, action.title, Modifier.size(20.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
+                        Icon(icon, action.title, Modifier.size(18.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
                     }
                 }
             }
             HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
         }
+        // Song Credits is the first text command, immediately after the quick icon strip.
+        model.topContextActions.filter { it.enabled }.forEach { ContextTextAction(it) }
         actions.forEach { action -> ContextTextAction(action) }
     }
 }
@@ -129,16 +135,18 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
 @Composable
 private fun ContextTextAction(action: PlayerMenuAction) {
     val interactions = remember { MutableInteractionSource() }
-    val active = menuRowActive(interactions)
+    val touchKey = remember { Any() }
+    val active = menuRowActive(interactions, touchKey)
     Box(Modifier.fillMaxWidth().heightIn(min = AppleContextMenuMetrics.RowHeight)
-        .clip(RoundedCornerShape(14.dp)).background(menuRowFill(active, action.selected == true))
+        .appleMenuTouchTarget(touchKey)
+        .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner)).background(menuRowFill(active, action.selected == true))
         .semantics { action.selected?.let { selected = it } }
         .hoverable(interactions)
-        .navigationPopupSource(RoundedCornerShape(14.dp))
+        .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
         .combinedClickable(interactionSource = interactions, indication = null,
             enabled = action.enabled, role = Role.Button,
             onClick = action.onClick, onLongClick = action.onLongClick)
-        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = 9.dp),
+        .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = AppleContextMenuMetrics.RowPadding),
         contentAlignment = Alignment.CenterStart) {
         Text(action.title, style = AppleOverlayTypography.Menu, color = Color.White)
     }
@@ -146,11 +154,12 @@ private fun ContextTextAction(action: PlayerMenuAction) {
 
 /** One panel, with plain state fills above it; never another Liquid node for a row. */
 @Composable
-internal fun menuRowActive(interactions: MutableInteractionSource): Boolean {
+internal fun menuRowActive(interactions: MutableInteractionSource, touchKey: Any): Boolean {
     val pressed by interactions.collectIsPressedAsState()
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    return pressed || hovered || focused
+    val touch = LocalAppleMenuTouchHighlight.current
+    return if (touch?.tracking == true) touch.activeKey === touchKey else pressed || hovered || focused
 }
 
 internal fun menuRowFill(active: Boolean, selected: Boolean = false): Color = when {

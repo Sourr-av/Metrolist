@@ -26,7 +26,7 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 @Composable
 internal fun AppleMediaMenuContent(model: MediaMenuModel) {
     if (model.contextActions != null || model.artistId != null) {
-        AppleSecondaryTheme { AppleContextMenuContent(model) }
+        AppleSecondaryTheme { AppleMenuTouchHighlight { AppleContextMenuContent(model) } }
         return
     }
     AppleSecondaryTheme {

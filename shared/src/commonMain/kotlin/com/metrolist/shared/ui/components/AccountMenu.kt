@@ -126,13 +126,14 @@ fun AccountMenu(
     val density = LocalDensity.current
     val windowSize = LocalWindowInfo.current.containerSize
     val popupSpacing = with(density) { (if (compactMenu) AppleContextMenuMetrics.AnchorGap else 4.dp).roundToPx() }
+    val popupMargin = with(density) { if (compactMenu) AppleContextMenuMetrics.ScreenMargin.roundToPx() else 0 }
     val windowWidth = with(density) { windowSize.width.toDp() }
     val windowHeight = with(density) { windowSize.height.toDp() }
     val menuWidth = (windowWidth - (if (compactMenu) AppleContextMenuMetrics.ScreenMargin * 2 else 16.dp))
         .coerceIn(1.dp, if (compactMenu) AppleContextMenuMetrics.Width else menuMaxWidth)
     val maxMenuHeight = (windowHeight - 64.dp).coerceIn(240.dp, 640.dp)
     val popupPositionProvider =
-        remember(popupSpacing, alignToAnchorEnd, compactMenu) {
+        remember(popupSpacing, popupMargin, alignToAnchorEnd, compactMenu) {
             object : PopupPositionProvider {
                 override fun calculatePosition(
                     anchorBounds: IntRect,
@@ -160,7 +161,7 @@ fun AccountMenu(
                         } else {
                             aboveAnchor
                         }
-                    val margin = if (compactMenu) popupSpacing else 0
+                    val margin = popupMargin
                     return IntOffset(
                         desiredX.coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)),
                         desiredY.coerceIn(margin, (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)),

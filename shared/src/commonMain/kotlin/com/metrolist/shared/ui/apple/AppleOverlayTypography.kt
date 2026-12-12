@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.sp
 internal object AppleOverlayTypography {
     val Text = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Light,
         fontSize = 13.sp, lineHeight = 17.sp)
-    // Menus use regular body-sized type; dialog typography keeps its separately requested compact style.
-    val Menu = Text.copy(fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 24.sp)
+    // Compact Apple Music desktop reference; dialog typography remains independently scoped.
+    val Menu = Text.copy(fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp)
     val Title = Text.copy(fontSize = 15.sp, lineHeight = 20.sp)
 }
