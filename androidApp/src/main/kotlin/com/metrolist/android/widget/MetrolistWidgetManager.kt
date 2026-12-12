@@ -55,6 +55,8 @@ class MetrolistWidgetManager(
     private var cachedCookie9Art: Bitmap? = null
     private var cachedPillArt: Bitmap? = null
     private var cachedWideCardArt: Bitmap? = null
+    private var cachedTurntableRecord: Bitmap? = null
+    private val turntableArtwork = mutableMapOf<Pair<TurntableWidgetGeometry, Boolean>, TurntableWidgetArtwork>()
     private var cachedArtworkSeed: Color? = null
     private val cookie12DefaultIcon by lazy { getCookieBitmap(appIconBitmap()) }
     private val cookie9DefaultIcon by lazy { getCookie9Bitmap(appIconBitmap()) }
@@ -205,17 +207,15 @@ class MetrolistWidgetManager(
                 }
 
                 if (turntableWidgetIds.isNotEmpty()) {
-                    val cookieArt = getCachedCookie12Art(albumArt)
                     turntableWidgetIds.forEach { widgetId ->
                         safeUpdateAppWidget(
                             appWidgetManager,
                             widgetId,
                             createTurntableRemoteViewsForSize(
                                 appWidgetManager.getAppWidgetOptions(widgetId),
-                                cookieArt,
+                                albumArt,
                                 controls,
-                                isLiked,
-                                schemes,
+                                "$title · $artist",
                             ),
                         )
                     }
@@ -313,18 +313,15 @@ class MetrolistWidgetManager(
     ) {
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val albumArt = getCachedAlbumArt(state.artworkUri)
-        val schemes = resolveSchemesForArtwork(albumArt)
-        val artwork = getCachedCookie12Art(albumArt)
         appWidgetIds.forEach { widgetId ->
             safeUpdateAppWidget(
                 appWidgetManager,
                 widgetId,
                 createTurntableRemoteViewsForSize(
                     appWidgetManager.getAppWidgetOptions(widgetId),
-                    artwork,
+                    albumArt,
                     WidgetControls(),
-                    state.isLiked,
-                    schemes,
+                    "${state.title} · ${state.artist}",
                 ),
             )
         }
@@ -794,99 +791,46 @@ class MetrolistWidgetManager(
 
     private fun createTurntableRemoteViewsForSize(
         options: Bundle,
-        cookieAlbumArt: Bitmap?,
+        albumArt: Bitmap?,
         controls: WidgetControls,
-        isLiked: Boolean,
-        schemes: WidgetColorSchemes,
-    ): RemoteViews {
-        val artwork = cookieAlbumArt ?: cookie12DefaultIcon
-        return remoteViewsForSizes(options) { width, height ->
-            createTurntableRemoteViews(artwork, controls, isLiked, schemes).apply {
-                val (horizontal, vertical) = turntableWidgetPadding(width, height)
-                val density = context.resources.displayMetrics.density
-                val horizontalPx = (horizontal * density).roundToInt()
-                val verticalPx = (vertical * density).roundToInt()
-                setViewPadding(android.R.id.background, horizontalPx, verticalPx, horizontalPx, verticalPx)
-            }
-        }.create()
-    }
-
-    private fun createTurntableRemoteViews(
-        cookieAlbumArt: Bitmap?,
-        controls: WidgetControls,
-        isLiked: Boolean,
-        schemes: WidgetColorSchemes,
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_turntable)
-        views.setImageViewBitmap(R.id.widget_turntable_album_art, cookieAlbumArt ?: cookie12DefaultIcon)
-        views.setImageViewBitmap(R.id.widget_turntable_play_bg, cookie12MaskBitmap())
-        if (isLiked) {
-            views.setImageViewBitmap(R.id.widget_turntable_like_bg, cookie9MaskBitmap())
-        } else {
-            views.setImageViewResource(R.id.widget_turntable_like_bg, R.drawable.widget_circle_bg)
+        description: String,
+    ): RemoteViews = remoteViewsForSizes(options) { width, height ->
+        val geometry = turntableWidgetGeometry(width, height)
+        val record = cachedTurntableRecord ?: renderTurntableRecord(albumArt).also { cachedTurntableRecord = it }
+        val key = geometry to controls.playbackRequested
+        val rendered = turntableArtwork.getOrPut(key) {
+            // Bound retained sizes during repeated launcher resize drags.
+            if (turntableArtwork.size >= 12) turntableArtwork.clear()
+            renderTurntableWidgetArtwork(context, record, geometry, controls.playbackRequested)
         }
-        views.setImageViewResource(
-            R.id.widget_turntable_play_pause,
-            if (controls.playbackRequested) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-        )
-        views.setImageViewResource(
-            R.id.widget_turntable_like_icon,
-            if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav,
-        )
-
-        views.setWidgetTint(context, R.id.widget_turntable_transport_bg, schemes) { it.secondaryContainer }
-        views.setWidgetTint(context, R.id.widget_turntable_prev_icon, schemes) { it.onSecondaryContainer }
-        views.setWidgetTint(context, R.id.widget_turntable_next_icon, schemes) { it.onSecondaryContainer }
-        views.setWidgetTint(context, R.id.widget_turntable_play_bg, schemes) { it.primary }
-        views.setWidgetTint(context, R.id.widget_turntable_play_pause, schemes) { it.onPrimary }
-        views.setWidgetTint(context, R.id.widget_turntable_like_bg, schemes) {
-            if (isLiked) it.tertiary else it.tertiaryContainer
+        RemoteViews(context.packageName, R.layout.widget_turntable).apply {
+            val (horizontal, vertical) = turntableWidgetPadding(width, height)
+            val density = context.resources.displayMetrics.density
+            val horizontalPx = (horizontal * density).roundToInt()
+            val verticalPx = (vertical * density).roundToInt()
+            setViewPadding(android.R.id.background, horizontalPx, verticalPx, horizontalPx, verticalPx)
+            val controlInset = (geometry.buttonInsetDp * density).roundToInt()
+            setViewPadding(R.id.widget_turntable_controls, controlInset, 0, 0, controlInset)
+            setImageViewBitmap(R.id.widget_turntable_album_art, rendered.record)
+            setImageViewBitmap(R.id.widget_turntable_play_pause, rendered.playback)
+            setContentDescription(R.id.widget_turntable_album_art, description)
+            setContentDescription(R.id.widget_turntable_play_container,
+                context.getString(if (controls.playbackRequested) R.string.pause else R.string.play))
+            setBoolean(R.id.widget_turntable_play_container, "setEnabled", controls.canPlayPause)
+            setInt(R.id.widget_turntable_play_pause, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
+            setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
+            setOnClickPendingIntent(R.id.widget_turntable_play_container,
+                getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE, 6))
         }
-        views.setWidgetTint(context, R.id.widget_turntable_like_icon, schemes) {
-            if (isLiked) it.onTertiary else it.onTertiaryContainer
-        }
-
-        views.setContentDescription(
-            R.id.widget_turntable_play_container,
-            context.getString(if (controls.playbackRequested) R.string.pause else R.string.play),
-        )
-        views.setContentDescription(
-            R.id.widget_turntable_like_button,
-            context.getString(if (isLiked) R.string.unlike else R.string.action_like),
-        )
-        views.setBoolean(R.id.widget_turntable_play_container, "setEnabled", controls.canPlayPause)
-        views.setBoolean(R.id.widget_turntable_prev_button, "setEnabled", controls.canPrevious)
-        views.setBoolean(R.id.widget_turntable_next_button, "setEnabled", controls.canNext)
-        views.setBoolean(R.id.widget_turntable_like_button, "setEnabled", controls.canLike)
-        views.setInt(R.id.widget_turntable_play_pause, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
-        views.setInt(R.id.widget_turntable_prev_icon, "setImageAlpha", if (controls.canPrevious) 255 else 97)
-        views.setInt(R.id.widget_turntable_next_icon, "setImageAlpha", if (controls.canNext) 255 else 97)
-        views.setInt(R.id.widget_turntable_like_icon, "setImageAlpha", if (controls.canLike) 255 else 97)
-        views.setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_play_container,
-            getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE, 6),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_prev_button,
-            getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PREVIOUS, 7),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_next_button,
-            getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_NEXT, 8),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_like_button,
-            getMusicWidgetIntent(MusicWidgetReceiver.ACTION_LIKE, 9),
-        )
-        return views
-    }
+    }.create()
 
     private suspend fun getCachedAlbumArt(artworkUri: String?): Bitmap? {
         if (artworkUri != null && artworkUri == cachedArtworkUri && cachedAlbumArt != null) return cachedAlbumArt
         val albumArt = artworkUri?.let { loadAlbumArt(it, 300) }
         cachedArtworkUri = artworkUri
         cachedAlbumArt = albumArt
+        turntableArtwork.clear()
+        cachedTurntableRecord = null
         cachedCookie12Art = null
         cachedCookie9Art = null
         cachedPillArt = null
