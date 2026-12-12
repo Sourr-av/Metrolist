@@ -76,3 +76,10 @@ Upstream Liquid 1.1.1's `recordLiquefiablesIntoLayer` can return without recordi
 The bottom field now has a centered Row and one minimum-52dp, vertically centered decoration slot for both the hint and editable text. The previous outer 14dp field padding is removed; icon, hint, entered text and clear control share the same center. The slot can grow for large fonts. Mini-player metadata and its per-line marquees are explicitly clipped to prevent text drawing beyond its assigned area. Artwork loading/background blur, player metrics, actions, filters and insets are unchanged.
 
 Typography: body/Search row style requests real Regular (400) rather than Medium; mini-player title requests real Medium (500) rather than Semibold. Headings remain Bold. See `apple-typography-audit.md`. Static checks and added policy fixtures only; no build, test execution or phone rendering verification.
+
+
+## Bottom-pill icon sizing
+
+Navigation, mini-player and Search-footer glyphs now share a 24dp icon box. This includes Home/Library, Search, microphone, clear, play/pause, Next and the idle-player icons. Album artwork remains 32dp in the compact dock and 40dp in the standalone mini-player. Pill geometry, touch targets, playback callbacks and full-player controls are unchanged. The mini-player play/pause glyph remains unclipped.
+
+Static Kotlin parsing, sizing/caller inspection and `git diff --check` only. No build, tests or device rendering checks were run.

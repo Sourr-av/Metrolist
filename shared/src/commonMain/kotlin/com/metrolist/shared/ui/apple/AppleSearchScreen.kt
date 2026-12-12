@@ -243,7 +243,7 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
         AppleGlassSurface(Modifier.weight(1f).heightIn(min = 52.dp).applePressResponse(fieldInteractions)) {
           Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).align(Alignment.Center)
               .padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppleChromeIcons.Search, null, Modifier.size(22.dp), tint = AppleStyleColors.Secondary)
+            Icon(AppleChromeIcons.Search, null, Modifier.size(AppleDockIconSize), tint = AppleStyleColors.Secondary)
             BasicTextField(value = query, onValueChange = change, interactionSource = fieldInteractions,
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp).focusRequester(focusRequester),
                 textStyle = AppleStyleTypography.row.copy(color = Color.White), singleLine = true,
@@ -258,7 +258,7 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
                         inner()
                     }
                 })
-            if (query.isNotEmpty()) AppleIconButton(MetrolistIcons.Default.Clear, text.clear, { change("") }, size = 44.dp, glyphSize = 18.dp)
+            if (query.isNotEmpty()) AppleIconButton(MetrolistIcons.Default.Clear, text.clear, { change("") }, size = 44.dp, glyphSize = AppleDockIconSize)
         }
         }
         AppleSearchCircle(AppleChromeIcons.Voice, text.microphoneContentDescription,
@@ -275,7 +275,7 @@ private fun AppleSearchCircle(icon: androidx.compose.ui.graphics.vector.ImageVec
         .combinedClickable(interactionSource = interactions, indication = null, enabled = enabled, role = Role.Button, onClick = click,
             onLongClick = onLongClick, onLongClickLabel = longClickLabel), shape = CircleShape) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(26.dp), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f))
+        Icon(icon, label, Modifier.size(AppleDockIconSize), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f))
         }
     }
 }

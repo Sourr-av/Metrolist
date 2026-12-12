@@ -27,6 +27,9 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.Screen
 import org.jetbrains.compose.resources.stringResource
 
+// Glyph sizing is independent of artwork size and the larger touch targets.
+internal val AppleDockIconSize = 24.dp
+
 fun modernNavigationDockHeight(density: Density): Dp = with(density) {
     maxOf(48.dp, 18.75.sp.toDp() + 16.25.sp.toDp() + 8.dp)
 }
@@ -61,7 +64,7 @@ fun AppleNavigationDock(
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
                     stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
-                    Modifier.size(26.dp), tint = Color.White)
+                    Modifier.size(AppleDockIconSize), tint = Color.White)
             }
               }
             if (hasMedia) Spacer(Modifier.weight(1f))
@@ -71,7 +74,7 @@ fun AppleNavigationDock(
                 .combinedClickable(enabled = enabled, interactionSource = searchInteractions, indication = null, role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
                 shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
+                Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(AppleDockIconSize), tint = Color.White)
               }
             }
         }
@@ -83,11 +86,11 @@ private fun AppleDockIdlePlayer(modifier: Modifier) {
     AppleGlassSurface(modifier.fillMaxWidth().fillMaxHeight()) {
     Row(Modifier.fillMaxSize().padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(AppleChromeIcons.Music, null, Modifier.size(28.dp), tint = AppleStyleColors.Secondary)
+        Icon(AppleChromeIcons.Music, null, Modifier.size(AppleDockIconSize), tint = AppleStyleColors.Secondary)
         Text(stringResource(Res.string.modern_dock_not_playing), style = AppleStyleTypography.miniTitle,
             color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
-        Icon(AppleIcons.Play, null, Modifier.size(24.dp), tint = AppleStyleColors.Muted)
+        Icon(AppleIcons.Play, null, Modifier.size(AppleDockIconSize), tint = AppleStyleColors.Muted)
     }
     }
 }
