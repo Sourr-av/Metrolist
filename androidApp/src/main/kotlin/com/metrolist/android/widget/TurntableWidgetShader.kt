@@ -5,6 +5,7 @@ import android.graphics.BitmapShader
 import android.graphics.BlendMode
 import android.graphics.Color
 import android.graphics.HardwareRenderer
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RenderNode
@@ -12,8 +13,12 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.hardware.HardwareBuffer
 import android.media.ImageReader
+import android.os.Handler
+import android.os.HandlerThread
 import androidx.annotation.RequiresApi
 import timber.log.Timber
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** RemoteViews receives a snapshot; the actual AGSL runs on our offscreen hardware canvas. */
 @RequiresApi(33)
@@ -30,16 +35,27 @@ private fun renderTurntableShaderFrame(record: Bitmap, geometry: TurntableWidget
     val scale = record.width.toFloat() / geometry.sideDp
     val radius = geometry.buttonDp * scale / 2f
     val inset = geometry.buttonInsetDp * scale
-    val shader = RuntimeShader(TurntableLensShader).apply {
-        setInputShader("artwork", BitmapShader(record, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+    val shader = RuntimeShader(TurntableLiquidShader).apply {
+        // Give Liquid the entire widget backdrop in control-local coordinates. Refraction
+        // can pull any record pixel into the lens, including across the circular cover edge.
+        val localScale = button / (radius * 2f)
+        setInputShader("content", BitmapShader(record, Shader.TileMode.DECAL, Shader.TileMode.DECAL).apply {
             setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+            setLocalMatrix(Matrix().apply {
+                setScale(localScale, localScale)
+                postTranslate(-inset * localScale, -(record.height - inset - radius * 2f) * localScale)
+            })
         })
-        setFloatUniform("buttonSide", button.toFloat())
-        setFloatUniform("recordRadius", radius)
-        setFloatUniform("recordCenter", inset + radius, record.height - inset - radius)
+        setFloatUniform("size", button.toFloat(), button.toFloat())
+        // Liquid normalizes radii by the minimum dimension. A circle has radius 0.5.
+        setFloatUniform("cornerRadii", 0.5f, 0.5f, 0.5f, 0.5f)
         setFloatUniform("refraction", TurntableGlassPreset.Refraction)
         setFloatUniform("curve", TurntableGlassPreset.Curve)
         setFloatUniform("edge", TurntableGlassPreset.Edge)
+        setFloatUniform("saturation", TurntableGlassPreset.Saturation)
+        setFloatUniform("dispersion", TurntableGlassPreset.Dispersion)
+        setFloatUniform("contrast", 1f)
+        setColorUniform("tint", Color.argb(31, 0, 0, 0))
     }
     // A software Canvas(Bitmap) cannot execute RuntimeShader. RenderNode + ImageReader
     // provides a hardware target without a window, Activity, wallpaper capture or overlay.
@@ -47,7 +63,11 @@ private fun renderTurntableShaderFrame(record: Bitmap, geometry: TurntableWidget
         button, button, PixelFormat.RGBA_8888, 2,
         HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
     )
+    val callbackThread = HandlerThread("Turntable shader readback")
     try {
+        callbackThread.start()
+        val frameAvailable = CountDownLatch(1)
+        reader.setOnImageAvailableListener({ frameAvailable.countDown() }, Handler(callbackThread.looper))
         val renderer = HardwareRenderer()
         val node = RenderNode("Turntable lens")
         try {
@@ -62,17 +82,22 @@ private fun renderTurntableShaderFrame(record: Bitmap, geometry: TurntableWidget
                 node.endRecording()
             }
             renderer.setContentRoot(node)
-            if (renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw() != HardwareRenderer.SYNC_OK) {
-                return null
-            }
-            val image = reader.acquireLatestImage() ?: return null
+            val result = renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+            val fatal = HardwareRenderer.SYNC_LOST_SURFACE_REWARD_IF_FOUND or HardwareRenderer.SYNC_CONTEXT_IS_STOPPED
+            check((result and fatal) == 0) { "Turntable GPU frame failed: sync=$result" }
+            // REDRAW_REQUESTED is not a rendering failure; FRAME_DROPPED can schedule a
+            // later frame. Wait for the actual buffer rather than discarding valid output.
+            check(frameAvailable.await(500, TimeUnit.MILLISECONDS)) { "Turntable GPU readback timed out: sync=$result" }
+            val image = checkNotNull(reader.acquireLatestImage()) { "Turntable GPU image unavailable: sync=$result" }
             image.use {
-                val buffer = image.hardwareBuffer ?: return null
+                val buffer = checkNotNull(image.hardwareBuffer) { "Turntable GPU hardware buffer unavailable" }
                 buffer.use {
-                    val hardwareBitmap = Bitmap.wrapHardwareBuffer(buffer, null) ?: return null
+                    val hardwareBitmap = checkNotNull(Bitmap.wrapHardwareBuffer(buffer, null)) { "Turntable GPU bitmap unavailable" }
                     try {
                         // RemoteViews needs a parcelable software bitmap; glyph drawing also needs mutability.
-                        return hardwareBitmap.copy(Bitmap.Config.ARGB_8888, true)
+                        return checkNotNull(hardwareBitmap.copy(Bitmap.Config.ARGB_8888, true)) { "Turntable GPU readback failed" }.also {
+                            Timber.d("Turntable Liquid GPU shader rendered %dx%d", button, button)
+                        }
                     } finally {
                         hardwareBitmap.recycle()
                     }
@@ -83,32 +108,8 @@ private fun renderTurntableShaderFrame(record: Bitmap, geometry: TurntableWidget
             node.discardDisplayList()
         }
     } finally {
+        reader.setOnImageAvailableListener(null, null)
         reader.close()
+        callbackThread.quitSafely()
     }
 }
-
-// Fixed zero frost/dispersion and neutral saturation: one sharp, bilinearly filtered sample.
-// The shader samples album pixels only. Transparent pixels still reveal the launcher normally.
-private const val TurntableLensShader = """
-    uniform shader artwork;
-    uniform float buttonSide;
-    uniform float recordRadius;
-    uniform float2 recordCenter;
-    uniform float refraction;
-    uniform float curve;
-    uniform float edge;
-
-    half4 main(float2 position) {
-        float r = buttonSide * 0.5;
-        float2 n = (position - float2(r)) / r;
-        float d = length(n);
-        float coverage = clamp((1.0 - d) * r + 0.5, 0.0, 1.0);
-        if (coverage <= 0.0) return half4(0.0);
-        float lens = 1.0 - refraction * curve * (1.0 - d * d);
-        half4 sampleColor = artwork.eval(recordCenter + n * recordRadius * lens);
-        float rim = clamp((d - 0.88) / 0.12, 0.0, 1.0) * edge;
-        float sheen = clamp(0.025 * (1.0 - n.y), 0.0, 0.05) + rim;
-        half4 base = half4(sampleColor.rgb * 0.88, 0.12 + sampleColor.a * 0.88);
-        return (half4(sheen) + base * (1.0 - sheen)) * coverage;
-    }
-"""

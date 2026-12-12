@@ -12,6 +12,8 @@ import android.os.Build
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.createBitmap
 import com.metrolist.android.R
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -99,43 +101,80 @@ internal fun renderTurntableWidgetArtwork(
     return TurntableWidgetArtwork(record, playback)
 }
 
+/**
+ * Circular CPU specialization of Liquid 1.1.1's SDF refraction/edge lighting.
+ * Portions Copyright 2025 Colin McKee, Apache-2.0; see TurntableLiquidShader.kt
+ * and docs/licenses/liquid-LICENSE.txt. Keeps older Android on the same lens math.
+ */
 private fun renderTurntableSoftwareLens(record: Bitmap, geometry: TurntableWidgetGeometry, button: Int): Bitmap {
     val side = record.width
     val scale = side.toFloat() / geometry.sideDp
-    val buttonInRecord = geometry.buttonDp * scale
     val output = createBitmap(button, button)
     val sourcePixels = IntArray(side * side)
     record.getPixels(sourcePixels, 0, side, 0, 0, side, side)
     val pixels = IntArray(button * button)
     val r = button / 2f
-    val recordRadius = buttonInRecord / 2f
+    val recordRadius = geometry.buttonDp * scale / 2f
     val buttonCenterX = geometry.buttonInsetDp * scale + recordRadius
     val buttonCenterY = side - geometry.buttonInsetDp * scale - recordRadius
+    val aaWidth = 1.5f / button
+    val tintAlpha = 31 / 255f
     for (y in 0 until button) for (x in 0 until button) {
         val nx = (x + 0.5f - r) / r
         val ny = (y + 0.5f - r) / r
         val distance = hypot(nx, ny)
-        val coverage = ((1f - distance) * r + 0.5f).coerceIn(0f, 1f)
+        val sdf = (distance - 1f) * 0.5f
+        val coverage = 1f - turntableSmoothStep(-aaWidth * 0.5f, aaWidth * 0.5f, sdf)
         if (coverage == 0f) continue
-        // Frost 0: sample sharp, saturation 1: keep source chroma, dispersion 0: no RGB split.
-        // The local lens only refracts known album pixels; transparent regions reveal the launcher.
-        val lens = 1f - TurntableGlassPreset.Refraction * TurntableGlassPreset.Curve * (1f - distance * distance)
-        val sx = (buttonCenterX + nx * recordRadius * lens).roundToInt().coerceIn(0, side - 1)
-        val sy = (buttonCenterY + ny * recordRadius * lens).roundToInt().coerceIn(0, side - 1)
-        val sample = sourcePixels[sy * side + sx]
+        val normalX = if (distance > 0f) nx / distance else 0f
+        val normalY = if (distance > 0f) ny / distance else 0f
+        val lensDepth = 1f - (-sdf / TurntableGlassPreset.Refraction).coerceIn(0f, 1f)
+        val distortion = 1f - sqrt((1f - lensDepth * lensDepth).coerceAtLeast(0f))
+        val displacement = -distortion * TurntableGlassPreset.Curve * recordRadius * 2f
+        val sx = buttonCenterX + nx * recordRadius
+        val sy = buttonCenterY + ny * recordRadius
+        var sample = turntableBilinearSample(sourcePixels, side, sx + normalX * displacement, sy + normalY * displacement)
+        if (Color.alpha(sample) == 0) sample = turntableBilinearSample(sourcePixels, side, sx, sy)
         val sourceAlpha = Color.alpha(sample) / 255f
-        val tintAlpha = 0.12f
-        val baseAlpha = tintAlpha + sourceAlpha * (1f - tintAlpha)
-        val edge = ((distance - 0.88f) / 0.12f).coerceIn(0f, 1f) * TurntableGlassPreset.Edge
-        val sheen = (0.025f * (1f - ny)).coerceIn(0f, 0.05f) + edge
-        val alpha = sheen + baseAlpha * (1f - sheen)
+        val edgeSmooth = turntableSmoothStep(-TurntableGlassPreset.Edge, 0f, sdf)
+        val light = edgeSmooth * abs(-0.15f * normalX - 0.15f * normalY)
+        // No constant-alpha disk: absent scene pixels stay clear except for edge light.
+        val alpha = light + sourceAlpha * (1f - light)
+        if (alpha == 0f) continue
         fun channel(value: Int): Int {
             val premultiplied = value / 255f * sourceAlpha * (1f - tintAlpha)
-            return (((sheen + premultiplied * (1f - sheen)) / alpha) * 255f).roundToInt().coerceIn(0, 255)
+            return (((light + premultiplied * (1f - light)) / alpha) * 255f).roundToInt().coerceIn(0, 255)
         }
         pixels[y * button + x] = Color.argb((alpha * coverage * 255f).roundToInt().coerceIn(0, 255),
             channel(Color.red(sample)), channel(Color.green(sample)), channel(Color.blue(sample)))
     }
     output.setPixels(pixels, 0, button, 0, 0, button, button)
     return output
+}
+
+private fun turntableSmoothStep(low: Float, high: Float, value: Float): Float {
+    val t = ((value - low) / (high - low)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/** Bilinear premultiplied sampling, with transparent pixels outside the widget scene. */
+private fun turntableBilinearSample(pixels: IntArray, side: Int, x: Float, y: Float): Int {
+    val left = floor(x - 0.5f).toInt()
+    val top = floor(y - 0.5f).toInt()
+    val fx = x - 0.5f - left
+    val fy = y - 0.5f - top
+    fun pixel(px: Int, py: Int): Int = if (px in 0 until side && py in 0 until side) pixels[py * side + px] else 0
+    val c0 = pixel(left, top)
+    val c1 = pixel(left + 1, top)
+    val c2 = pixel(left, top + 1)
+    val c3 = pixel(left + 1, top + 1)
+    val a0 = Color.alpha(c0) / 255f * (1f - fx) * (1f - fy)
+    val a1 = Color.alpha(c1) / 255f * fx * (1f - fy)
+    val a2 = Color.alpha(c2) / 255f * (1f - fx) * fy
+    val a3 = Color.alpha(c3) / 255f * fx * fy
+    val alpha = a0 + a1 + a2 + a3
+    if (alpha == 0f) return Color.TRANSPARENT
+    fun channel(shift: Int): Int = ((((c0 shr shift) and 255) * a0 + ((c1 shr shift) and 255) * a1 +
+        ((c2 shr shift) and 255) * a2 + ((c3 shr shift) and 255) * a3) / alpha).roundToInt().coerceIn(0, 255)
+    return Color.argb((alpha * 255f).roundToInt().coerceIn(0, 255), channel(16), channel(8), channel(0))
 }

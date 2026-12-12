@@ -53,28 +53,54 @@ On **Android 13+**, the widget publisher now runs a real **AGSL RuntimeShader**
 on an offscreen hardware canvas using RenderNode, HardwareRenderer and an
 ImageReader surface. It reads back one software bitmap for RemoteViews. It does
 not attempt to run RuntimeShader on a software Canvas, which is unsupported.
-The shader uses a bilinearly filtered album sample, radial refraction, edge
-lighting and a clear tint. It uses the fixed preset above, but is a widget-specific
-shader rather than the app's Compose Liquid renderer or Apple's native material.
-Older Android versions, unavailable GPU output and rendering failures use the
-software lens. The GPU path is API-gated, and closes its image, hardware buffer,
-renderer and ImageReader after each rendered frame, including failure paths.
+The GPU lens now uses the **Liquid 1.1.1 shader used by the app**, adapted from
+[`LiquidShader.kt`](https://github.com/fletchmckee/liquid/blob/1.1.1/liquid/src/commonMain/kotlin/io/github/fletchmckee/liquid/internal/LiquidShader.kt).
+Its source and Colin McKee's copyright notice are retained in
+`TurntableLiquidShader.kt`, with the Apache 2.0 license in
+[`licenses/liquid-LICENSE.txt`](licenses/liquid-LICENSE.txt). Changes to that
+source preserve premultiplied transparency and composite its edge lighting over
+transparent scene pixels. This is not the native Apple material or a hosted
+Compose view.
 
-The launcher still receives an image, not a live shader or Compose view. It
-cannot sample/refract the launcher's wallpaper or reproduce live touch
-deformation. The image updates with artwork/playback/size changes, not every
-frame. The glass therefore remains an approximation of the in-app material even
-when the lens is GPU-rendered.
+The previous widget-specific shader only applied a slight radial scale by
+multiplying refraction and curve. It did not implement Liquid's SDF lens. Now
+refraction defines the curved edge region and curve defines the displacement,
+using Liquid's nonlinear lens-depth formula. At the requested 0.25 curve, edge
+samples can move by a quarter of the control width. The entire pre-control
+widget scene (currently the cover, rim and spindle) is bound as the `content`
+shader with the exact control-local translation/scale. This lets the lens bend
+artwork details and pull cover pixels across its circular edge rather than
+merely painting a tinted disk. The glyph stays sharp above the lens and is not
+part of the sampled backdrop.
 
-The control uses a sharp local refractive sample only where its lens overlaps
-the known album pixels, mild black tint, restrained clear sheen/rim and a white
-play/pause glyph. Frost is zero (no blur), saturation is neutral and there is no
-RGB dispersion. The remaining translucent pixels reveal the real launcher
-without pretending it was captured. Corner grows with the circular control,
-rather than turning larger buttons into fixed-30dp rounded squares. The widget
-picker/initial RemoteViews use static neutral record/glass-style vector previews
-until real artwork/state is published. No wallpaper permission or capture is
-added.
+Source transparency is retained. There is **no constant-opacity black circle**
+where the widget scene is empty. The 12% black tint affects sampled artwork RGB,
+not empty-scene alpha, and angular SDF edge lighting is composited separately.
+Frost remains zero (no blur), saturation and contrast are neutral, and dispersion
+is zero (no RGB split). The circular shape scales the nominal 30dp corner to its
+actual radius. Static vector art/control previews are still used by the picker
+and initial RemoteViews until the first real scene publication.
+
+Older Android versions and genuine GPU failures use a circular CPU specialization
+of the same SDF/refraction/lighting math with bilinear premultiplied sampling,
+not the former weak-scale/tinted-circle approximation. This is still a CPU
+fallback, not a claim that AGSL can execute on those older APIs.
+
+The readback path now waits for ImageReader's actual frame-available callback,
+with a 500ms bound on the existing IO publication worker. Only lost/stopped
+surface flags are immediately fatal; a redraw request or deferred frame is not
+by itself a reason to discard GPU output. Missing images/buffers/copies and
+failed shader construction produce warning logs before the software fallback;
+successful GPU readbacks have a debug log. Native resources and the temporary
+callback thread are closed/stopped after every render, including failures. This
+is a robustness correction, not device confirmation that a particular failure
+was occurring.
+
+The launcher receives snapshots updated when the cover, control state or widget
+size changes, so the shader responds to **this widget's own content**. It still
+cannot capture/refract wallpaper, other widgets or launcher icons, or run a
+per-frame touch shader inside the launcher. No wallpaper or overlay permission
+is added. The glyph and placement from the supplied reference remain unchanged.
 
 ## Rendering and lifecycle
 
@@ -110,6 +136,13 @@ process restart, launcher preview, RTL/TalkBack, light/dark wallpapers and API
 24–30, 31–32 software fallback and 33+ hardware shader rendering. Verify the GPU
 image is nonempty, with smooth edges and no opaque rectangular backing. Confirm
 fallback on unavailable hardware rendering and inspect repeated resize/track
-changes for native-resource leaks. Check promoted artwork online and retained
-artwork offline, plus responsive bitmap budget on the target launcher. GPU
+changes for native-resource leaks. Check a high-contrast cover whose details cross the button and compare them
+inside/outside the lens: the outer lens region should visibly displace details
+and bend the cover edge. Change tracks and resize; the refracted pixels must
+follow the current cover and placement, with an unwarped glyph. Check empty
+scene pixels remain clear rather than filled with a gray disk. Check promoted
+artwork online and retained artwork offline, plus responsive bitmap budget on
+the target launcher. Debug Logcat can distinguish successful readback via
+`Turntable Liquid GPU shader rendered` from `Unable to render turntable GPU lens`.
+Verify genuine GPU failure uses the new CPU SDF lens without changing actions. GPU
 shader compilation and device output remain unverified without running the app.
