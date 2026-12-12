@@ -291,7 +291,8 @@ fun songMediaMenuModel(
     val dislike = dislikeMenuAction(isDisliked, onDismiss, onDislike)?.copy(selected = isDisliked)
     val queue = if (isGuest) listOfNotNull(onSuggestToHost?.let { suggestToHostMenuAction(onDismiss, it) })
         else queueActions(onDismiss, onPlayNext, onAddToQueue)
-    val albumAction = albumNavigationMenuAction(onDismiss, onGoToAlbum.takeIf { navigation.albumId != null }, isPodcast = song.podcastId != null)
+    val albumAction = albumNavigationMenuAction(onDismiss, onGoToAlbum.takeIf { navigation.albumId != null },
+        description = song.album?.name.takeIf { modern }, isPodcast = song.podcastId != null)
     val actionGroups =
         songMenuActionGroups(
             isPlayerMenu = isPlayerMenu,

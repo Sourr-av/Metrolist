@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -100,7 +101,7 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
     val actions = (model.contextActions ?: (model.headerActions + model.primaryActions + model.actionGroups.flatten())
         .filterNot { candidate -> quick.any { it.title == candidate.title && it.icon == candidate.icon } })
         .filter { it.enabled }
-    Column(Modifier.fillMaxWidth().padding(vertical = AppleContextMenuMetrics.VerticalInset)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = if (quick.isEmpty()) AppleContextMenuMetrics.VerticalInset else 0.dp)) {
         if (quick.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 quick.forEach { action ->
@@ -109,7 +110,7 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
                     val interactions = remember { MutableInteractionSource() }
                     val touchKey = remember { Any() }
                     val active = menuRowActive(interactions, touchKey)
-                    Box(Modifier.weight(1f).heightIn(min = AppleContextMenuMetrics.IconRowHeight)
+                    Column(Modifier.weight(1f).heightIn(min = AppleContextMenuMetrics.IconRowHeight)
                         .appleMenuTouchTarget(touchKey)
                         .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
                         .background(menuRowFill(active, action.selected == true))
@@ -118,17 +119,25 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
                         .navigationPopupSource(RoundedCornerShape(AppleContextMenuMetrics.RowCorner))
                         .combinedClickable(interactionSource = interactions, indication = null,
                             enabled = action.enabled, role = Role.Button,
-                            onClick = action.onClick, onLongClick = action.onLongClick),
-                        contentAlignment = Alignment.Center) {
-                        Icon(icon, action.title, Modifier.size(18.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
+                            onClick = action.onClick, onLongClick = action.onLongClick)
+                        .padding(horizontal = 2.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
+                        Icon(icon, null, Modifier.size(20.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
+                        Text(action.title, style = AppleOverlayTypography.MenuCaption, color = Color.White,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
         }
-        // Song Credits is the first text command, immediately after the quick icon strip.
-        model.topContextActions.filter { it.enabled }.forEach { ContextTextAction(it) }
-        actions.forEach { action -> ContextTextAction(action) }
+        contextMenuSections(model, actions).forEachIndexed { index, section ->
+            if (quick.isNotEmpty() || index > 0) ContextSectionDivider()
+            Column(Modifier.fillMaxWidth().padding(vertical = if (quick.isNotEmpty() || index > 0)
+                AppleContextMenuMetrics.VerticalInset else 0.dp)) {
+                section.forEach { ContextTextAction(it) }
+            }
+        }
     }
 }
 
@@ -137,7 +146,7 @@ private fun ContextTextAction(action: PlayerMenuAction) {
     val interactions = remember { MutableInteractionSource() }
     val touchKey = remember { Any() }
     val active = menuRowActive(interactions, touchKey)
-    Box(Modifier.fillMaxWidth().heightIn(min = AppleContextMenuMetrics.RowHeight)
+    Row(Modifier.fillMaxWidth().heightIn(min = AppleContextMenuMetrics.RowHeight)
         .appleMenuTouchTarget(touchKey)
         .clip(RoundedCornerShape(AppleContextMenuMetrics.RowCorner)).background(menuRowFill(active, action.selected == true))
         .semantics { action.selected?.let { selected = it } }
@@ -147,8 +156,45 @@ private fun ContextTextAction(action: PlayerMenuAction) {
             enabled = action.enabled, role = Role.Button,
             onClick = action.onClick, onLongClick = action.onLongClick)
         .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = AppleContextMenuMetrics.RowPadding),
-        contentAlignment = Alignment.CenterStart) {
-        Text(action.title, style = AppleOverlayTypography.Menu, color = Color.White)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppleContextMenuMetrics.IconGap)) {
+        val thumbDown = action.icon.name.contains("ThumbDown")
+        Icon(if (thumbDown) SfSymbolVectors.HandThumbsup else appleMenuSymbol(action.icon), null,
+            Modifier.size(AppleContextMenuMetrics.IconSize).then(if (thumbDown) Modifier.rotate(180f) else Modifier),
+            tint = Color.White)
+        Column(Modifier.weight(1f)) {
+            Text(action.title, style = AppleOverlayTypography.Menu, color = Color.White)
+            action.description?.takeIf { it.isNotBlank() }?.let { description ->
+                Text(description, style = AppleOverlayTypography.MenuCaption,
+                    color = Color.White.copy(alpha = 0.55f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContextSectionDivider() {
+    HorizontalDivider(Modifier.padding(horizontal = AppleContextMenuMetrics.SectionInset),
+        thickness = 0.5.dp, color = Color.White.copy(alpha = 0.12f))
+}
+
+/** Keep the requested first command, then reuse the model's actual semantic groups, without adding actions. */
+internal fun contextMenuSections(model: MediaMenuModel, actions: List<PlayerMenuAction>): List<List<PlayerMenuAction>> {
+    val first = model.topContextActions.filter { it.enabled }.distinct()
+    val remaining = actions.filter { it.enabled && it !in first }.distinct().toMutableList()
+    val grouped = model.actionGroups.flatten().toSet()
+    val leading = remaining.filter { it !in grouped }
+    remaining.removeAll(leading.toSet())
+    return buildList {
+        if (first.isNotEmpty() || leading.isNotEmpty()) add(first + leading)
+        model.actionGroups.forEach { group ->
+            val shown = remaining.filter { it in group }
+            if (shown.isNotEmpty()) {
+                add(shown)
+                remaining.removeAll(shown.toSet())
+            }
+        }
+        if (remaining.isNotEmpty()) add(remaining.toList())
     }
 }
 

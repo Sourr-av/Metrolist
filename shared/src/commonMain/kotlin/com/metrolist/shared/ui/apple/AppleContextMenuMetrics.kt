@@ -2,16 +2,19 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.ui.unit.dp
 
-/** Compact desktop-style density requested from the Apple Music reference, not native iPhone sizing. */
+/** Measured from the supplied 1320 × 2868 iPhone references at 3px/point; see the research record. */
 internal object AppleContextMenuMetrics {
-    val Width = 212.dp
-    val Corner = 12.dp
-    val RowHeight = 28.dp
-    val IconRowHeight = 32.dp
-    val RowCorner = 6.dp
-    val RowPadding = 4.dp
-    val VerticalInset = 4.dp
-    val LabelInset = 10.dp
+    val Width = 250.dp
+    val Corner = 32.dp
+    val RowHeight = 42.dp
+    val IconRowHeight = 76.dp
+    val RowCorner = 14.dp
+    val RowPadding = 9.dp
+    val VerticalInset = 10.dp
+    val LabelInset = 28.dp
+    val IconSize = 24.dp
+    val IconGap = 12.dp
+    val SectionInset = 24.dp
     val ScreenMargin = 16.dp
     val AnchorGap = 6.dp
 }

@@ -174,8 +174,9 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                     appleLiquidMaterial(shapeProvider?.invoke() ?: surfaceShape)
                     if (material == AppleGlassMaterial.Menu) {
                         // Menu-only translation into Liquid 1.1.1, not Apple's private material constants.
-                        // Independent dark pop-up measurement: ~8.17dp Gaussian blur. The face
-                        // transfer below is a linear endpoint approximation, not the measured nonlinear curve.
+                        // Keep the ~8.17dp Gaussian blur target; the supplied gray iPhone
+                        // reference has a much darker face than the earlier lifted-gray tint.
+                        // This is an Android approximation, not Apple's private adaptive shader.
                         frost = menuFrost
                         refraction = 0.18f
                         curve = 0.32f
@@ -184,7 +185,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                         saturation = 0.68f
                         contrast = 0.60f
                         val hasEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
-                        tint = if (hasEffects) Color(0xFF373737).copy(alpha = 0.51f) else AppleLiquidGlassStyle.Fallback
+                        tint = if (hasEffects) Color.Black.copy(alpha = 0.55f) else AppleLiquidGlassStyle.Fallback
                     } else if (material != AppleGlassMaterial.Standard) {
                         val inset = material != AppleGlassMaterial.Panel
                         frost = if (inset) 8.dp else 24.dp

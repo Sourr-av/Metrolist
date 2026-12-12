@@ -59,8 +59,8 @@ private fun AppleProfileMenuRow(title: String, icon: ImageVector, onClick: () ->
         .hoverable(interactions)
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
         .padding(horizontal = AppleContextMenuMetrics.LabelInset, vertical = AppleContextMenuMetrics.RowPadding),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppleContextMenuMetrics.IconGap)) {
+        Icon(appleMenuSymbol(icon), null, Modifier.size(AppleContextMenuMetrics.IconSize), tint = Color.White)
         Text(title, style = AppleOverlayTypography.Menu, color = Color.White, modifier = Modifier.weight(1f))
-        Icon(icon, null, Modifier.size(16.dp), tint = Color.White)
     }
 }

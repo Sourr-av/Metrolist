@@ -28,7 +28,7 @@ This change addresses the reported dimensions and frosting; it does **not** impl
 
 Static Kotlin parsing, duplicate argument/import checks, string-resource checks and `git diff --check` only. No builds, tests, screenshots, emulator or device rendering were run. On the populated installation verify menu dimensions at normal/large fonts, narrow/landscape windows, top/bottom/right anchors, backdrop alignment and legibility over black/white/artwork, selected/hover/pressed states, credits/quick actions, outside/Back dismissal and legacy layout isolation. Do not clear app data.
 
-## User screenshot correction: compact Apple Music desktop menu
+## Earlier desktop screenshot correction (superseded by the iPhone references below)
 
 The supplied Apple Music desktop screenshot supersedes the iPhone-density choice above. The requested Android popup now uses **212dp nominal width, 12dp panel corners, 28dp minimum text rows, 32dp icon strip, 4dp top/bottom inset, 10dp label inset and 6dp anchor gap**. The 16dp window-edge clearance is separate from the anchor gap. Text is **13sp Regular / 18sp line height**, with 4dp vertical row padding and no inter-row gap. These are app-specific reference-matching choices, not claims about macOS pixels or native iOS metrics. Larger text and long translated labels may still grow rows. The menu material itself is unchanged.
 
@@ -37,3 +37,35 @@ Order is now **quick icon strip → separator → Song Credits → remaining com
 A viewport-level, non-consuming pointer observer tracks the initially pressed pointer against actual row/icon bounds. Only the currently touched row receives the touch highlight as the finger crosses targets, even though Compose keeps the original clickable's hit path during a gesture. Bounds are transformed into viewport coordinates and clipped, so scrolling does not use stale hardcoded row indices. Leaving the menu, release, gesture cancellation or a second finger clears the tracking highlight. Hover and keyboard-focus feedback remain when no touch is being tracked. Unavailable rows are still hidden. This is highlight feedback, **not** a new slide-to-execute gesture: clicks, long presses, scrolling and dismissal remain with the original controls, avoiding command execution while dragging. It observes touches begun in the open popup; it does not transfer a host window's original opening long-press gesture into the popup window.
 
 Media popup, compact profile popup and the alternate shared context-menu content use the same observer. Full alert dialogs retain their independent geometry/typography/actions. Static checks only; no builds or tests run. Device checks: slide slowly/rapidly across all rows and icons; leave/re-enter; lift/cancel; two fingers; tap/long-press actions; scroll a tall menu; mouse hover; keyboard focus; large fonts; Credits position; outside/Back dismissal.
+
+
+## Current design: supplied iPhone 16 Pro Max references
+
+The four supplied originals (`image-41.png` through `image-44.png`) are all **1320 × 2868px**. For the stated device that is 440 × 956 logical points at **3px/point**, with the same factor on both axes. Measurements used those originals, not the chat's resized previews. Physical phone height is not used to map screenshot pixels into Android dp. The following bounds are approximate (soft glass/shadow edges introduce roughly 1–2pt uncertainty):
+
+| Reference | Approximate menu bounds in logical points | Size |
+| --- | --- | --- |
+| image-42, short menu | x 177–427, y 63–328 | 250 × 265pt |
+| image-43, gray player | x 158–408, y 117–626 | 250 × 509pt |
+| image-44, Home | x 132–382, y 95–543 | 250 × 448pt |
+
+The repeated width across different anchors is the useful measurement; menu **height is content-driven**, not a fixed fraction of screen height. The reference header is about 76–77pt tall, with 20pt icons and 13pt captions below, not an icon-only 32pt strip. Plain rows are about 42pt apart; dividing sections add about 10pt on either side of a thin inset rule. A subtitle adds a 17pt line (up to two lines for album names). Corners are approximately 32pt. Row icons occupy 24pt boxes at a 28pt leading inset, followed by a 12pt gap; text begins around 64pt from the panel's left edge. The separators inset about 24pt.
+
+Current shared menu metrics now follow those proportions: **250dp width, 32dp corner, 76dp labeled quick strip, 42dp plain rows (24dp icon + 9dp vertical padding on each side), 17sp Regular / 22sp primary type, 13sp / 17sp secondary type**. The footer/dock and full alert dialogs are not redesigned. Window clearance stays 16dp, and the app's existing 6dp gap to its actual anchor remains; the photos do not establish a universal anchor-gap value. Width is clamped in narrow windows, rows can grow for font scaling/translations, and tall menus scroll.
+
+The first text command is still **Song Credits**, below the icon strip as explicitly requested, even though Apple's own references put View Credits later. The rest is grouped from the app model's original action groups, without inventing Apple-only commands, adding omitted actions back, changing callbacks, or hardcoding English section labels. Navigation rows render their existing secondary descriptions; modern song album navigation now supplies the real album name. Quick icons now have visible captions. The existing finger-follow, hover and keyboard-focus highlight remains; a plain fill is drawn above one glass panel, never glass per row.
+
+### Darker face, not a gray lifted slab
+
+For a low-detail area of `image-43`, RGB means sampled from original pixels (point coordinates shown) were:
+
+| Area | Point rectangle | Mean gray, 0–255 |
+| --- | --- | --- |
+| Adjacent background | (414,515)–(434,545) | 67.45 |
+| Menu interior | (370,515)–(390,545) | 42.24 |
+| Adjacent lower background | (414,580)–(434,610) | 63.26 |
+| Lower menu interior | (370,580)–(390,610) | 40.84 |
+
+The adjacent smooth background is only a **proxy** for the occluded pixels, not a calibrated source capture. Nevertheless it exposes why the earlier gray-tinted face was much too lifted: its estimated transfer would produce about 73/72 over gray 67/63 before finish/lighting. The new menu-only face keeps contrast 0.60 and uses **black at 0.55 alpha**, giving the approximate grayscale transfer `0.27*x + 22.95` before lens lighting/finish: about 41/40 on those proxy values. It retains a sampled, blurred backdrop and colored spill instead of painting an opaque dark rectangle. The existing ~8.17dp sigma blur target, converted to Liquid radius, saturation 0.68 and lens settings remain; no numerical blur radius can be uniquely recovered from these flattened screenshots. This is a closer source-level approximation, **not** a device-verified pixel match or Apple's nonlinear/adaptive shader.
+
+Validation: source parsing, duplicate import/argument and resource checks, geometry/material arithmetic inspection and `git diff --check` only. No build, tests, device screenshots, GPU inspection or rendering verification. Reference images/analysis intermediates are not added to Git. Verify the new layout over gray, red artwork and mixed Home content; section separators, long album names, Credits-first order, unchanged action omissions, touch highlighting, tap/long press, scroll, Back/outside dismissal, large fonts and legacy isolation on the populated installation.
