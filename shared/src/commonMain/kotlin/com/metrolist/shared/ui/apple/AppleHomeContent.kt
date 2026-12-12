@@ -50,39 +50,47 @@ internal fun LazyListScope.appleHomeShelves(
     currentSongId: State<String?>, isPlaying: State<Boolean>, isItemEnabled: (YTItem) -> Boolean,
 ) {
     val ordered = appleHomeShelfOrder(shelves)
-    ordered.forEachIndexed { index, shelf ->
-        item(key = shelf.key, contentType = "apple_home_shelf") {
-            Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-                AppleArtistSectionTitle(shelf.headerTitle ?: shelf.title,
-                    onShelfClick?.takeIf { shelf.style != HomeShelfStyle.MOOD_AND_GENRES }?.let { { it(shelf) } })
-                val onOpen: (YTItem) -> Unit = { item ->
-                    if (shelf.items.isVideoShelf()) onVideoItemClick(item) else onItemClick(item)
-                }
-                if (shelf.items.all { it is SongItem } && index != 0) {
-                    // Four aligned song rows per horizontal page, like the reference's song shelves.
-                    BoxWithConstraints {
-                        val width = (maxWidth - 40.dp) * 0.92f
-                        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            itemsIndexed(shelf.items.chunked(4)) { _, page ->
-                                Column(Modifier.width(width)) {
-                                    page.forEach { item -> key(item.id) {
-                                        AppleHomeSong(item as SongItem, currentSongId.value == item.id,
-                                            isPlaying.value, isItemEnabled(item) && !item.isUnavailable,
-                                            { onOpen(item) }, onItemLongClick?.let { { it(item) } })
-                                    } }
-                                }
+    itemsIndexed(ordered, key = { _, shelf -> shelf.key }, contentType = { index, shelf ->
+        when {
+            index == 0 -> "apple_home_featured_shelf"
+            shelf.items.all { it is SongItem } -> "apple_home_song_shelf"
+            else -> "apple_home_card_shelf"
+        }
+    }) { index, shelf ->
+        val songShelf = index != 0 && shelf.items.all { it is SongItem }
+        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+            AppleArtistSectionTitle(shelf.headerTitle ?: shelf.title,
+                onShelfClick?.takeIf { shelf.style != HomeShelfStyle.MOOD_AND_GENRES }?.let { { it(shelf) } })
+            val onOpen: (YTItem) -> Unit = { item ->
+                if (shelf.items.isVideoShelf()) onVideoItemClick(item) else onItemClick(item)
+            }
+            if (songShelf) {
+                // Four aligned song rows per horizontal page, like the reference's song shelves.
+                BoxWithConstraints {
+                    val width = (maxWidth - 40.dp) * 0.92f
+                    val pages = remember(shelf.items) { shelf.items.chunked(4) }
+                    val pageKeys = remember(pages) { pages.appleLazyItemKeys { it.first().librarySearchKey() } }
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        itemsIndexed(pages, key = { page, _ -> pageKeys[page] }, contentType = { _, _ -> "song_page" }) { _, page ->
+                            Column(Modifier.width(width)) {
+                                page.forEach { item -> key(item.id) {
+                                    AppleHomeSong(item as SongItem, currentSongId.value == item.id,
+                                        isPlaying.value, isItemEnabled(item) && !item.isUnavailable,
+                                        { onOpen(item) }, onItemLongClick?.let { { it(item) } })
+                                } }
                             }
                         }
                     }
-                } else {
-                    BoxWithConstraints {
-                        val featured = index == 0
-                        val width = if (featured) (maxWidth - 52.dp).coerceAtMost(340.dp) else 156.dp
-                        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            itemsIndexed(shelf.items, key = { position, item -> "${item.id}:$position" }) { _, item ->
-                                AppleHomeCard(item, width, featured, isItemEnabled(item) && !item.isUnavailable,
-                                    { onOpen(item) }, onItemLongClick?.let { { it(item) } })
-                            }
+                }
+            } else {
+                BoxWithConstraints {
+                    val featured = index == 0
+                    val width = if (featured) (maxWidth - 52.dp).coerceAtMost(340.dp) else 156.dp
+                    val itemKeys = remember(shelf.items) { shelf.items.appleLazyItemKeys { it.librarySearchKey() } }
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        itemsIndexed(shelf.items, key = { position, _ -> itemKeys[position] }, contentType = { _, item -> item.librarySearchKey().substringBefore(':') }) { _, item ->
+                            AppleHomeCard(item, width, featured, isItemEnabled(item) && !item.isUnavailable,
+                                { onOpen(item) }, onItemLongClick?.let { { it(item) } })
                         }
                     }
                 }

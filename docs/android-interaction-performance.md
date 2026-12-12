@@ -81,9 +81,9 @@ Start on Home with a song already loaded and the player collapsed. Then run from
 bash scripts/capture_android_interaction_trace.sh
 ```
 
-During the 35-second recording, manually open Search, return Home and open Search again. Then expand/collapse the player twice. Leave short pauses between interactions. Do not type personal queries or open account/login pages. For a cold Search comparison, force-stop/relaunch the app before recording, then enter Search for the first time during the capture. A repeat capture without relaunching helps distinguish first-use setup from steady-state costs.
+During the 35-second recording, scroll Home, open Library and scroll, then return Home. Open/close Search twice, then expand/collapse the player. Leave short pauses between interactions. Do not type personal queries or open account/login pages. For a cold Search comparison, force-stop/relaunch the app before recording, then enter Search for the first time during the capture. A repeat capture without relaunching helps distinguish first-use setup from steady-state costs.
 
-The script saves `interaction.perfetto-trace` and `framestats.txt` under `build/performance/`, which is ignored by Git. It does not clear storage, uninstall, change animation settings, capture screenshots, read logcat or upload anything. Perfetto and its FrameTimeline source must be supported by the device; FrameTimeline is available on Android 12 and newer. The script has not been run against a phone in the sandbox.
+The script saves `interaction.perfetto-trace`, `framestats.txt` and `build-info.txt` (installed version and package flags) under `build/performance/`, which is ignored by Git. `METROLIST_PACKAGE` selects the installed package; it defaults to `com.metrolist.music.debug.modern`. A debuggable APK prints a warning. It does not clear storage, uninstall, change animation settings, capture screenshots, read logcat or upload anything. Perfetto and its FrameTimeline source must be supported by the device; FrameTimeline is available on Android 12 and newer. The script has not been run against a phone in the sandbox.
 
 Review the artifacts before sharing. System traces can contain process/window names, thread names and timing metadata, even without logcat or network payload capture. Frame statistics cover the app window and do not by themselves identify which composable caused a missed frame.
 
@@ -101,3 +101,44 @@ Debug-only app sections are:
 The rendering sections measure CPU work only and may be absent when a retained layer is reused. A short draw section does not prove the GPU is idle. These sections also do not instrument every composition. Release builds return the original modifier and skip app trace sections.
 
 Compare first and repeat entry before changing code. Long Search construction suggests separating restoration from navigation while preserving history mutation ordering. Main-thread measure/draw bursts suggest reducing invalidation or repeated measurement. RenderThread/GPU stalls with short main-thread work call for examining glass-layer size and sampling, not changing the spring. Keep the current smooth closing path and visual design while testing a targeted change.
+
+
+## Persistent scrolling/navigation investigation
+
+The latest report concerns ongoing stops in scrolling text, apparent list updates during scrolling, Home→Library and Search entry/exit, including repeated interactions. It is not being treated as a first-use-only issue. The description of movement blur is not a request for a blur effect; none was added.
+
+### Source changes
+
+- Modern Home cards and Search history, recents, suggestions and results now use identity-based keys instead of absolute positions. Keys include an occurrence ordinal for repeated identities, without removing duplicate content. Inserting an unrelated item no longer changes every following item's key. Truly identical duplicates still cannot be individually tracked across removal/reordering without an upstream occurrence ID.
+- Home's horizontal four-song pages now have keys, and their chunking/key calculations are remembered outside the lazy-content builder. A page is anchored to its first song; regrouping after an insertion can still legitimately replace a page.
+- Home distinguishes featured, card and song-page shelf types. Search distinguishes query/media/heading/loading/message rows, and the modern downloaded Library grid distinguishes albums, playlists and the standalone tile. This prevents unrelated layouts from sharing the same reuse type.
+- The capture script accepts a validated package name, so its app trace filter and gfxinfo target can both use the existing optimized benchmark APK. It records installed build flags to distinguish debug from non-debug captures.
+
+These changes address item identity/reuse, not a measured root cause of all frame stalls. Home's existing live feed, refresh, shelf promotion, pagination and playback updates remain enabled. No content is frozen during scrolling, no sort order or row geometry is changed, no spring is slowed, and no animation is disabled. In particular, content updates can still change the first/featured shelf's role. A new trace is needed to distinguish that from CPU/layout, scheduling or GPU stalls.
+
+### Android guidance used
+
+Android recommends measuring an R8-optimized release build, stable lazy keys/content types, remembering expensive calculations, and reading rapidly changing animation state in the layout/draw phase that needs it rather than recomposing the whole screen. [1](https://developer.android.com/develop/ui/compose/performance) [2](https://developer.android.com/develop/ui/compose/performance/bestpractices)
+
+Smoothness depends on meeting the display's frame deadline, not just choosing a different animation curve: roughly 16.7 ms at 60 Hz and 8.3 ms at 120 Hz. System traces should correlate missed deadlines with the main thread, RenderThread and GPU/FrameTimeline before changing another animation mechanism. Repetition alone is not evidence of a fix. [3](https://developer.android.com/topic/performance/issues/render) [4](https://developer.android.com/studio/profile/jank-detection)
+
+### Optimized device capture
+
+The existing `benchmark` build inherits release shrinking/optimization, is non-debuggable and shell-profileable, and is signed with the local debug key. Build it separately from debug verification tasks:
+
+```sh
+./gradlew :androidApp:assembleBenchmark
+adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
+adb shell am force-stop com.metrolist.music.benchmark
+adb shell monkey -p com.metrolist.music.benchmark -c android.intent.category.LAUNCHER 1
+```
+
+This is a **separate installation and database** from `.debug.modern`, not an upgrade or downgrade of that installation. Its initial account/library/image-cache state may differ. Complete onboarding and use comparable content before capturing; do not clear, uninstall or copy the existing app's database. Only the selected package is traced by the app filter. Existing debug-only `Metrolist.*` sections are absent from this optimized APK, but scheduler, framework and FrameTimeline data remain available.
+
+```sh
+METROLIST_PACKAGE=com.metrolist.music.benchmark bash scripts/capture_android_interaction_trace.sh
+```
+
+Capture a first interaction and then a separate repeat run with the same screen refresh setting, content and thermal conditions. Record where the stops occur, including whether list order/height actually changes. If only the current debug installation reproduces the problem, its capture remains useful diagnostically, but is not a release-performance comparison. Keep traces local until reviewed for timing/process/window metadata.
+
+Validation for this follow-up is static only: Kotlin syntax/import/named-argument review, shell syntax and diff checks. No Gradle build, UI/motion tests, phone capture, measured frame-rate improvement or resolved-stutter claim is made.

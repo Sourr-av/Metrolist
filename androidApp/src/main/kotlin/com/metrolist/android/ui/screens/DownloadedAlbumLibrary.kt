@@ -97,7 +97,7 @@ internal fun DownloadedAlbumLibrary(onAlbumClick: (String) -> Unit, bottomInset:
                         CircularProgressIndicator(color = Color.White)
                     }
                 }
-                items(albums.orEmpty(), key = { "album:${it.id}" }) { album ->
+                items(albums.orEmpty(), key = { "album:${it.id}" }, contentType = { "album" }) { album ->
                     Column(Modifier.navigationPopupSource().combinedClickable(onClick = { onAlbumClick(album.id) }, onLongClick = { menu = album })) {
                         AsyncImage(url = album.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Color(0xFF202020)))
@@ -107,7 +107,7 @@ internal fun DownloadedAlbumLibrary(onAlbumClick: (String) -> Unit, bottomInset:
                             color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                items(playlists, key = { "playlist:${it.id}" }) { playlist ->
+                items(playlists, key = { "playlist:${it.id}" }, contentType = { "playlist" }) { playlist ->
                     Column(Modifier.combinedClickable(onClick = { onPlaylistClick(playlist.id, playlist.customThumbnail ?: playlist.thumbnail) })) {
                         PlaylistCoverImage(playlist, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(6.dp)))
                         Text(playlist.title, style = AppleStyleTypography.collectionRow, color = Color.White,
@@ -117,7 +117,7 @@ internal fun DownloadedAlbumLibrary(onAlbumClick: (String) -> Unit, bottomInset:
                             color = Color.White.copy(alpha = 0.6f))
                     }
                 }
-                item(key = "standalone_downloads") {
+                item(key = "standalone_downloads", contentType = "standalone_downloads") {
                     DownloadedSongsTile(standalone.size, downloadCover, onStandaloneClick, { editingDownloadCover = true })
                 }
             }
