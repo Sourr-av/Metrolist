@@ -39,6 +39,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
+import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
+import com.metrolist.shared.ui.apple.appleGlassSource
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -226,6 +230,7 @@ fun HomeScreen(
     }
     val enablePullToRefresh = !isTv
     val topPadding = tabContentTopPadding()
+    val refreshGlass = rememberAppleGlassBackdrop()
 
     val initialTvFocusRequester = remember { FocusRequester() }
     RequestTvFocus(initialTvFocusRequester, enabled = rootActive && !showTopRefreshIndicator)
@@ -392,18 +397,27 @@ fun HomeScreen(
                 },
                 state = pullToRefreshState,
                 indicator = {
-                    RefreshIndicator(
-                        state = pullToRefreshState,
-                        isRefreshing = isRefreshing,
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = topPadding),
-                    )
+                    CompositionLocalProvider(
+                        LocalAppleGlassBackdrop provides refreshGlass,
+                    ) {
+                        RefreshIndicator(
+                            state = pullToRefreshState,
+                            glass = modernHome,
+                            isRefreshing = isRefreshing,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = topPadding),
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                homeContent()
+                if (modernHome) {
+                    Box(Modifier.fillMaxSize().appleGlassSource(refreshGlass)) { homeContent() }
+                } else {
+                    homeContent()
+                }
             }
         } else {
             homeContent()

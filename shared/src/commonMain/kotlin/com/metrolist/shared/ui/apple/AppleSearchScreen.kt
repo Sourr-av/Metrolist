@@ -4,6 +4,7 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -267,8 +268,9 @@ private fun AppleSearchField(query: String, text: SearchScreenText, change: (Str
 @Composable
 private fun AppleSearchCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String,
     click: () -> Unit, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, longClickLabel: String? = null) {
-    AppleGlassSurface(Modifier.size(52.dp)
-        .combinedClickable(enabled = enabled, role = Role.Button, onClick = click,
+    val interactions = remember { MutableInteractionSource() }
+    AppleGlassSurface(Modifier.size(52.dp).applePressResponse(interactions, enabled)
+        .combinedClickable(interactionSource = interactions, indication = null, enabled = enabled, role = Role.Button, onClick = click,
             onLongClick = onLongClick, onLongClickLabel = longClickLabel), shape = CircleShape) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Icon(icon, label, Modifier.size(26.dp), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f))

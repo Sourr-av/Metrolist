@@ -84,7 +84,7 @@ internal fun AppleQueueTrackRow(track: QueueTrack, current: Boolean, playing: Bo
         .background(if (selected || current) Color.White.copy(alpha = 0.08f) else Color.Transparent)
         .currentSongSemantics(current, playing).semantics { this.selected = selected }
         .combinedClickable(onClick = onClick, onLongClick = { onEvent(QueueEvent.OpenTrackMenu(track.entryKey)) })
-        .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(url = track.thumbnailUrl, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(5.dp)), contentDescription = null)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

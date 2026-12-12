@@ -313,6 +313,8 @@ import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
+import com.metrolist.shared.ui.apple.AppleRootGlassHeader
+import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import com.metrolist.shared.ui.apple.appleGlassSource
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BottomSheet
@@ -812,6 +814,7 @@ fun MetrolistApp(
         val modernRootHeader = modernHomePage || modernLibraryPage
         val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
         val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
+        val headerGlass = rememberAppleGlassBackdrop()
         val activeDockGlass = if (modernSearchDock) searchGlass else dockGlass
         var modernSearchRowHeight by remember { mutableStateOf(66.dp) }
         val shouldShowNavigationBar = legacyShouldShowNavigationBar && !useModernNavigationDock
@@ -1113,6 +1116,7 @@ fun MetrolistApp(
                             dismissedBound = 0.dp,
                             collapsedBound = miniPlayerCollapsedBound,
                             expandedBound = maxHeight,
+                            liquidMotion = useModernNavigationDock,
                             initialAnchor = DISMISSED_ANCHOR,
                         )
                     ContentUndoHintsSnackbar(snackbarHostState) { page ->
@@ -1513,19 +1517,20 @@ fun MetrolistApp(
                                         topBar = {
                                             if (shouldShowTopBar && modernRootHeader) {
                                                 com.metrolist.shared.ui.apple.AppleStyleTheme {
-                                                    Row(Modifier.fillMaxWidth()
-                                                        .background(Color.Black)
-                                                        .windowInsetsPadding(WindowInsets.statusBars)
-                                                        .height(64.dp).padding(horizontal = 20.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.SpaceBetween) {
-                                                        Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.CenterStart) {
-                                                            Text(stringResource(if (modernLibraryPage) Res.string.filter_library else Res.string.home),
-                                                                style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
-                                                                color = Color.White)
-                                                        }
-                                                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                                            appAccountButton(Modifier.size(48.dp))
+                                                    AppleRootGlassHeader(headerGlass) {
+                                                        Row(Modifier.fillMaxWidth().padding(bottom = 24.dp)
+                                                            .windowInsetsPadding(WindowInsets.statusBars)
+                                                            .height(64.dp).padding(horizontal = 20.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.SpaceBetween) {
+                                                            Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.CenterStart) {
+                                                                Text(stringResource(if (modernLibraryPage) Res.string.filter_library else Res.string.home),
+                                                                    style = com.metrolist.shared.ui.apple.AppleStyleTypography.largeTitle,
+                                                                    color = Color.White)
+                                                            }
+                                                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                                                appAccountButton(Modifier.size(48.dp))
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -1685,6 +1690,7 @@ fun MetrolistApp(
                                         Box(
                                             Modifier
                                                 .fillMaxSize()
+                                                .then(if (modernRootHeader) Modifier.appleGlassSource(headerGlass) else Modifier)
                                                 .consumeWindowInsets(scaffoldPadding)
                                                 .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                         ) {
@@ -1922,6 +1928,7 @@ fun MetrolistApp(
                             isDraggableWhenCollapsed = true,
                             preserveContentWhenCollapsed = true,
                             morphCollapsedContainer = true,
+                            liquidMotion = useModernNavigationDock,
                             collapsedContent = {
                                 if (shouldRenderMiniPlayer) {
                                     CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides activeDockGlass.takeIf { useModernNavigationDock }) {

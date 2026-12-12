@@ -65,12 +65,13 @@ internal fun AppleIconButton(
     glyphWidth: Dp = glyphSize,
     glyphHeight: Dp = glyphSize,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     val foreground = if (glass) Color.White.copy(alpha = tint.alpha) else tint
     Box(
-        modifier.size(size).then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
+        modifier.size(size).applePressResponse(interactions, enabled).then(if (glass) Modifier.appleGlass(CircleShape, glassFill) else Modifier.clip(CircleShape))
             .semantics { this.selected = selected }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactions,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,

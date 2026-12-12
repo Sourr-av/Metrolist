@@ -178,7 +178,7 @@ fun AppleStyleTheme(content: @Composable () -> Unit) {
         )
     }
     CompositionLocalProvider(AppleStyleTypography.LocalStyles provides styles) {
-        MaterialTheme(typography = typography, content = content)
+        MaterialTheme(typography = typography, motionScheme = AppleMotion, content = content)
     }
 }
 

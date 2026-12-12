@@ -166,13 +166,16 @@ internal class PlayerSheetClipShape(
 
 internal class PlayerSheetMotion(
     scheme: MotionScheme,
+    private val continuous: Boolean = false,
 ) {
     private val effects = TargetBasedAnimation(scheme.fastEffectsSpec(), Float.VectorConverter, 0f, 1f)
 
     private fun alpha(phase: Float): Float =
         effects.getValueFromNanos((phase.coerceIn(0f, 1f) * effects.durationNanos).toLong()).coerceIn(0f, 1f)
 
-    fun expandedAlpha(progress: Float): Float = alpha((progress - 0.5f) * 2f)
+    fun expandedAlpha(progress: Float): Float =
+        if (continuous) ((progress - 0.08f) / 0.62f).coerceIn(0f, 1f) else alpha((progress - 0.5f) * 2f)
 
-    fun collapsedAlpha(progress: Float): Float = alpha(1f - progress * 2f)
+    fun collapsedAlpha(progress: Float): Float =
+        if (continuous) (1f - progress / 0.48f).coerceIn(0f, 1f) else alpha(1f - progress * 2f)
 }

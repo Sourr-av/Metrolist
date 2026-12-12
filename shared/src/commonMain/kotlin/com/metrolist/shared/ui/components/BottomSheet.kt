@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.apple.AppleMotion
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
@@ -191,6 +193,7 @@ fun BottomSheet(
     isDraggableWhenCollapsed: Boolean = true,
     preserveContentWhenCollapsed: Boolean = false,
     morphCollapsedContainer: Boolean = false,
+    liquidMotion: Boolean = false,
     backHandlerEnabled: Boolean = true,
     predictiveBack: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
@@ -200,7 +203,7 @@ fun BottomSheet(
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
-    val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
+    val motion = remember(motionScheme, liquidMotion) { PlayerSheetMotion(motionScheme, continuous = liquidMotion) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
     val expandedAlpha = if (morphCollapsedContainer) motion::expandedAlpha else contentAlpha
     val miniPlayerAlpha = if (morphCollapsedContainer) motion::collapsedAlpha else collapsedContentAlpha
@@ -307,7 +310,12 @@ fun BottomSheet(
                         (state.expandedBound - state.value)
                             .toPx()
                             .coerceAtLeast(0f)
-                    translationY = y
+                    // Let the modern spring pass the anchor instead of hitting a hard stop.
+                    // Stretch from the top so its lower edge still covers the viewport.
+                    val overshoot = if (liquidMotion) (state.value - state.expandedBound).toPx().coerceAtLeast(0f) else 0f
+                    translationY = y - overshoot
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                    scaleY = 1f + overshoot / size.height.coerceAtLeast(1f)
                     val bounds = container?.bounds
                     val style = container?.style
                     shape =
@@ -365,7 +373,15 @@ fun BottomSheet(
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (!state.isCollapsed && !state.isDismissed && expandedAlpha(state.progress) > 0f) {
+                                if (liquidMotion && preserveContentWhenCollapsed) {
+                                    // Warm placement/artwork coordinates while hidden, not at mid-morph.
+                                    placeable.placeRelativeWithLayer(0, 0) {
+                                        if (state.isCollapsed || state.isDismissed || expandedAlpha(state.progress) <= 0f) {
+                                            shape = HiddenSheetContentShape
+                                            clip = true
+                                        }
+                                    }
+                                } else if (!state.isCollapsed && !state.isDismissed && expandedAlpha(state.progress) > 0f) {
                                     placeable.placeRelative(0, 0)
                                 }
                             }
@@ -374,9 +390,12 @@ fun BottomSheet(
                             onEnter = { if (!state.isExpanded) cancelFocusChange() }
                             onExit = { if (state.isExpanded) cancelFocusChange() }
                         }.focusGroup()
+                        .semantics {
+                            if (liquidMotion && expandedAlpha(state.progress) <= 0f) hideFromAccessibility()
+                        }
                         .graphicsLayer {
                             compositingStrategy =
-                                if (state.progress > 0f && state.progress < 1f) CompositingStrategy.Offscreen else fadeStrategy
+                                if (!liquidMotion && state.progress > 0f && state.progress < 1f) CompositingStrategy.Offscreen else fadeStrategy
                             alpha = expandedAlpha(state.progress).coerceIn(0f, 1f)
                             if (backProgress != null) {
                                 applySheetBackTransform(backProgress.value, (state.expandedBound - state.value).toPx().coerceAtLeast(0f))
@@ -452,6 +471,7 @@ class BottomSheetState(
     initialAnchor: Int = DISMISSED_ANCHOR,
     private val spatialSpec: AnimationSpec<Dp>,
     private val isDismissible: Boolean = true,
+    private val expansionOvershoot: Dp = 0.dp,
 ) : DraggableState by draggableState {
     var collapsedBound by mutableStateOf(initialCollapsedBound)
         private set
@@ -527,7 +547,7 @@ class BottomSheetState(
         collapsedBound = collapsed
         dismissedBound = lowerBound.coerceAtMost(expanded)
         expandedBound = expanded
-        animatable.updateBounds(dismissedBound, expanded)
+        animatable.updateBounds(dismissedBound, expanded + expansionOvershoot)
         animatable.snapTo(resizedValue)
         if (wasAnimating) {
             coroutineScope.launch {
@@ -541,7 +561,7 @@ class BottomSheetState(
     var dismissedBound by mutableStateOf(animatable.lowerBound ?: 0.dp)
         private set
 
-    var expandedBound by mutableStateOf(animatable.upperBound ?: initialCollapsedBound)
+    var expandedBound by mutableStateOf((animatable.upperBound?.minus(expansionOvershoot)) ?: initialCollapsedBound)
         private set
 
     val value by animatable.asState()
@@ -574,7 +594,7 @@ class BottomSheetState(
         onDismissComplete = null
         changeAnchor(EXPANDED_ANCHOR)
         coroutineScope.launch {
-            animatable.upperBound?.let { animatable.animateTo(it, animationSpec) }
+            animatable.animateTo(expandedBound, animationSpec)
         }
     }
 
@@ -749,6 +769,7 @@ fun rememberBottomSheetState(
     collapsedBound: Dp = dismissedBound,
     initialAnchor: Int = DISMISSED_ANCHOR,
     isDismissible: Boolean = true,
+    liquidMotion: Boolean = false,
 ): BottomSheetState {
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -756,8 +777,9 @@ fun rememberBottomSheetState(
     var previousAnchor by rememberSaveable {
         mutableIntStateOf(initialAnchor)
     }
+    val expansionOvershoot = if (liquidMotion) 64.dp else 0.dp
     val animatable =
-        remember(isDismissible) {
+        remember(isDismissible, liquidMotion) {
             val initialValue =
                 when (previousAnchor) {
                     EXPANDED_ANCHOR -> expandedBound
@@ -766,18 +788,19 @@ fun rememberBottomSheetState(
                     else -> error("Unknown BottomSheet anchor")
                 }
             Animatable(initialValue, Dp.VectorConverter).apply {
-                updateBounds((if (isDismissible) dismissedBound else collapsedBound).coerceAtMost(expandedBound), expandedBound)
+                updateBounds((if (isDismissible) dismissedBound else collapsedBound).coerceAtMost(expandedBound), expandedBound + expansionOvershoot)
             }
         }
     val currentDensity by rememberUpdatedState(density)
-    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+    val currentExpandedBound by rememberUpdatedState(expandedBound)
+    val spatialSpec = if (liquidMotion) AppleMotion.defaultSpatialSpec<Dp>() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
     val state =
-        remember(coroutineScope, spatialSpec, isDismissible) {
+        remember(coroutineScope, spatialSpec, isDismissible, liquidMotion) {
             BottomSheetState(
                 draggableState =
                     DraggableState { delta ->
                         coroutineScope.launch {
-                            animatable.snapTo(animatable.value - with(currentDensity) { delta.toDp() })
+                            animatable.snapTo((animatable.value - with(currentDensity) { delta.toDp() }).coerceAtMost(currentExpandedBound))
                         }
                     },
                 onAnchorChanged = { previousAnchor = it },
@@ -787,6 +810,7 @@ fun rememberBottomSheetState(
                 initialAnchor = previousAnchor,
                 spatialSpec = spatialSpec,
                 isDismissible = isDismissible,
+                expansionOvershoot = expansionOvershoot,
             )
         }
     LaunchedEffect(state, dismissedBound, expandedBound, collapsedBound) {

@@ -637,7 +637,7 @@ fun QueueScreen(
                 Box(
                     modifier =
                         Modifier
-                            .padding(horizontal = queueHorizontalInset)
+                            .padding(horizontal = if (modernInline) 0.dp else queueHorizontalInset)
                             .weight(1f)
                             .fillMaxWidth()
                             .clip(queueItemShape),

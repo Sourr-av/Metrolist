@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +42,8 @@ fun AppleNavigationDock(
     route: Screen?, hasMedia: Boolean, onNavigate: (Screen) -> Unit,
     onRecognize: () -> Unit, modifier: Modifier = Modifier, searchLayout: Boolean = false,
 ) {
+    val leftInteractions = remember { MutableInteractionSource() }
+    val searchInteractions = remember { MutableInteractionSource() }
     val destination = modernDockLeftDestination(route)
     val recognizeLabel = stringResource(Res.string.recognize_music)
     AppleStyleTheme {
@@ -49,8 +53,8 @@ fun AppleNavigationDock(
         }
         Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppleGlassSurface(Modifier.size(48.dp)
-                .combinedClickable(role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
+            AppleGlassSurface(Modifier.size(48.dp).applePressResponse(leftInteractions)
+                .combinedClickable(interactionSource = leftInteractions, indication = null, role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
                     stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
@@ -59,9 +63,9 @@ fun AppleNavigationDock(
               }
             if (hasMedia) Spacer(Modifier.weight(1f))
             else AppleDockIdlePlayer(Modifier.weight(1f).fillMaxHeight())
-            AppleGlassSurface(Modifier.size(48.dp)
+            AppleGlassSurface(Modifier.size(48.dp).applePressResponse(searchInteractions)
                 .semantics { customActions = listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) }
-                .combinedClickable(role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
+                .combinedClickable(interactionSource = searchInteractions, indication = null, role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
                 shape = CircleShape) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(26.dp), tint = Color.White)
