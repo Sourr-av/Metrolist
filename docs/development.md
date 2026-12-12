@@ -41,7 +41,7 @@ Debug APKs include unshrunk code and debugging dependencies, so compare release 
 The `benchmark` variant uses release optimization and local debug signing. By default it installs separately as `com.metrolist.music.benchmark`. To update an existing `com.metrolist.music.debug.modern` installation in place, opt in to its package name:
 
 ```bash
-./gradlew :androidApp:assembleBenchmark -PbenchmarkUseDebugPackage=true
+./gradlew :androidApp:assembleBenchmark -PbenchmarkUseDebugPackage=true &&
 adb shell pm path com.metrolist.music.debug.modern | grep -q '^package:' &&
 adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
 ```
