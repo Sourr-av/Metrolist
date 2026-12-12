@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.GlassTuning
 import com.metrolist.shared.ui.components.LocalGlassDialogAction
 
 private val ModalShape = RoundedCornerShape(32.dp)
@@ -73,9 +74,11 @@ internal fun AppleModalTheme(enabled: Boolean, content: @Composable () -> Unit) 
 
 /** Panel and action effects sample the page independently, never their own foreground or one another. */
 @Composable
-internal fun AppleModalSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    AppleGlassSurface(modifier.shadow(12.dp, ModalShape), shape = ModalShape,
-        material = AppleGlassMaterial.Panel, crossWindow = true) { content() }
+internal fun AppleModalSurface(modifier: Modifier = Modifier, glassTuning: GlassTuning? = null,
+    content: @Composable () -> Unit) {
+    val shape = glassTuning?.let { RoundedCornerShape(it.corner.coerceIn(0f, 60f).dp) } ?: ModalShape
+    AppleGlassSurface(modifier.shadow(12.dp, shape), shape = shape,
+        material = AppleGlassMaterial.Panel, glassTuning = glassTuning, crossWindow = true) { content() }
 }
 
 @Composable

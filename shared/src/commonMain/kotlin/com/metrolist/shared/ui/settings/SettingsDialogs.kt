@@ -65,7 +65,7 @@ internal fun SettingsDialogSurface(
     BasicAlertDialog(onDismissRequest = onDismiss) {
         if (modernCollectionLayoutEnabled()) {
             AppleModalTheme(enabled = true) {
-                AppleModalSurface(Modifier.widthIn(min = 280.dp, max = 560.dp), content)
+                AppleModalSurface(Modifier.widthIn(min = 280.dp, max = 560.dp), content = content)
             }
         } else {
             Surface(

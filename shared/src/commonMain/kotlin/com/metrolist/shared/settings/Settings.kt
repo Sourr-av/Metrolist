@@ -349,6 +349,7 @@ class Settings(
     var menuGlassContrast by preference(0.60f)
     var menuGlassTint by preference(0.55f)
     var menuGlassDispersion by preference(0f)
+    var sleepTimerGlassJson by preference("{}")
     var dynamicTheme by preference(true)
     var themeMode by preference(ThemeMode.AUTO)
     var autoPureBlack by preference(AutoPureBlackKey, false)

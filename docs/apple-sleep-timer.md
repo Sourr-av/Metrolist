@@ -11,3 +11,32 @@ Legacy, TV and desktop keep their existing timer UI. The shared window keeps out
 ## Static verification and device follow-up
 
 No Gradle builds, tests, emulator or installs run. Kotlin parsing, named-argument/import checks, XML parsing and resource-reference inspection, and `git diff --check` only. Verify on device: 15:00 default; tick dragging/fling/snap and presets; ruler endpoints 1 and 1439; exact hour/minute edits (including blank, zero and out-of-range); Start, live remaining, close/reopen, cancel; end-of-song permission, fade/finish options, save/reset; orientation, keyboard, large fonts, TalkBack progress control and outside/back dismissal. Glass/shader appearance still needs hardware validation.
+
+## Independent glass tuning
+
+In **Settings → Appearance → Liquid Glass → Preview and sliders → Sleep Timer
+Liquid Glass**, select an element and adjust its frost, refraction, curve, edge,
+saturation, contrast, tint, dispersion and corner radius. Each selection has its
+own saved material: the menu panel, Close, Start Timer, Cancel Timer, each of the
+15/30/45/60-minute presets, End of current song, Advanced options, Apply time
+(OK), Finish current song, Fade out, Save as default and Reset duration. Reset
+selected glass removes only that element's override; Reset all Sleep Timer glass
+leaves ordinary/menu glass and saved timer duration/behavior untouched.
+
+The preview uses the production renderer over an independently scrollable sample
+scene; it does not start a timer. The panel and all button effects still sample
+only the passive page, not one another. Corner tuning also controls the panel's
+shadow outline and the action clipping. Start/Cancel keep their light tint;
+other elements use a dark tint. Glass parameters are bounded by the same slider
+ranges at rendering. Older/unsupported rendering paths retain the opaque
+readability fallback, so not every slider is visible there. Foreground labels,
+selected-state accents and touch target sizes remain unchanged. The ruler and
+numeric fields are not Liquid Glass and are not converted by these settings.
+
+Overrides are stored as a version-tolerant JSON map in the reactive settings
+preference `sleepTimerGlassJson`, using stable element keys rather than translated
+labels. Missing/invalid storage falls back to the original panel/inset defaults
+(with independent neutral saturation). No timer controller or callback changes.
+Static inspection only; no builds/tests run. Device follow-up should include
+per-preset isolation, advanced/active-state buttons, reopening after app restart,
+selected/all reset, and verifying other menus/dialogs remain unchanged.

@@ -20,6 +20,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.GlassTuning
 import com.metrolist.shared.settings.Settings
 import io.github.fletchmckee.liquid.LiquidScope
 import io.github.fletchmckee.liquid.LiquidState
@@ -147,6 +148,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     sceneKey: Any? = null,
     shapeProvider: (() -> Shape)? = null,
     material: AppleGlassMaterial = AppleGlassMaterial.Standard,
+    glassTuning: GlassTuning? = null,
     crossWindow: Boolean = false,
     propagateMinConstraints: Boolean = false,
     content: @Composable BoxScope.() -> Unit) {
@@ -196,6 +198,20 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                             AppleGlassMaterial.InsetAction -> Color.Black.copy(alpha = 0.32f)
                             AppleGlassMaterial.PrimaryInsetAction -> Color.White.copy(alpha = 0.08f)
                             else -> Color.Black.copy(alpha = 0.24f)
+                        } else AppleLiquidGlassStyle.Fallback
+                    }
+                    glassTuning?.let { tuning ->
+                        frost = tuning.frost.coerceIn(0f, 40f).dp
+                        refraction = tuning.refraction.coerceIn(0f, 1f)
+                        curve = tuning.curve.coerceIn(0f, 1f)
+                        edge = tuning.edge.coerceIn(0f, 1f)
+                        saturation = tuning.saturation.coerceIn(0f, 2f)
+                        contrast = tuning.contrast.coerceIn(0f, 2f)
+                        dispersion = tuning.dispersion.coerceIn(0f, 1f)
+                        val hasEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
+                        tint = if (hasEffects) {
+                            (if (material == AppleGlassMaterial.PrimaryInsetAction) Color.White else Color.Black)
+                                .copy(alpha = tuning.tint.coerceIn(0f, 1f))
                         } else AppleLiquidGlassStyle.Fallback
                     }
                 })

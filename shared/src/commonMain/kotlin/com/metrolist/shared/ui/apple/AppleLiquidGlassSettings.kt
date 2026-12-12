@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.settings.SleepTimerGlassElement
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.menu.MediaMenuModel
@@ -74,11 +75,12 @@ internal fun AppleLiquidGlassSettings(onChanged: () -> Unit) {
             settings.menuGlassTint = 0.55f; settings.menuGlassDispersion = 0f
             onChanged()
         }) { Text("Reset menu preset") }
+        AppleSleepTimerGlassSettings(onChanged)
     }
 }
 
 @Composable
-private fun GlassSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String,
+internal fun GlassSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String,
     changed: () -> Unit, update: (Float) -> Unit) {
     Column {
         Text("$label  ${((value * 100).roundToInt() / 100f)}$unit", style = MaterialTheme.typography.labelLarge)
@@ -89,7 +91,7 @@ private fun GlassSlider(label: String, value: Float, range: ClosedFloatingPointR
 }
 
 @Composable
-private fun AppleLiquidGlassPreview(menu: Boolean = false) {
+internal fun AppleLiquidGlassPreview(menu: Boolean = false, sleepTimerElement: SleepTimerGlassElement? = null) {
     val scene = rememberAppleGlassBackdrop()
     val palette = listOf(Color(0xFFF3F0DF), Color(0xFF102230), Color(0xFF7EB5CA), Color(0xFFE38C5B), Color.White, Color.Black)
     AppleStyleTheme {
@@ -109,7 +111,20 @@ private fun AppleLiquidGlassPreview(menu: Boolean = false) {
                 }
             }
             CompositionLocalProvider(LocalAppleGlassBackdrop provides scene) {
-                if (menu) {
+                if (sleepTimerElement != null) {
+                    val tuning = rememberSleepTimerGlassTuning(sleepTimerElement)
+                    val panel = sleepTimerElement == SleepTimerGlassElement.Panel
+                    AppleGlassSurface(Modifier.align(Alignment.Center).padding(16.dp).fillMaxWidth()
+                        .height(if (panel) 144.dp else 48.dp),
+                        shape = RoundedCornerShape(tuning.corner.coerceIn(0f, 60f).dp), glassTuning = tuning,
+                        material = if (panel) AppleGlassMaterial.Panel else if (sleepTimerElement.primary)
+                            AppleGlassMaterial.PrimaryInsetAction else AppleGlassMaterial.InsetAction) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(sleepTimerElement.label, style = AppleOverlayTypography.Text,
+                                color = if (sleepTimerElement.primary) Color(0xFFFF9F0A) else Color.White)
+                        }
+                    }
+                } else if (menu) {
                     val credits = PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits), onClick = {})
                     val model = MediaMenuModel(title = "", subtitle = null, thumbnail = null,
                         quickActions = listOf(

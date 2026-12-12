@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -38,6 +39,7 @@ import com.metrolist.shared.playback.SleepTimerDefaults
 import com.metrolist.shared.playback.SleepTimerState
 import com.metrolist.shared.playback.sleepTimerDurationMs
 import com.metrolist.shared.playback.sleepTimerFieldValue
+import com.metrolist.shared.settings.SleepTimerGlassElement
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import kotlinx.coroutines.flow.collect
@@ -98,13 +100,14 @@ internal fun AppleSleepTimerContent(
         }
     }
     AppleModalTheme(enabled = true) {
-        AppleModalSurface(Modifier.fillMaxWidth().heightIn(max = 620.dp)) {
+        AppleModalSurface(Modifier.fillMaxWidth().heightIn(max = 620.dp),
+            glassTuning = rememberSleepTimerGlassTuning(SleepTimerGlassElement.Panel)) {
             Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.sleep_timer), style = AppleOverlayTypography.Title,
                         color = Color.White, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                    TimerGlassAction(stringResource(Res.string.close), onDismiss, Modifier.width(40.dp)) {
+                    TimerGlassAction(SleepTimerGlassElement.Close, stringResource(Res.string.close), onDismiss, Modifier.width(40.dp)) {
                         Icon(AppleIcons.Close, null, Modifier.size(16.dp), tint = Color.White)
                     }
                 }
@@ -116,7 +119,7 @@ internal fun AppleSleepTimerContent(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), textAlign = TextAlign.Center)
                     if (state.finishCurrentSong) TimerDetail(stringResource(Res.string.sleep_timer_finish_current_song))
                     if (state.fadeOut) TimerDetail(stringResource(Res.string.sleep_timer_fade_out_enabled))
-                    TimerGlassAction(stringResource(Res.string.sleep_timer_cancel), {
+                    TimerGlassAction(SleepTimerGlassElement.Cancel, stringResource(Res.string.sleep_timer_cancel), {
                         onCancelTimer(); onDismiss()
                     }, Modifier.fillMaxWidth(), primary = true)
                 } else {
@@ -158,7 +161,7 @@ internal fun AppleSleepTimerContent(
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TimerGlassAction(stringResource(Res.string.sleep_timer_start), {
+                        TimerGlassAction(SleepTimerGlassElement.Start, stringResource(Res.string.sleep_timer_start), {
                             focus.clearFocus()
                             validDuration?.let { onStart(it, fadeOut, finishSong && allowEndOfSong); onDismiss() }
                         }, Modifier.weight(1f), primary = true, enabled = validDuration != null)
@@ -167,34 +170,35 @@ internal fun AppleSleepTimerContent(
                             maxLines = 1, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(15, 30, 45, 60).forEach { value ->
-                            TimerGlassAction("$value ${stringResource(Res.string.sleep_timer_minute)}", { scrollTo(value) },
+                        listOf(15 to SleepTimerGlassElement.Preset15, 30 to SleepTimerGlassElement.Preset30,
+                            45 to SleepTimerGlassElement.Preset45, 60 to SleepTimerGlassElement.Preset60).forEach { (value, element) ->
+                            TimerGlassAction(element, "$value ${stringResource(Res.string.sleep_timer_minute)}", { scrollTo(value) },
                                 Modifier.weight(1f), selected = duration == value) {
                                 Text(value.toString(), style = AppleOverlayTypography.Text, color = TimerOrange)
                             }
                         }
                     }
-                    if (allowEndOfSong) TimerGlassAction(stringResource(Res.string.sleep_timer_end_of_song), {
+                    if (allowEndOfSong) TimerGlassAction(SleepTimerGlassElement.EndOfSong, stringResource(Res.string.sleep_timer_end_of_song), {
                         onStopAfterCurrentSong(fadeOut); onDismiss()
                     }, Modifier.fillMaxWidth())
-                    TimerGlassAction(stringResource(Res.string.sleep_timer_advanced_options), { advanced = !advanced },
+                    TimerGlassAction(SleepTimerGlassElement.Advanced, stringResource(Res.string.sleep_timer_advanced_options), { advanced = !advanced },
                         Modifier.fillMaxWidth(), selected = advanced)
                     if (advanced) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TimerNumberField(hours, { value -> hours = value }, stringResource(Res.string.sleep_timer_hour), Modifier.weight(1f))
                             TimerNumberField(minutes, { value -> minutes = value }, stringResource(Res.string.sleep_timer_minute), Modifier.weight(1f))
                         }
-                        TimerGlassAction(stringResource(Res.string.ok), {
+                        TimerGlassAction(SleepTimerGlassElement.Apply, stringResource(Res.string.ok), {
                             validDuration?.let { scrollTo((it / 60_000).toInt()) }
                         }, Modifier.fillMaxWidth(), enabled = validDuration != null)
-                        if (allowEndOfSong) TimerGlassAction(stringResource(Res.string.sleep_timer_finish_current_song),
+                        if (allowEndOfSong) TimerGlassAction(SleepTimerGlassElement.FinishSong, stringResource(Res.string.sleep_timer_finish_current_song),
                             { finishSong = !finishSong }, Modifier.fillMaxWidth(), selected = finishSong)
-                        TimerGlassAction(stringResource(Res.string.sleep_timer_fade_out), { fadeOut = !fadeOut },
+                        TimerGlassAction(SleepTimerGlassElement.FadeOut, stringResource(Res.string.sleep_timer_fade_out), { fadeOut = !fadeOut },
                             Modifier.fillMaxWidth(), selected = fadeOut)
-                        TimerGlassAction(stringResource(Res.string.sleep_timer_set_default), {
+                        TimerGlassAction(SleepTimerGlassElement.SaveDefault, stringResource(Res.string.sleep_timer_set_default), {
                             validDuration?.let { Settings.shared.sleepTimerDefaults = SleepTimerDefaults((it / 60_000).toInt(), finishSong, fadeOut) }
                         }, Modifier.fillMaxWidth(), enabled = validDuration != null)
-                        TimerGlassAction(stringResource(Res.string.reset), {
+                        TimerGlassAction(SleepTimerGlassElement.Reset, stringResource(Res.string.reset), {
                             val defaults = Settings.shared.sleepTimerDefaults
                             fadeOut = defaults.fadeOut; finishSong = defaults.finishCurrentSong
                             scrollTo(defaults.durationMinutes)
@@ -228,10 +232,12 @@ private fun TimerNumberField(value: String, change: (String) -> Unit, label: Str
 
 /** Independent recessed glass layers sampling the same passive page as the panel. */
 @Composable
-private fun TimerGlassAction(label: String, click: () -> Unit, modifier: Modifier = Modifier,
+private fun TimerGlassAction(element: SleepTimerGlassElement, label: String, click: () -> Unit, modifier: Modifier = Modifier,
     primary: Boolean = false, enabled: Boolean = true, selected: Boolean = false,
     content: (@Composable () -> Unit)? = null) {
-    AppleGlassSurface(modifier.heightIn(min = 40.dp), shape = CircleShape, crossWindow = true,
+    val tuning = rememberSleepTimerGlassTuning(element)
+    AppleGlassSurface(modifier.heightIn(min = 40.dp), shape = RoundedCornerShape(tuning.corner.coerceIn(0f, 60f).dp),
+        crossWindow = true, glassTuning = tuning,
         material = if (primary) AppleGlassMaterial.PrimaryInsetAction else AppleGlassMaterial.InsetAction) {
         Box(Modifier.fillMaxWidth().heightIn(min = 40.dp)
             .background(if (selected) TimerOrange.copy(alpha = 0.16f) else Color.Transparent)
