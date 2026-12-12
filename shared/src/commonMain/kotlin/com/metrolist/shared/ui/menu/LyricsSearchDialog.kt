@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -47,6 +46,7 @@ import com.metrolist.shared.generated.resources.search_lyrics
 import com.metrolist.shared.generated.resources.song_title
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -93,7 +93,7 @@ fun LyricsSearchDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogButton(
                 onClick = submitSearch,
                 enabled = title.text.isNotBlank(),
                 shapes = ButtonDefaults.shapes(),

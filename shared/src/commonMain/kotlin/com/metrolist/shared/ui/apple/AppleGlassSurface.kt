@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
@@ -29,6 +30,7 @@ import io.github.fletchmckee.liquid.rememberLiquidState
 @Stable
 class AppleGlassBackdrop internal constructor(internal val state: LiquidState) {
     internal val sourceBounds = mutableStateMapOf<Any, Rect>()
+    internal val sourceScreenBounds = mutableStateMapOf<Any, Rect>()
 }
 val LocalAppleGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
 // Search always uses its own state, even while an outgoing Search page is retained inside
@@ -55,13 +57,25 @@ private class AppleGlassSourceBoundsNode(private var source: AppleGlassBackdrop)
     fun updateSource(next: AppleGlassBackdrop) {
         if (source === next) return
         source.sourceBounds.remove(this)
+        source.sourceScreenBounds.remove(this)
         source = next
     }
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         source.sourceBounds[this] = coordinates.boundsInWindow()
+        source.sourceScreenBounds[this] = coordinates.glassBoundsOnScreen()
     }
-    override fun onDetach() { source.sourceBounds.remove(this) }
+    override fun onDetach() {
+        source.sourceBounds.remove(this)
+        source.sourceScreenBounds.remove(this)
+    }
 }
+
+private fun LayoutCoordinates.glassBoundsOnScreen(): Rect {
+    val origin = positionOnScreen()
+    return Rect(origin.x, origin.y, origin.x + size.width, origin.y + size.height)
+}
+
+internal enum class AppleGlassMaterial { Standard, Panel, InsetAction, PrimaryInsetAction }
 
 internal fun appleGlassSourceOverlaps(sources: List<Rect>, effect: Rect?): Boolean =
     effect != null && effect.width > 0f && effect.height > 0f &&
@@ -131,23 +145,43 @@ internal fun LiquidScope.appleLiquidMaterial(surfaceShape: Shape) {
 internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = AppleLiquidGlassStyle.Shape,
     sceneKey: Any? = null,
     shapeProvider: (() -> Shape)? = null,
+    material: AppleGlassMaterial = AppleGlassMaterial.Standard,
+    crossWindow: Boolean = false,
+    propagateMinConstraints: Boolean = false,
     content: @Composable BoxScope.() -> Unit) {
     val source = LocalAppleGlassBackdrop.current
     val surfaceShape = shape
     var effectBounds by remember(source) { mutableStateOf<Rect?>(null) }
-    val canSample by remember(source) {
-        derivedStateOf(structuralEqualityPolicy()) { appleGlassSourceOverlaps(source?.sourceBounds?.values?.toList().orEmpty(), effectBounds) }
+    val canSample by remember(source, crossWindow) {
+        derivedStateOf(structuralEqualityPolicy()) { appleGlassSourceOverlaps(
+            (if (crossWindow) source?.sourceScreenBounds else source?.sourceBounds)?.values?.toList().orEmpty(), effectBounds) }
     }
-    Box(modifier.onGloballyPositioned { effectBounds = it.boundsInWindow() }.graphicsLayer {
+    Box(modifier.onGloballyPositioned {
+        effectBounds = if (crossWindow) it.glassBoundsOnScreen() else it.boundsInWindow()
+    }.graphicsLayer {
         this.shape = shapeProvider?.invoke() ?: surfaceShape
         clip = true
-    }) {
+    }, propagateMinConstraints = propagateMinConstraints) {
         if (source != null && canSample) {
             // Liquid can retain its last recorded layer when no source overlaps. Do not
             // retain that effect node while overlap is invalid or across track changes.
             key(source, sceneKey) {
                 Box(Modifier.matchParentSize().liquid(source.state) {
                     appleLiquidMaterial(shapeProvider?.invoke() ?: surfaceShape)
+                    if (material != AppleGlassMaterial.Standard) {
+                        val inset = material != AppleGlassMaterial.Panel
+                        frost = if (inset) 8.dp else 24.dp
+                        refraction = if (inset) 0.10f else 0.18f
+                        curve = if (inset) 0.12f else 0.32f
+                        edge = if (inset) 0.30f else 0.16f
+                        dispersion = 0f
+                        val hasEffects = splitBackdropBlurPath.contains("RenderEffect") || splitBackdropBlurPath.startsWith("skia")
+                        tint = if (hasEffects) when (material) {
+                            AppleGlassMaterial.InsetAction -> Color.Black.copy(alpha = 0.32f)
+                            AppleGlassMaterial.PrimaryInsetAction -> Color.White.copy(alpha = 0.08f)
+                            else -> Color.Black.copy(alpha = 0.24f)
+                        } else AppleLiquidGlassStyle.Fallback
+                    }
                 })
             }
         } else {
@@ -159,6 +193,12 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                 drawOutline(shapeProvider().createOutline(size, layoutDirection, this),
                     AppleLiquidGlassStyle.OutlineColor, style = Stroke(AppleLiquidGlassStyle.OutlineWidth.toPx()))
             }))
+        if (material == AppleGlassMaterial.InsetAction || material == AppleGlassMaterial.PrimaryInsetAction) {
+            // A dark upper inner edge and lower highlight recess the action without an opaque fill.
+            Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(
+                Color.Black.copy(alpha = 0.48f), Color.Transparent, Color.White.copy(alpha = 0.30f),
+            )), shape))
+        }
         CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
     }
 }

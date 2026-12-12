@@ -125,6 +125,10 @@ fun BrowseContent(
         }
         return
     }
+    if (isLoading && page.sections.isEmpty()) {
+        LoadingScreen(modifier)
+        return
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     val categoriesOnly =
@@ -183,10 +187,6 @@ fun BrowseContent(
                     Text(error, color = MaterialTheme.colorScheme.error)
                     Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
                 }
-            }
-
-            isLoading && page.sections.isEmpty() -> {
-                LoadingScreen(Modifier.fillMaxSize().padding(padding))
             }
 
             page.sections.all { it.items.isEmpty() } && !hasMore && !isLoadingMore -> {

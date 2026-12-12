@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +42,7 @@ import com.metrolist.shared.generated.resources.statistics_top_albums
 import com.metrolist.shared.generated.resources.statistics_top_artists
 import com.metrolist.shared.generated.resources.statistics_top_tracks
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.screens.StatisticsUiState
 import com.metrolist.shared.ui.screens.hasMeasuredPlayTime
@@ -210,11 +210,11 @@ internal fun StatisticsShareDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogButton(
                 enabled = bitmap != null && !busy,
                 shapes = ButtonDefaults.shapes(),
                 onClick = {
-                    val image = bitmap ?: return@Button
+                    val image = bitmap ?: return@DialogButton
                     busy = true
                     failed = false
                     scope.launch {

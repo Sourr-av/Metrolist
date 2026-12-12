@@ -30,6 +30,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.ui.apple.AppleGlassSurface
 import com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop
+import com.metrolist.shared.ui.apple.appleGlassSource
+import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -77,9 +79,14 @@ fun LoadingScreen(
     modifier: Modifier = Modifier,
     label: String = stringResource(Res.string.loading),
 ) {
-    CompositionLocalProvider(LocalAppleGlassBackdrop provides null) {
-        Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            GlassLoadingIndicator(label = label)
+    val scene = rememberAppleGlassBackdrop()
+    Box(modifier.fillMaxSize()) {
+        // A real, current loading scene: never sample the previous route or register the lens as its own source.
+        Box(Modifier.matchParentSize().appleGlassSource(scene).background(Color.Black))
+        CompositionLocalProvider(LocalAppleGlassBackdrop provides scene) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                GlassLoadingIndicator(label = label)
+            }
         }
     }
 }

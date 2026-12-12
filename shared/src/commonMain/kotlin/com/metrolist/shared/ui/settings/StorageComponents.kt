@@ -58,6 +58,7 @@ import com.metrolist.shared.generated.resources.size_used
 import com.metrolist.shared.generated.resources.storage_in_total
 import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -314,7 +315,7 @@ fun StorageConfirmationDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(message) },
-        confirmButton = { Button(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(confirmLabel) } },
+        confirmButton = { DialogButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(confirmLabel) } },
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,

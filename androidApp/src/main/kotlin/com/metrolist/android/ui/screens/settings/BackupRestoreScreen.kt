@@ -217,6 +217,7 @@ import com.metrolist.shared.spotifyimport.SpotifyImportManager
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.tidalimport.TidalImportManager
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -1057,7 +1058,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     modifier = Modifier.navigationPopupSource(),
                     enabled = inputDialogValue.isNotBlank(),
                     onClick = {
@@ -1377,7 +1378,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
                         errorDetails = null
                         clearRetainedPreparationResult()

@@ -118,5 +118,5 @@ fun queueMediaMenuModel(
             all.firstOrNull { it.icon == MetrolistIcons.Outlined.Sensors },
             all.firstOrNull { it.icon == MetrolistIcons.Outlined.Album })
         menu.copy(quickActions = listOfNotNull(like, dislike?.copy(selected = isDisliked), next),
-            contextActions = (preferred + all).distinct().filterNot { it == dislike || it == next })
+            contextActions = compactSongContextActions((preferred + all).distinct()).filterNot { it == dislike || it == next })
     }

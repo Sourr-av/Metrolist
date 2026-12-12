@@ -83,3 +83,13 @@ Typography: body/Search row style requests real Regular (400) rather than Medium
 Navigation, mini-player and Search-footer glyphs now share a 24dp icon box. This includes Home/Library, Search, microphone, clear, play/pause, Next and the idle-player icons. Album artwork remains 32dp in the compact dock and 40dp in the standalone mini-player. Pill geometry, touch targets, playback callbacks and full-player controls are unchanged. The mini-player play/pause glyph remains unclipped.
 
 Static Kotlin parsing, sizing/caller inspection and `git diff --check` only. No build, tests or device rendering checks were run.
+
+## Coordinated dock transition and compact spacing
+
+The Android modern dock now shares one spring-driven progress state with the Search footer. The existing music sheet rises by the measured search-row height while its side insets interpolate to 12dp; the input row fades/slides into the space underneath. Side navigation circles stay at their original bottom position and fade out instead of jumping upward. Sheet anchors still update only for the destination/metrics, not on every animation frame; a layer translation compensates for the anchor change and tapers away as the player expands. Standard Compose duration scaling applies. Keyboard-open and no-media paths retain their existing layout behavior.
+
+The compact music pill keeps 32dp artwork, 24dp controls and 48dp control touch targets. Its 12dp artwork inset matches the final control's 12dp glyph inset inside that target, rather than adding another 8dp to the control edge. The standalone mini-player is unchanged.
+
+Collection loading returns before the toolbar scaffold. Its glass indicator samples a dedicated, current black loading scene through Liquid instead of explicitly clearing the backdrop; it does not sample the previous destination or its own spinner. Home featured cards no longer reserve two empty description lines; nonblank playlist descriptions remain, with natural height.
+
+Static Kotlin parsing/argument inspection and whitespace checks only. No build, tests or device rendering checks were run. Verify Search enter/exit, rapid direction changes, expanding/dragging the music sheet mid-transition, IME, no media and system animation scale zero on device.

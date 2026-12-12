@@ -1,7 +1,5 @@
 package com.metrolist.shared.ui.apple
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,8 +38,8 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 internal fun AppleContextMenuSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     AppleSecondaryTheme {
-        Box(modifier.shadow(8.dp, shape).clip(shape).background(Color(0xF02B2B2D))
-            .border(0.5.dp, Color.White.copy(alpha = 0.17f), shape)) { content() }
+        AppleGlassSurface(modifier.shadow(8.dp, shape), shape = shape,
+            material = AppleGlassMaterial.Panel, crossWindow = true) { content() }
     }
 }
 
@@ -59,7 +57,7 @@ fun AppleMediaContextMenu(model: MediaMenuModel, expanded: Boolean, onDismiss: (
 private fun MediaContextPopup(model: MediaMenuModel, onDismiss: () -> Unit) {
     val density = LocalDensity.current
     val size = LocalWindowInfo.current.containerSize
-    val width = with(density) { (size.width.toDp() - 16.dp).coerceAtMost(248.dp) }
+    val width = with(density) { (size.width.toDp() - 16.dp).coerceAtMost(224.dp) }
     val height = with(density) { (size.height.toDp() - 96.dp).coerceAtLeast(48.dp) }
     val gap = with(density) { 6.dp.roundToPx() }
     val position = remember(gap) {
@@ -87,20 +85,24 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
     val quick = model.quickActions
     val actions = model.contextActions ?: (model.headerActions + model.primaryActions + model.actionGroups.flatten())
         .filterNot { candidate -> quick.any { it.title == candidate.title && it.icon == candidate.icon } }
-    Column(Modifier.fillMaxWidth().padding(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(2.dp)) {
+        model.topContextActions.forEach { ContextTextAction(it) }
         if (quick.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 quick.forEach { action ->
                     val thumbDown = action.icon.name.contains("ThumbDown")
                     val icon = if (thumbDown) SfSymbolVectors.HandThumbsup else appleMenuSymbol(action.icon)
-                    Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-                        .background(if (action.selected == true) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+                    AppleGlassSurface(Modifier.weight(1f).heightIn(min = 32.dp)
                         .alpha(if (action.enabled) 1f else 0.4f)
                         .semantics { action.selected?.let { selected = it } }
                         .navigationPopupSource(RoundedCornerShape(10.dp))
                         .combinedClickable(enabled = action.enabled, role = Role.Button,
-                            onClick = action.onClick, onLongClick = action.onLongClick), contentAlignment = Alignment.Center) {
-                        Icon(icon, action.title, Modifier.size(22.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
+                            onClick = action.onClick, onLongClick = action.onLongClick),
+                        shape = RoundedCornerShape(10.dp), crossWindow = true,
+                        material = if (action.selected == true) AppleGlassMaterial.PrimaryInsetAction else AppleGlassMaterial.InsetAction) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                            Icon(icon, action.title, Modifier.size(20.dp).then(if (thumbDown) Modifier.rotate(180f) else Modifier), tint = Color.White)
+                        }
                     }
                 }
             }
@@ -112,13 +114,13 @@ internal fun AppleContextMenuContent(model: MediaMenuModel) {
 
 @Composable
 private fun ContextTextAction(action: PlayerMenuAction) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+    Box(Modifier.fillMaxWidth().heightIn(min = 32.dp).clip(RoundedCornerShape(10.dp))
         .alpha(if (action.enabled) 1f else 0.4f)
         .semantics { action.selected?.let { selected = it } }
         .navigationPopupSource(RoundedCornerShape(10.dp))
         .combinedClickable(enabled = action.enabled, role = Role.Button,
-            onClick = action.onClick, onLongClick = action.onLongClick).padding(horizontal = 12.dp, vertical = 10.dp),
+            onClick = action.onClick, onLongClick = action.onLongClick).padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.CenterStart) {
-        Text(action.title, style = AppleStyleTypography.button, color = Color.White)
+        Text(action.title, style = AppleOverlayTypography.Text, color = Color.White)
     }
 }

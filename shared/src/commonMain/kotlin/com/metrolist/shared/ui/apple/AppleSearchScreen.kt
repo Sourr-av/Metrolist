@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -129,6 +130,13 @@ internal fun AppleSearchScreen(
                                 AppleSearchField(state.query, text, onQueryChange, { dismiss(); onSearch(it) },
                                     { dismiss(); onHome() }, onMicrophoneClick, onRecognitionClick, focusRequester,
                                     Modifier.onSizeChanged { size -> dockLayout?.onSearchRowHeight?.invoke(with(density) { size.height.toDp() }) }
+                                        .graphicsLayer {
+                                            val progress = (dockLayout?.transitionProgress?.invoke() ?: 1f).coerceIn(0f, 1f)
+                                            val reveal = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            alpha = reveal * reveal * (3f - 2f * reveal)
+                                            translationY = 16.dp.toPx() * (1f - progress)
+                                            scaleX = 0.96f + 0.04f * progress
+                                        }
                                         .padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 8.dp))
                                 Spacer(Modifier.height(dockLayout?.bottomInset ?: contentPadding.calculateBottomPadding()))
                             }
@@ -210,13 +218,13 @@ internal fun AppleSearchScreen(
             }
             confirmation?.let { pending ->
                 AlertDialog(onDismissRequest = { confirmation = null }, containerColor = Color(0xFF202020),
-                    title = { Text(pending.title, style = AppleStyleTypography.title, color = Color.White) },
-                    text = { Text(pending.description, style = AppleStyleTypography.row, color = AppleStyleColors.Secondary) },
+                    title = { Text(pending.title, style = AppleOverlayTypography.Title, color = Color.White) },
+                    text = { Text(pending.description, style = AppleOverlayTypography.Text, color = AppleStyleColors.Secondary) },
                     confirmButton = {
-                        Text(text.contentText.delete, style = AppleStyleTypography.button, color = Color.White,
+                        Text(text.contentText.delete, style = AppleOverlayTypography.Text, color = Color.White,
                             modifier = Modifier.clip(CircleShape).clickable { confirmation = null; pending.action() }.padding(12.dp))
                     }, dismissButton = {
-                        Text(text.contentText.cancel, style = AppleStyleTypography.button, color = Color.White,
+                        Text(text.contentText.cancel, style = AppleOverlayTypography.Text, color = Color.White,
                             modifier = Modifier.clip(CircleShape).clickable { confirmation = null }.padding(12.dp))
                     })
             }

@@ -1,59 +1,29 @@
 # Modern Android dialogs and profile menu
 
-Modern alerts use a dark rounded panel with a fine highlighted rim, left-aligned
-text, a gray secondary pill and a blue primary pill. Actions sit side by side at
-normal text sizes and stack below 260 dp of action width or at font scale 1.4+.
-The original action composables retain their callbacks, enabled state and focus
-outline; their minimum bounds propagate to fill the pill. The panel uses a
-translucent gradient, not a cross-window background blur or motion blur.
+## Dialog material and typography
 
-Settings text editors, sliders and confirmation prompts reuse this alert shell
-in the modern layout; legacy dialog presentation remains available otherwise.
-Custom-purpose dialogs that do not use these shared shells keep their layouts.
+Modern shared alerts use the Liquid renderer for the whole rounded panel, not an opaque dark gradient. The panel preset uses 24dp frost, 0.18 refraction and a neutral dark tint. Actions are separate glass layers with 8dp frost, 0.10 refraction, a different curve/edge setting and a dark upper inner rim with a lower highlight. Primary and secondary actions have different tints. These effects sample the underlying page independently; neither the dialog foreground nor another glass effect is registered as their source.
 
-On modern touch Android, the profile button opens an anchored two-row menu:
-Statistics and Settings. There is no account-name shortcut or account hero in
-that menu. Popup positioning, outside/Back dismissal and delayed navigation use
-the existing account popup infrastructure. Other platform account menus remain
-unchanged. The compact menu is now 196 dp wide with a 14 dp corner radius,
-48 dp action rows and no full-window account scrim. Outside/Back dismissal remains
-active; Home and its header are no longer deliberately dimmed when it opens.
-The compact menu uses the native popup anchored directly to the avatar's Box,
-not the synthetic full-window popup layout used by the larger account menu.
+Popup/dialog overlap guards use screen coordinates for both source and effect. Existing in-window dock/header guards keep their original window coordinates. Source screen bounds are removed when the source detaches or changes scene. Unsupported rendering paths and missing sources retain the existing high-contrast fallback. This is the app's Liquid implementation, not a native Apple material or a claim of verified cross-window rendering on every device.
 
-Settings now has an Account section with Account, History and Integrations.
-History and Integrations open their existing full screens and return to Settings
-on Back. Account preserves sign-in, token login, channel switching and confirmed
-sign-out. The entries use the settings registry so they are available to search
-and expanded layouts as well as the compact Settings list. Sign-out retains the
-existing credential-clearing and app-restart behavior.
+Text is a scoped platform sans-serif Light face: 13sp text/actions and 15sp headings, rather than the page's bold headings and semibold buttons. App/system font scaling remains in effect. Panel padding is 12dp and content/action spacing is 6dp. Alert actions retain at least 44dp height, stack below 260dp of available width or at font scale 1.4+, and keep their original callbacks, enabled states, dismissal restrictions and keyboard focus behavior.
 
-Validation is static only: Kotlin syntax parsing, duplicate import/named-argument
-checks, resource-reference checks and whitespace checks. No Gradle, build,
-emulator or device tests were run. Check alert sizing, keyboard/large-text
-behavior, popup anchoring/dismissal and authenticated/guest account flows on the
-existing populated installation; never clear its data or uninstall it to test.
+Filled alert action slots use the shared `DialogButton` adapter. Inside a glass action it removes only the opaque button container and elevation. Outside that scope, including legacy/desktop alerts, it delegates the original Material appearance and behavior. Text buttons keep a visible white primary text color; making the theme's primary color transparent would incorrectly hide those labels. New filled confirm/dismiss slots should use this adapter too.
+
+Settings editors, sliders and confirmation prompts reuse the alert shell. The custom Settings dialog surface uses the same glass panel and light type in modern mode. Other custom-purpose dialogs that bypass these shared shells retain their layouts.
+
+## Profile menu
+
+The modern touch profile popup remains anchored directly to the avatar's Box, with Statistics and Settings. Its 196dp panel is now Liquid Glass, with 13sp light text, 32dp minimum rows and 4dp vertical row padding. Rows can grow with font scaling. It has no full-window scrim; outside/Back dismissal and delayed navigation remain active. Account, History and Integrations remain in Settings, and authenticated/guest flows and stored credentials are unchanged.
 
 ## Song and artist context menus
 
-Modern touch Android song/artist menus use a compact, anchor-positioned popup
-instead of the media bottom sheet. Song menus begin with supported Like, Dislike
-and Play Next actions as SF-symbol-only controls; their localized labels remain
-available to accessibility services. The rest are text-only rows, prioritizing
-Song Details, playback-specific leading actions, Start Radio and View Album where
-available. Other actions (downloads, playlist/library actions, sharing, credits,
-etc.) remain accessible in the scrollable list. Switch to Video is offered by the
-Android song menu only for the currently playing, video-capable song outside a
-guest Listen Together session and while video mode is inactive. Legacy and mouse
-menu hosts retain their presentation.
+Modern touch song/artist popups use the same glass panel. Song Credits is the first song-menu row, above the supported Like, Dislike and Play Next SF-symbol quick controls. The quick controls also use the inset-glass preset, with a different tint for selected states. The remaining rows are text-only, 13sp/light, with 32dp minimum height, 4dp vertical padding and no inter-row gap. The media menu is at most 224dp wide; it scrolls and clamps to screen edges. This intentionally makes rows denser than the former 48dp layout; check touch accuracy and large text on device.
 
-Artist menus use the same compact text-only list and promote Play Next when
-available. The app does not expose song-style artist ratings; subscription and
-artist blocking are not silently relabeled as Like/Dislike. That product choice
-still needs clarification before adding two artist-rating controls.
+The compact song and queue menus omit Play, Add to Playlist, Add to Queue, Pin/Unpin to Speed Dial, Edit and Song Details. Radio, album/artist navigation, library/download actions, sharing and other supported actions remain. Switch to Video remains limited to the currently playing video-capable song outside a guest Listen Together session while video mode is inactive. Legacy and mouse models retain their actions. No playlist, queue or metadata capabilities are deleted from the underlying app.
 
-The material is a translucent dark surface, not native Apple glass or a
-cross-window blur. No full-window dimming popup is added for these context menus.
-Check exact anchoring, edge clamping, details/submenu transitions, disabled/guest
-actions, large text and all callbacks on device. Static checks are not a build or
-a rendered UI check.
+Artist menus retain their supported actions and Play Next quick control. Artist subscription/blocking is not relabeled as song-style Like/Dislike.
+
+## Validation
+
+Static Kotlin parsing, duplicate import/named-argument and resource-reference checks, source/caller inspection, early-return label checks and `git diff --check` only. No Gradle build, tests, emulator, installation or device rendering checks were run. Verify real page sampling behind alerts and anchored menus, inset button contrast and enabled/disabled labels, light text, large-text sizing, touch accuracy, menu ordering, credits transitions and outside/Back dismissal on the existing populated installation. Never clear app data or uninstall it to test.

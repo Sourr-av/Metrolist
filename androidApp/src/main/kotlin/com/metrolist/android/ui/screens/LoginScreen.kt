@@ -92,6 +92,7 @@ import com.metrolist.shared.generated.resources.token_login
 import com.metrolist.shared.generated.resources.tv_sign_in_warning
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -662,7 +663,7 @@ fun LoginScreen(
                         }
                     },
                     confirmButton = {
-                        Button(
+                        DialogButton(
                             onClick = { tvWarningAccepted = true },
                             modifier =
                                 Modifier.tvFocusHighlight(
@@ -735,9 +736,9 @@ fun LoginScreen(
                             }
                         },
                         confirmButton = {
-                            Button(
+                            DialogButton(
                                 onClick = {
-                                    val account = selectedAccount ?: return@Button
+                                    val account = selectedAccount ?: return@DialogButton
                                     if (account.isSelected || account.selectionDataSyncId("") != null) {
                                         loginStage = LoginStage.Completing
                                         coroutineScope.launch {

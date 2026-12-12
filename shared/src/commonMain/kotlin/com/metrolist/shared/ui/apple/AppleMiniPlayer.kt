@@ -73,7 +73,7 @@ fun AppleMiniPlayer(
         ) {
           AppleMiniPlayerGlass(compactDock, youtubeId) {
             Row(
-                Modifier.fillMaxSize().padding(start = if (compactDock) 12.dp else 8.dp, end = if (compactDock) 8.dp else 10.dp,
+                Modifier.fillMaxSize().padding(start = if (compactDock) 12.dp else 8.dp, end = if (compactDock) 0.dp else 10.dp,
                     top = if (compactDock) 0.dp else 8.dp, bottom = if (compactDock) 0.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compactDock) 8.dp else 10.dp),

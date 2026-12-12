@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenuGroup
@@ -112,6 +111,7 @@ import com.metrolist.shared.settings.LibraryViewType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.initialLibraryFilter
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.FabMenuPopup
 import com.metrolist.shared.ui.components.LibraryItemContainer
 import com.metrolist.shared.ui.components.PlaylistDeleteConfirmation
@@ -524,7 +524,7 @@ fun LibraryScreen(
                 }
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     enabled = !deleteConfirmation.isSubmitting(request),
                     onClick = { deleteConfirmation.confirm(request, LibraryContentState::deletePlaylist) },
                     colors = ButtonDefaults.buttonColors(containerColor = colorScheme.error),

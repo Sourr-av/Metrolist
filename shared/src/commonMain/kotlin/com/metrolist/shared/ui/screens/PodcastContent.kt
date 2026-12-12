@@ -200,6 +200,10 @@ fun PodcastContent(
             },
         )
     }
+    if (isLoading && page == null) {
+        PodcastLoadingPlaceholder(modifier)
+        return
+    }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -228,10 +232,6 @@ fun PodcastContent(
         },
     ) { scaffoldPadding ->
         when {
-            isLoading && page == null -> {
-                PodcastLoadingPlaceholder(Modifier.padding(scaffoldPadding))
-            }
-
             page == null -> {
                 Column(
                     Modifier.fillMaxSize().padding(scaffoldPadding).padding(24.dp),

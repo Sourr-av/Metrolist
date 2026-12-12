@@ -283,6 +283,11 @@ fun AlbumScreen(
         )
     }
 
+    if (isLoading && albumInfo == null) {
+        CollectionLoadingPlaceholder()
+        return
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = Modifier.imePadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
@@ -333,12 +338,6 @@ fun AlbumScreen(
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
             when {
-                isLoading && albumInfo == null -> {
-                    CollectionLoadingPlaceholder(
-                        modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-                    )
-                }
-
                 error != null && albumInfo == null -> {
                     Column(
                         Modifier

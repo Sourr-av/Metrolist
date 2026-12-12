@@ -111,12 +111,14 @@ fun QueueMenu(
             onNavigateToListenTogether = onNavigateToListenTogether,
             onDislike = onDislike,
         )
-    val shownModel = if (modernCollectionLayoutEnabled()) model.copy(actionGroups = model.actionGroups + listOf(
-        listOf(PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits)) { showCredits = true }),
-    )) else model
-    val contextModel = shownModel.copy(contextActions = shownModel.contextActions.orEmpty() +
-        shownModel.actionGroups.flatten().filter { candidate -> candidate !in model.actionGroups.flatten() })
-    MediaMenuBottomSheet(model = contextModel.takeIf { modern }, onDismissRequest = onDismiss, scrollContent = false, sheetState = menuSheetState) {
+    val creditsAction = if (modern) PlayerMenuAction(AppleIcons.Info, stringResource(Res.string.song_credits)) {
+        showCredits = true
+    } else null
+    val shownModel = if (creditsAction != null) model.copy(
+        actionGroups = model.actionGroups + listOf(listOf(creditsAction)),
+        topContextActions = listOf(creditsAction),
+    ) else model
+    MediaMenuBottomSheet(model = shownModel.takeIf { modern }, onDismissRequest = onDismiss, scrollContent = false, sheetState = menuSheetState) {
         QueueMenuSheetContent(shownModel, duration, isLiked, onLike) { actions ->
             Material3CardsGroup(
                 items =

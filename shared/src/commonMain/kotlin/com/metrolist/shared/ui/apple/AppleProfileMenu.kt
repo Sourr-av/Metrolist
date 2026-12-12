@@ -41,7 +41,7 @@ internal fun AppleProfileMenuContent(
     onSettings: () -> Unit,
     initialFocusRequester: FocusRequester?,
 ) {
-    Column(Modifier.fillMaxWidth().padding(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    Column(Modifier.fillMaxWidth().padding(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         if (onStatistics != null) {
             AppleProfileMenuRow(stringResource(Res.string.statistics), MetrolistIcons.Filled.SsidChart,
                 onStatistics, initialFocusRequester)
@@ -57,14 +57,14 @@ private fun AppleProfileMenuRow(title: String, icon: ImageVector, onClick: () ->
     val pressed by interactions.collectIsPressedAsState()
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp)
         .then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)
         .clip(RoundedCornerShape(10.dp)).background(if (pressed || hovered || focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
         .hoverable(interactions)
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 8.dp),
+        .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, null, Modifier.size(18.dp), tint = Color.White)
-        Text(title, style = AppleStyleTypography.button, color = Color.White)
+        Icon(icon, null, Modifier.size(16.dp), tint = Color.White)
+        Text(title, style = AppleOverlayTypography.Text, color = Color.White)
     }
 }

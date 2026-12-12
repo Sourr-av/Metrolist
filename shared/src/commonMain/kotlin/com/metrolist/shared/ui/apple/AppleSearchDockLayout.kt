@@ -8,6 +8,7 @@ data class AppleSearchDockLayout(
     val bottomInset: Dp,
     val playerSpace: Dp,
     val onSearchRowHeight: (Dp) -> Unit,
+    val transitionProgress: () -> Float = { 1f },
 )
 
 val LocalAppleSearchDockLayout = compositionLocalOf<AppleSearchDockLayout?> { null }

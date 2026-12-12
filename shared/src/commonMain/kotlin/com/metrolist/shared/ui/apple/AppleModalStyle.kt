@@ -1,7 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.metrolist.shared.ui.apple
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,10 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.components.LocalGlassDialogAction
 
 private val ModalShape = RoundedCornerShape(32.dp)
 private val ModalColors = darkColorScheme(
@@ -52,18 +51,31 @@ internal fun AppleModalTheme(enabled: Boolean, content: @Composable () -> Unit) 
         return
     }
     AppleStyleTheme {
-        MaterialTheme(colorScheme = ModalColors, content = content)
+        val body = AppleOverlayTypography.Text
+        val title = AppleOverlayTypography.Title
+        val typography = MaterialTheme.typography.copy(
+            displayLarge = title, displayMedium = title, displaySmall = title,
+            headlineLarge = title, headlineMedium = title, headlineSmall = title,
+            titleLarge = title, titleMedium = title, titleSmall = title,
+            bodyLarge = body, bodyMedium = body, bodySmall = body,
+            labelLarge = body, labelMedium = body, labelSmall = body,
+            displayLargeEmphasized = title, displayMediumEmphasized = title, displaySmallEmphasized = title,
+            headlineLargeEmphasized = title, headlineMediumEmphasized = title, headlineSmallEmphasized = title,
+            titleLargeEmphasized = title, titleMediumEmphasized = title, titleSmallEmphasized = title,
+            bodyLargeEmphasized = body, bodyMediumEmphasized = body, bodySmallEmphasized = body,
+            labelLargeEmphasized = body, labelMediumEmphasized = body, labelSmallEmphasized = body,
+        )
+        MaterialTheme(colorScheme = ModalColors, typography = typography) {
+            ProvideTextStyle(body, content)
+        }
     }
 }
 
-/** Dialogs have a separate window: never sample a retained page layer in window-local coordinates. */
+/** Panel and action effects sample the page independently, never their own foreground or one another. */
 @Composable
 internal fun AppleModalSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.shadow(18.dp, ModalShape).clip(ModalShape).background(Brush.verticalGradient(listOf(
-        Color(0xFA28282A), Color(0xFC1A1A1C),
-    ))).border(1.dp, Color.White.copy(alpha = 0.28f), ModalShape)) {
-        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
-    }
+    AppleGlassSurface(modifier.shadow(12.dp, ModalShape), shape = ModalShape,
+        material = AppleGlassMaterial.Panel, crossWindow = true) { content() }
 }
 
 @Composable
@@ -75,30 +87,30 @@ internal fun AppleAlertContent(
     text: (@Composable () -> Unit)?,
 ) {
     AppleModalSurface(Modifier.widthIn(max = 360.dp).fillMaxWidth().heightIn(max = 640.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.Start) {
-            if (icon != null) Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { icon() }
-            if (title != null) Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 6.dp)) {
+            if (icon != null) Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { icon() }
+            if (title != null) Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 2.dp)) {
                 ProvideTextStyle(MaterialTheme.typography.titleMedium, title)
             }
             if (text != null) {
-                Box(Modifier.weight(1f, fill = false).fillMaxWidth().padding(horizontal = 8.dp)) {
+                Box(Modifier.weight(1f, fill = false).fillMaxWidth().padding(horizontal = 4.dp)) {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
                         ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
                     }
                 }
             }
             val largeText = LocalDensity.current.fontScale >= 1.4f
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 if (largeText || maxWidth < 260.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppleModalAction(primary = true, modifier = Modifier.fillMaxWidth(), content = confirmButton)
                         if (dismissButton != null) AppleModalAction(primary = false,
                             modifier = Modifier.fillMaxWidth(), content = dismissButton)
                     }
                 } else {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (dismissButton != null) AppleModalAction(primary = false,
                             modifier = Modifier.weight(1f).fillMaxHeight(), content = dismissButton)
                         AppleModalAction(primary = true, modifier = Modifier.weight(1f).fillMaxHeight(), content = confirmButton)
@@ -111,11 +123,18 @@ internal fun AppleAlertContent(
 
 @Composable
 private fun AppleModalAction(primary: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    val fill = if (primary) MaterialTheme.colorScheme.primary else Color(0xFF363638)
-    // Propagate the full pill bounds through caller-owned action slots, including disabled buttons.
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = Color.White, onPrimary = Color.Black,
+    // Caller-owned buttons remain the input targets; transparent containers expose the inset glass.
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = Color.White, onPrimary = Color.White,
+        secondary = Color.Transparent, onSecondary = Color.White,
         secondaryContainer = Color.Transparent, onSecondaryContainer = Color.White)) {
-        Box(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(fill),
-            propagateMinConstraints = true, contentAlignment = Alignment.Center) { content() }
+        AppleGlassSurface(modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(50), crossWindow = true,
+            material = if (primary) AppleGlassMaterial.PrimaryInsetAction else AppleGlassMaterial.InsetAction,
+            propagateMinConstraints = true) {
+            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true, contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalGlassDialogAction provides true) {
+                    ProvideTextStyle(AppleOverlayTypography.Text, content)
+                }
+            }
+        }
     }
 }

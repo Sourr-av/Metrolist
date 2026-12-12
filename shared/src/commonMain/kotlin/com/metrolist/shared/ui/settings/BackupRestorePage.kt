@@ -66,6 +66,7 @@ import com.metrolist.shared.generated.resources.restore_confirm_title
 import com.metrolist.shared.generated.resources.restore_failed
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.PopupVisibility
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -262,7 +263,7 @@ fun BackupRestorePage(
                 )
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     enabled = warningSeconds == 0,
                     onClick = {
                         showBackupWarning = false

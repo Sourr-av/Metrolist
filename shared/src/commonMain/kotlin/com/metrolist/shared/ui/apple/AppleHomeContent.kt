@@ -130,10 +130,10 @@ private fun AppleHomeCard(item: YTItem, width: androidx.compose.ui.unit.Dp, feat
             modifier = Modifier.fillMaxWidth().playbackMarquee())
         Text(homeSubtitle(item).orEmpty(), style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
             maxLines = 1, minLines = 1, overflow = TextOverflow.Ellipsis)
-        if (featured) {
-            Text((item as? PlaylistItem)?.description.orEmpty(), style = AppleStyleTypography.collectionSubtitle,
-                color = AppleStyleColors.Secondary, maxLines = 2, minLines = 2,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        val description = (item as? PlaylistItem)?.description?.takeIf { it.isNotBlank() }
+        if (featured && description != null) {
+            Text(description, style = AppleStyleTypography.caption, color = AppleStyleColors.Secondary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }

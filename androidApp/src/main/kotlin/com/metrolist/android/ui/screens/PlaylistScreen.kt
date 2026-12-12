@@ -635,6 +635,11 @@ fun PlaylistScreen(
         )
     }
 
+    if (playlistInfo == null && preview == null && (isLoading || errorMessage == null)) {
+        CollectionLoadingPlaceholder()
+        return
+    }
+
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
@@ -685,9 +690,7 @@ fun PlaylistScreen(
         },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
-            if (playlistInfo == null && preview == null && (isLoading || errorMessage == null)) {
-                CollectionLoadingPlaceholder(Modifier.padding(top = paddingValues.calculateTopPadding()))
-            } else if (playlistInfo == null && !isLoading && errorMessage != null) {
+            if (playlistInfo == null && !isLoading && errorMessage != null) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(errorMessage ?: stringResource(Res.string.error_unknown))
                     TextButton(

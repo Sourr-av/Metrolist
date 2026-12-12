@@ -117,6 +117,7 @@ data class MediaMenuModel(
     val actionGroups: List<List<PlayerMenuAction>> = emptyList(),
     val quickActions: List<PlayerMenuAction> = emptyList(),
     val contextActions: List<PlayerMenuAction>? = null,
+    val topContextActions: List<PlayerMenuAction> = emptyList(),
 )
 
 @Composable
@@ -345,7 +346,7 @@ fun songMediaMenuModel(
         dislike,
         queue.firstOrNull().takeIf { !isGuest && onPlayNext != null }?.copy(enabled = !song.isUnavailable),
     )
-    val preferred = listOfNotNull(detailsAction) + leadingPrimaryActions +
+    val preferred = leadingPrimaryActions +
         primaryActions.filter { it !in leadingPrimaryActions && it !in trailingPrimaryActions }.take(1) + listOfNotNull(albumAction)
     val remaining = headerActions + primaryActions + actionGroups.flatten()
     return MediaMenuModel(
@@ -368,7 +369,9 @@ fun songMediaMenuModel(
         primaryActions = primaryActions,
         actionGroups = actionGroups,
         quickActions = quick,
-        contextActions = (preferred + remaining).distinct().filterNot { candidate ->
+        topContextActions = listOfNotNull(creditsAction),
+        contextActions = compactSongContextActions((preferred + remaining).distinct()).filterNot { candidate ->
+            candidate == creditsAction ||
             candidate == dislike || (onLike != null && candidate == headerActions.firstOrNull()) ||
                 (!isGuest && onPlayNext != null && candidate.icon == queue.firstOrNull()?.icon && candidate.title == queue.firstOrNull()?.title)
         },

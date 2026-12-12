@@ -181,6 +181,7 @@ import com.metrolist.shared.recognition.toSongItem
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.HistoryEntryGroupPosition
 import com.metrolist.shared.ui.components.sliders.rememberWavePhase
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -266,7 +267,7 @@ fun RecognitionScreen(
             title = { Text(stringResource(Res.string.recognition_microphone_permission_not_granted)) },
             text = { Text(stringResource(Res.string.recognition_microphone_permission_description)) },
             confirmButton = {
-                Button(onClick = {
+                DialogButton(onClick = {
                     showPermissionDialog = false
                     if (canRequestAgain) {
                         permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)

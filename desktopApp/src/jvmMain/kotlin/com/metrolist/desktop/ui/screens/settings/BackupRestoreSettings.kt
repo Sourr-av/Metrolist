@@ -192,6 +192,7 @@ import com.metrolist.shared.playlistimport.readPlaylistText
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.PopupContent
@@ -331,7 +332,7 @@ private fun ProviderImportDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogButton(
                 enabled = value.isNotBlank(),
                 onClick = {
                     onDismissRequest()
@@ -849,7 +850,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                 )
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     enabled = warningSeconds == 0,
                     onClick = {
                         showBackupWarning = false
@@ -897,7 +898,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                 )
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
                         restoreFile = null
                         isRestoring = true
@@ -1127,7 +1128,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                 }
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     enabled = inputDialogValue.isNotBlank(),
                     onClick = {
                         val value = inputDialogValue
@@ -1290,7 +1291,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                 }
             },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
                         val destination =
                             selectedDestinationPlaylist?.let(PlaylistImportManager.Destination::EXISTING)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -66,6 +65,7 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.moveLikedSong
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.CollectionFilterBar
 import com.metrolist.shared.ui.components.DownloadPlaylistFilterBar
 import com.metrolist.shared.ui.components.PlaylistOrderControls
@@ -559,7 +559,7 @@ fun StoredPlaylistContent(
             },
             text = { Text(stringResource(Res.string.confirm_delete_stored_audio)) },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
                         onRemoveSongs?.invoke(removalIds)
                         selection.exit()
@@ -583,7 +583,7 @@ fun StoredPlaylistContent(
             title = { Text(stringResource(Res.string.clear_collection_confirm, title)) },
             text = { Text(stringResource(Res.string.confirm_clear_collection)) },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
                         onClearCollection?.invoke()
                         selection.exit()

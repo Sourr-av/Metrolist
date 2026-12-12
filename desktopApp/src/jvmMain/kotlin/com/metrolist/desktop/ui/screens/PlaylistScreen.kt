@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ColorScheme
@@ -109,6 +108,7 @@ import com.metrolist.shared.settings.SavedPlaylistSongSorting
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.PlaylistOrderControls
@@ -796,9 +796,9 @@ fun PlaylistScreen(
                     null
                 },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
-                        if (navigator.state.currentRoute != route) return@Button
+                        if (navigator.state.currentRoute != route) return@DialogButton
                         PlaylistAlbumState.deleteSelectedPlaylist(route.id) { result ->
                             if (navigator.state.currentRoute != route) return@deleteSelectedPlaylist
                             result.onSuccess {

@@ -104,6 +104,7 @@ import com.metrolist.shared.model.groupHistory
 import com.metrolist.shared.model.historyEntryTimeText
 import com.metrolist.shared.model.toggleDisplayedHistorySelection
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.HistoryEntryGroupPosition
 import com.metrolist.shared.ui.components.HistoryEntryRow
@@ -580,7 +581,7 @@ fun EditHistoryDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogButton(
                 onClick = {
                     if (title.isBlank()) {
                         showValidationErrors = true
@@ -613,7 +614,7 @@ fun DeleteHistoryDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogButton(
                 onClick = { onDelete(alsoRemote) },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
@@ -641,7 +642,7 @@ private fun BulkDeleteHistoryDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogButton(
                 onClick = { onDelete(alsoRemote) },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),

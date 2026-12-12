@@ -50,7 +50,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -323,6 +322,7 @@ import com.metrolist.shared.ui.apple.LocalAppleSearchDockLayout
 import com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop
 import com.metrolist.shared.ui.apple.appleGlassSource
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.DialogButton
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.DISMISSED_ANCHOR
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
@@ -713,6 +713,11 @@ fun MetrolistApp(
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
         val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
+        val searchDockTransition = animateFloatAsState(
+            targetValue = if (modernSearchDock) 1f else 0f,
+            animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
+            label = "searchDockTransition",
+        )
         val isCredentialEntry = currentRoute == Screen.Login || currentRoute == Screen.SwitchChannel ||
             currentRoute == Screen.TokenLogin
         val modernHomeLayout = useModernNavigationDock && LocalConfiguration.current.screenWidthDp < 600 && !isLandscape
@@ -838,7 +843,8 @@ fun MetrolistApp(
         // valid on both sides of that transition instead of dropping them with the route.
         val searchDockLayout = remember(useModernNavigationDock, searchDockBottomInset, searchDockPlayerSpace) {
             if (useModernNavigationDock) {
-                AppleSearchDockLayout(searchDockBottomInset, searchDockPlayerSpace, onSearchRowHeight)
+                AppleSearchDockLayout(searchDockBottomInset, searchDockPlayerSpace, onSearchRowHeight,
+                    transitionProgress = { searchDockTransition.value.coerceIn(0f, 1f) })
             } else {
                 null
             }
@@ -1827,6 +1833,16 @@ fun MetrolistApp(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
+                                    .graphicsLayer {
+                                        translationY = 0f
+                                        if (useModernNavigationDock && !isImeVisible) {
+                                            val expanded = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                            val base = miniPlayerHeight + safeBottomPadding + miniPlayerBottomSpacing
+                                            val anchorLift = (playerBottomSheetState.collapsedBound - base).coerceAtLeast(0.dp)
+                                            val visibleLift = modernSearchRowHeight * searchDockTransition.value.coerceIn(0f, 1f)
+                                            translationY = (anchorLift - visibleLift).toPx() * (1f - expanded)
+                                        }
+                                    }
                                     .drawWithContent {
                                         val bottomInset =
                                             if (playerBottomSheetState.progress <= 0f) {
@@ -1906,7 +1922,12 @@ fun MetrolistApp(
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                                .then(if (useModernNavigationDock) Modifier.padding(horizontal = if (modernSearchDock) 12.dp else modernDockSideInset(density)) else Modifier)
+                                                .then(if (useModernNavigationDock) Modifier.layout { measurable, constraints ->
+                                                    val progress = searchDockTransition.value.coerceIn(0f, 1f)
+                                                    val side = (modernDockSideInset(density) * (1f - progress) + 12.dp * progress).roundToPx()
+                                                    val child = measurable.measure(constraints.offset(horizontal = -side * 2))
+                                                    layout(child.width + side * 2, child.height) { child.placeRelative(side, 0) }
+                                                } else Modifier)
                                                 .semantics {
                                                     customActions =
                                                         listOf(
@@ -1972,20 +1993,21 @@ fun MetrolistApp(
                     }
 
                     // Keep navigation outside the player's morph clip: only the middle pill expands.
-                    if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode && (!hasMedia || !modernSearchDock)) {
+                    if (shouldReserveModernDock && !immersiveContent.value && !isInPipMode) {
                         // Side circles stay in their original positions and fade with the same
                         // progress as the pill. Disable input as soon as expansion starts.
-                        val dockInteractive by remember(playerBottomSheetState, hasMedia) {
+                        val dockInteractive by remember(playerBottomSheetState, hasMedia, modernSearchDock) {
                             derivedStateOf {
-                                (!hasMedia || playerBottomSheetState.isCollapsed) &&
-                                    !playerBottomSheetState.isExpanded && playerBottomSheetState.progress <= 0f
+                                !hasMedia || (!modernSearchDock && searchDockTransition.value <= 0f &&
+                                    playerBottomSheetState.isCollapsed && !playerBottomSheetState.isExpanded &&
+                                    playerBottomSheetState.progress <= 0f)
                             }
                         }
                         CompositionLocalProvider(com.metrolist.shared.ui.apple.LocalAppleGlassBackdrop provides activeDockGlass) {
                         com.metrolist.shared.ui.apple.AppleNavigationDock(
                             route = currentRoute as? Screen,
                             hasMedia = hasMedia,
-                            searchLayout = modernSearchDock,
+                            searchLayout = modernSearchDock && !hasMedia,
                             enabled = dockInteractive,
                             onNavigate = { destination ->
                                 hapticManager.perform(HapticEvent.PRESS)
@@ -1999,7 +2021,7 @@ fun MetrolistApp(
                             },
                             modifier = Modifier.align(Alignment.BottomCenter)
                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                .padding(bottom = hiddenMiniPlayerBottomOffset)
+                                .padding(bottom = if (hasMedia) safeBottomPadding + miniPlayerBottomSpacing else hiddenMiniPlayerBottomOffset)
                                 .height(miniPlayerHeight).zIndex(2f)
                                 .layout { measurable, constraints ->
                                     val child = measurable.measure(constraints)
@@ -2009,7 +2031,8 @@ fun MetrolistApp(
                                 }
                                 .graphicsLayer {
                                     val p = if (hasMedia) playerBottomSheetState.progress.coerceIn(0f, 1f) else 0f
-                                    alpha = 1f - p * p * (3f - 2f * p)
+                                    val searchFade = if (hasMedia) 1f - searchDockTransition.value.coerceIn(0f, 1f) else 1f
+                                    alpha = (1f - p * p * (3f - 2f * p)) * searchFade
                                 }
                                 .semantics { if (!dockInteractive) hideFromAccessibility() }
                                 .focusProperties { onEnter = { if (!dockInteractive) cancelFocusChange() } },
@@ -2132,7 +2155,7 @@ private fun ListenTogetherPlaybackRequestHandler(playerConnection: PlayerConnect
             title = { Text(stringResource(Res.string.listen_together_guest_choice_title)) },
             text = { Text(stringResource(Res.string.listen_together_guest_choice_message)) },
             confirmButton = {
-                Button(
+                DialogButton(
                     onClick = {
                         AndroidListenTogetherManager.suggestTrack(pending.song)
                         request = null
