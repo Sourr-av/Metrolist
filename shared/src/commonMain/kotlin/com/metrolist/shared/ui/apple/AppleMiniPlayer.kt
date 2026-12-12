@@ -73,7 +73,7 @@ fun AppleMiniPlayer(
         ) {
           AppleMiniPlayerGlass(compactDock, youtubeId) {
             Row(
-                Modifier.fillMaxSize().padding(start = if (compactDock) 12.dp else 8.dp, end = if (compactDock) 0.dp else 10.dp,
+                Modifier.fillMaxSize().padding(start = if (compactDock) 12.dp else 8.dp, end = if (searchDock) 4.dp else if (compactDock) 0.dp else 10.dp,
                     top = if (compactDock) 0.dp else 8.dp, bottom = if (compactDock) 0.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compactDock) 8.dp else 10.dp),
@@ -112,17 +112,25 @@ fun AppleMiniPlayer(
                         modifier = Modifier.playerMorphElement(PlayerMorphPart.Artist, expanded = false).clipToBounds().then(marqueeModifier),
                     )
                 }
-                if (isLoading) {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        if (compactDock) CircularProgressIndicator(Modifier.size(24.dp), color = AppleStyleColors.Text, strokeWidth = 2.dp)
-                        else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
+                // Search history's plus centre is 76dp from the page's trailing edge:
+                // 12dp host inset + 4dp inner inset + 40dp Next + half a 40dp Play.
+                // Keep the two targets contiguous here; other dock layouts retain their spacing.
+                Row(horizontalArrangement = Arrangement.spacedBy(if (searchDock) 0.dp else if (compactDock) 8.dp else 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    val actionSize = if (searchDock) 40.dp else 48.dp
+                    if (isLoading) {
+                        Box(Modifier.size(actionSize), contentAlignment = Alignment.Center) {
+                            if (compactDock) CircularProgressIndicator(Modifier.size(24.dp), color = AppleStyleColors.Text, strokeWidth = 2.dp)
+                            else ContainedLoadingIndicator(Modifier.size(28.dp), containerColor = Color.Transparent, indicatorColor = AppleStyleColors.Text)
+                        }
+                    } else {
+                        AppleIconButton(playIcon, playLabel, onTogglePlay, size = actionSize,
+                            glyphSize = AppleDockIconSize, clipContent = false,
+                            glyphModifier = Modifier.playerMorphElement(PlayerMorphPart.Play, expanded = false))
                     }
-                } else {
-                    AppleIconButton(playIcon, playLabel, onTogglePlay, glyphSize = AppleDockIconSize, clipContent = false,
-                        glyphModifier = Modifier.playerMorphElement(PlayerMorphPart.Play, expanded = false))
+                    if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
+                        enabled = canSkipNext, size = actionSize, glyphSize = AppleDockIconSize)
                 }
-                if (!compactDock || searchDock) AppleIconButton(AppleIcons.Next, stringResource(Res.string.next), onNext,
-                    enabled = canSkipNext, glyphSize = AppleDockIconSize)
             }
           }
         }

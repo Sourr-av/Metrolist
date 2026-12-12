@@ -123,6 +123,8 @@ import com.metrolist.shared.playback.SleepTimerState
 import com.metrolist.shared.playback.sleepTimerDurationMs
 import com.metrolist.shared.playback.sleepTimerFieldValue
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.apple.AppleSleepTimerContent
+import com.metrolist.shared.ui.apple.modernCollectionLayoutEnabled
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
@@ -145,6 +147,12 @@ fun SleepTimerDialog(
     onCancelTimer: () -> Unit,
     allowEndOfSong: Boolean = true,
 ) {
+    if (modernCollectionLayoutEnabled()) {
+        SleepTimerDialogWindow(onDismiss) {
+            AppleSleepTimerContent(state, onDismiss, onStart, onStopAfterCurrentSong, onCancelTimer, allowEndOfSong)
+        }
+        return
+    }
     val defaults = remember { Settings.shared.sleepTimerDefaults }
     var hours by rememberSaveable { mutableStateOf((defaults.durationMinutes / 60).toString().padStart(2, '0')) }
     var minutes by rememberSaveable { mutableStateOf((defaults.durationMinutes % 60).toString().padStart(2, '0')) }
@@ -380,10 +388,10 @@ private fun SleepTimerDialogWindow(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.widthIn(max = 560.dp).fillMaxWidth().graphicsLayer {
+                    Modifier.widthIn(max = if (modernCollectionLayoutEnabled()) 400.dp else 560.dp).fillMaxWidth().graphicsLayer {
                         scaleX = 1f - 0.1f * backProgress.value
                         scaleY = scaleX
-                    },
+                    }.pointerInput(Unit) { detectTapGestures { } },
                 ) { content() }
             }
         }

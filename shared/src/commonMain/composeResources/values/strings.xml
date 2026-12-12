@@ -317,6 +317,7 @@
     <string name="lyrics_not_found">Lyrics not found</string>
     <!-- Translators: Label for sleep timer in the multiple app screens. -->
     <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_start">Start timer</string>
     <!-- Translators: Label for end current song in the sleep timer. -->
     <string name="sleep_timer_end_current_song">End of current song</string>
     <!-- Translators: Label for fade out in the sleep timer. -->
