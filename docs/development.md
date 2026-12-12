@@ -483,6 +483,8 @@ Turntable defaults to 2x2 with 110dp minimums and supports horizontal/vertical r
 
 Music layouts order Previous, Play/Pause, Next and Like. Play/Pause shows a localized label and follows requested playback during buffering. Colors come from a Material 3 Tonal Spot scheme of the cached album art, else the system Material You scheme: primary for Play/Pause, secondary for Previous, Next and unselected Like, tertiary for selected Like. Android 12+ publications carry light and dark colors. Before Android 12, missing artwork uses the day/night XML colors, and tintable ImageViews keep background shapes without the Android 12 tint APIs. Turntable, playlist and recognizer colors come from `androidApp/src/main/res/values*/widget_colors.xml`.
 
+Idle playback widgets restore the last song from the existing durable queue/checkpoint instead of clearing title/artwork when the service is absent. Transient null-song service snapshots use the same paused metadata. This respects **Restore queue on startup** and does not keep playback alive; see [widget last-song restoration](widget-last-song.md).
+
 `MusicService` runs one 10-second progress sampler while a track with a known duration plays, the screen is on and unlocked, and a music or expanded playlist widget has a progress layout. Screen return, seeks and resizes refresh immediately. Progress requires a full publication for the current song first. Music widgets republish full cached RemoteViews because Android does not merge child actions in size wrappers; playlist widgets use partial updates. Neither reloads artwork for progress.
 
 ## Troubleshooting

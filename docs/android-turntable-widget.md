@@ -167,6 +167,14 @@ per-frame spin, polling service, progress subscription, Compose host, wallpaper
 permission or capture. Playback actions, buffering labels, idle resume and
 other widget layouts are unchanged.
 
+## Last-song retention
+
+The cover now survives idle refresh and process recreation by reading the saved
+playback queue, without starting a service or discarding metadata on temporary
+null-song snapshots. The restored glyph is Play and uses the existing saved-queue
+resume action. See [widget last-song restoration](widget-last-song.md) for the
+persistence setting, empty/error cases and device checklist.
+
 ## Validation
 
 Static Kotlin syntax/import/named-argument, XML/resource-reference and call-site

@@ -125,14 +125,16 @@ class PlaylistWidgetManager(
     }
 
     suspend fun updateIdleWidgets() {
+        val state = rememberedWidgetPlayback(context)
         updateWidgets(
-            title = context.getString(R.string.not_playing),
-            artist = context.getString(R.string.choose_something_below),
-            artworkUri = null,
+            title = state?.title ?: context.getString(R.string.not_playing),
+            artist = state?.artist ?: context.getString(R.string.choose_something_below),
+            artworkUri = state?.artworkUri,
             isPlaying = false,
-            isLiked = false,
-            duration = 0,
-            currentPosition = 0,
+            isLiked = state?.isLiked ?: false,
+            duration = state?.duration ?: 0,
+            currentPosition = state?.currentPosition ?: 0,
+            controls = WidgetControls(),
         )
     }
 

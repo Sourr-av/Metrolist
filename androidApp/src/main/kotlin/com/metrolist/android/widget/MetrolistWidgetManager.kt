@@ -140,17 +140,26 @@ class MetrolistWidgetManager(
         playbackInstanceId: Long = 0,
     ) = updateMutex.withLock {
         publishedPlayback = null
-        lastWidgetState = WidgetState(title, artist, artworkUri, isPlaying, isLiked, duration, currentPosition)
-        lastControls = controls
+        val state = if (songId == null) {
+            // Service startup/restore can publish a null song before the saved queue is ready.
+            idleWidgetState()
+        } else {
+            WidgetState(title, artist, artworkUri, isPlaying, isLiked, duration, currentPosition)
+        }
+        lastWidgetState = state
+        lastControls = if (songId == null) WidgetControls(canPlayPause = controls.canPlayPause) else controls
         renderPlaybackWidgets()
         try {
-            playlistWidgetManager.updateWidgets(title, artist, artworkUri, isPlaying, isLiked, duration, currentPosition, controls)
+            playlistWidgetManager.updateWidgets(
+                state.title, state.artist, state.artworkUri, state.isPlaying, state.isLiked,
+                state.duration, state.currentPosition, lastControls,
+            )
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             Timber.w(error, "Failed to update playlist widgets")
         }
-        publishedPlayback = songId to playbackInstanceId
+        publishedPlayback = songId?.let { it to playbackInstanceId }
         refreshProgressDemand()
     }
 
@@ -343,8 +352,8 @@ class MetrolistWidgetManager(
             false
         }
 
-    private fun idleWidgetState() =
-        WidgetState(
+    private suspend fun idleWidgetState() =
+        rememberedWidgetPlayback(context) ?: WidgetState(
             title = context.getString(R.string.not_playing),
             artist = context.getString(R.string.tap_to_play),
             artworkUri = null,
