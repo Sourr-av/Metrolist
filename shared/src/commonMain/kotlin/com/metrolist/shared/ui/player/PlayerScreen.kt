@@ -155,6 +155,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.constants.QueuePeekHeight
+import com.metrolist.shared.generated.resources.player_artwork_show_square
+import com.metrolist.shared.generated.resources.player_artwork_show_edge_to_edge
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
@@ -606,6 +608,9 @@ fun PlayerScreen(
                 isUploadedSong = currentSong?.isUploaded == true,
             )
 
+    var modernSquareArtwork by rememberSaveable { mutableStateOf(false) }
+    val artworkModeLabel = stringResource(if (modernSquareArtwork)
+        Res.string.player_artwork_show_edge_to_edge else Res.string.player_artwork_show_square)
     var showPlayerMenu by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
@@ -1310,6 +1315,7 @@ fun PlayerScreen(
                         // Presentation-only hook: legacy and video layouts remain below.
                         if (useModernPlayer) {
                             ApplePlayerAdapter(
+                                squareArtwork = modernSquareArtwork,
                                 queueVisible = !useLandscapeLayout && uiState.isQueueVisible,
                                 queueContent = {
                                     CompositionLocalProvider(LocalAppleQueueInline provides true) {
@@ -1346,8 +1352,8 @@ fun PlayerScreen(
                                 ).artworkSeekGestures(
                                     seekEnabled = !isListenTogetherGuest,
                                     stepMs = artworkSeekStepMs,
-                                    onTap = null,
-                                    tapLabel = null,
+                                    onTap = { modernSquareArtwork = !modernSquareArtwork },
+                                    tapLabel = artworkModeLabel,
                                     progressive = Settings.shared.seekExtraSeconds,
                                     onSeek = onArtworkSeek,
                                 ),

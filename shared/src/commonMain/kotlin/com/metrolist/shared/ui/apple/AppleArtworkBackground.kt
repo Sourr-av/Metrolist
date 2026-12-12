@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,6 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
@@ -48,7 +56,11 @@ internal fun AppleSplitArtworkBackground(
     artworkModifier: Modifier,
     feedback: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    squareArtwork: Boolean = false,
+    controlsHeightPx: Int = 0,
 ) {
+    val insetProgress by animateFloatAsState(if (squareArtwork) 1f else 0f,
+        animationSpec = tween(300), label = "player_square_artwork")
     val currentLoad = rememberPlayerArtworkFrame(artwork.albumSquareUrl)
     val nextLoad = rememberPlayerArtworkFrame(nextArtworkUrl, allowNetwork = false)
     var previous by remember { mutableStateOf<PlayerArtworkFrame?>(null) }
@@ -86,22 +98,38 @@ internal fun AppleSplitArtworkBackground(
         // lower glass surface below, not a full-screen wash behind the sharp artwork.
 
         if (!lyricsVisible) {
+            // A separate readability layer stays behind the cover, never tinting its pixels.
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f * insetProgress)))
             // Move the square down, rather than stretching/cropping it to the marked lower edge.
             // Centre-pivot 1.04x zoom adds half the extra height on each side of this layout frame.
-            val frameTop = geometry.top + (geometry.size - maxWidth.value) / 2f
-            Box(Modifier.fillMaxWidth().offset(y = frameTop.dp).aspectRatio(1f)
+            val edgeTop = geometry.top + (geometry.size - maxWidth.value) / 2f
+            val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 48.dp
+            val controlsTop = maxHeight - with(windowDensity) { controlsHeightPx.toDp() } - 24.dp
+            val squareBottom = minOf(maxHeight * 0.515f, controlsTop)
+            val sideInset = (maxWidth * 0.055f).coerceIn(16.dp, 24.dp)
+            val squareSide = minOf(maxWidth - sideInset * 2, (squareBottom - safeTop).coerceAtLeast(1.dp))
+            val squareTop = (squareBottom - squareSide).coerceAtLeast(safeTop)
+            val frameTop = edgeTop + (squareTop.value - edgeTop) * insetProgress
+            val frameSide = maxWidth + (squareSide - maxWidth) * insetProgress
+            val coverCorner = 8.dp * insetProgress
+            Box(Modifier.align(Alignment.TopCenter).width(frameSide).offset(y = frameTop.dp).aspectRatio(1f)
                 .then(modernPlayerMeasuredRow("artworkBox"))
-                .graphicsLayer { scaleX = 1.04f; scaleY = 1.04f }
+                .graphicsLayer {
+                    scaleX = 1.04f - 0.04f * insetProgress; scaleY = scaleX
+                    shadowElevation = 16.dp.toPx() * insetProgress
+                    shape = RoundedCornerShape(coverCorner)
+                }
                 .then(artworkModifier)
-                .playerMorphElement(PlayerMorphPart.Artwork, expanded = true, ready = frame != null)) {
-                Box(Modifier.fillMaxSize()
+                .playerMorphElement(PlayerMorphPart.Artwork, expanded = true, ready = frame != null,
+                    cornerRadius = coverCorner)) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(coverCorner))
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithCache {
                             val top = (ArtworkTopFade.toPx() / size.height).coerceIn(0f, 0.4f)
                             val bottom = (1f - ArtworkFade.toPx() / size.height).coerceIn(0.6f, 1f)
                             // Dense smoothstep stops avoid the old short, three-segment top ramp.
                             val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(top, bottom).map { (y, alpha) ->
-                                y to Color.White.copy(alpha = alpha)
+                                y to Color.White.copy(alpha = alpha + (1f - alpha) * insetProgress)
                             }.toTypedArray())
                             onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
                         }) {
@@ -115,6 +143,7 @@ internal fun AppleSplitArtworkBackground(
         val panelHeight = (maxHeight - panelTop).coerceAtLeast(0.dp)
         // Flat glass softly enters at the new lower artwork edge, without a ruled seam.
         Box(Modifier.fillMaxWidth().offset(y = panelTop).height(panelHeight)
+            .graphicsLayer { alpha = if (lyricsVisible) 1f else 1f - insetProgress }
             .drawWithCache {
                 val blendEnd = ArtworkFade.toPx().coerceAtMost(size.height).coerceAtLeast(1f)
                 val fill = Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.04f)), endY = blendEnd)

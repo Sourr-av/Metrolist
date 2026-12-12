@@ -318,6 +318,8 @@
     <!-- Translators: Label for sleep timer in the multiple app screens. -->
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_start">Start timer</string>
+    <string name="player_artwork_show_square">Show square album cover</string>
+    <string name="player_artwork_show_edge_to_edge">Show edge-to-edge album artwork</string>
     <!-- Translators: Label for end current song in the sleep timer. -->
     <string name="sleep_timer_end_current_song">End of current song</string>
     <!-- Translators: Label for fade out in the sleep timer. -->

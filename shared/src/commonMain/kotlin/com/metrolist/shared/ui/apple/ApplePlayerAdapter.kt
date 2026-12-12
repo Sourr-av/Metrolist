@@ -48,6 +48,7 @@ internal fun ApplePlayerAdapter(
     onTogglePlay: () -> Unit,
     feedback: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    squareArtwork: Boolean = false,
     queueVisible: Boolean = false,
     queueContent: (@Composable () -> Unit)? = null,
 ) {
@@ -59,6 +60,7 @@ internal fun ApplePlayerAdapter(
         action()
     }
     ApplePlayerContent(
+        squareArtwork = squareArtwork,
         artworkRequest =
             ArtworkRequest(
                 youtubeId = song?.id,

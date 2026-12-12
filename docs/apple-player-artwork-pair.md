@@ -11,3 +11,24 @@ While a requested cover/thumbnail pair is pending, both displayed layers retain 
 No shared CrossfadeArtwork behavior, mini-player artwork decoder, album/artist decode or source matching pipeline was changed. Prepared frames are composition-lifetime values, not a new disk cache or DB entry. Cancellation is propagated; failures do not log raw exception payloads/URLs. Preparing a full bitmap can temporarily retain the prior pair and a prefetched next pair; inspect memory/frame pacing on device.
 
 `ApplePlayerArtworkFrameTest` adds source-only pending/ready/failure/missing-source fixtures. Tests were not executed. Static syntax/resource/protected-source and diff checks are not compilation or rendering verification. No sandbox Gradle build/device test. On the Nord 4 check rapid next/previous (cold and warm cache), audio crossfades, offline/failure artwork, lyrics, neutral/bright images, repeated player expand/collapse and acceptable memory/frame pacing. The expected visual outcome is a coherent cover/background pair with strongly diffused continuation; not a claim that images load instantly or match screenshots pixel-for-pixel.
+
+## Tap-to-toggle inset cover
+
+The modern expanded player's artwork now toggles between the existing edge-to-edge,
+soft-edge presentation (default) and a centered inset square with an 8dp corner radius.
+The change animates over 300ms; inset mode removes the edge mask and 1.04x zoom,
+adds a subtle shadow, and leaves the cover's pixels untinted over the blurred backdrop.
+Its size is bounded by the status-bar/collapse area, horizontal insets, and the measured
+normal controls block, so shorter screens shrink the cover rather than overlap controls.
+The lower edge-to-edge glass panel fades away in inset mode.
+
+Single tap uses the existing artwork gesture recognizer (including its accessibility
+and keyboard action), retaining double-tap seek and swipe navigation. The presentation
+choice is saveable player UI state, not a per-track preference; lyrics and queue do not
+reset it. Both modes use the same atomic artwork frames, track crossfade, seek feedback,
+and mini/full-player morph endpoints, with the morph corner following the cover shape.
+Title-row actions now read Star then More; Star still downloads/removes a download,
+and More retains its popup anchor. Legacy/video player layouts are unchanged.
+
+Validation: static source/resource inspection only; no builds or tests run. Device
+verification of cover fit, gestures and collapse/expand transitions remains necessary.
