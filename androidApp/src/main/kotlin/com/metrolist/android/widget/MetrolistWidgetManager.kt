@@ -812,16 +812,16 @@ class MetrolistWidgetManager(
             val density = context.resources.displayMetrics.density
             val horizontalPx = (horizontal * density).roundToInt()
             val verticalPx = (vertical * density).roundToInt()
-            setViewPadding(android.R.id.background, horizontalPx, verticalPx, horizontalPx, verticalPx)
+            setViewPadding(R.id.widget_turntable_root, horizontalPx, verticalPx, horizontalPx, verticalPx)
             val controlInset = (geometry.buttonInsetDp * density).roundToInt()
             setViewPadding(R.id.widget_turntable_controls, controlInset, 0, 0, controlInset)
             setImageViewBitmap(R.id.widget_turntable_album_art, rendered.record)
-            setImageViewBitmap(R.id.widget_turntable_play_pause, rendered.playback)
+            setImageViewBitmap(android.R.id.background, rendered.playback)
             setContentDescription(R.id.widget_turntable_album_art, description)
             setContentDescription(R.id.widget_turntable_play_container,
                 context.getString(if (controls.playbackRequested) R.string.pause else R.string.play))
             setBoolean(R.id.widget_turntable_play_container, "setEnabled", controls.canPlayPause)
-            setInt(R.id.widget_turntable_play_pause, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
+            setInt(android.R.id.background, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
             setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
             setOnClickPendingIntent(R.id.widget_turntable_play_container,
                 getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE, 6))

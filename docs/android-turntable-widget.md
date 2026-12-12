@@ -42,22 +42,35 @@ GPU and CPU lens sampling use the same geometry as the control.
 ## Control-only press motion
 
 A launcher-inflated XML StateListAnimator is attached **only to the playback
-container**. While enabled and pressed, its X/Y scale grows to 1.10 over 110ms;
-on release/cancel it returns to 1.0 over 260ms with a small overshoot. The circle
-and glyph scale together around their own center. Pressing again interrupts the
-current animation. The disabled state cannot enter the enlarged pressed state.
-System animator duration scale applies; no provider-side polling, bitmap frame
-stream or delayed playback command is added. The already-rendered glass texture
-scales for this brief pulse; it is not continuously re-shaded during the motion.
+ImageView**, not its clickable FrameLayout. The ImageView inherits pressed and
+enabled state through `duplicateParentState`; the parent keeps a fixed size,
+position and click target. While enabled and pressed, the image's X/Y scale grows
+to 1.10 over 110ms; on release/cancel it returns to 1.0 over 260ms with a small
+overshoot. The circle and glyph scale around their own center. Repeated presses
+interrupt the current animation; disabled state cannot grow the image. System
+animator duration scale applies. There is no polling, bitmap frame stream or
+delayed playback action. The glass texture scales during this brief pulse rather
+than being re-shaded every frame.
 
-The cover is a separate sibling with no StateListAnimator, pivot change,
-rotation, translation or scale action. Root/cover state animators are explicitly
-null, and ancestor child clipping is disabled so only the control can grow.
-The same shared record bitmap is reused for play/pause changes; its dimensions
-and center remain unchanged. The tiny spindle dot is removed from both rendered
-artwork and the initial/picker vector. Existing cover-open and playback actions
-are retained. This controls the widget's own motion, not any extra feedback a
-third-party launcher may independently apply to the entire host view.
+The root no longer uses the special **`android.R.id.background`** identifier,
+which advertised the full artwork hierarchy as the widget background. That
+identifier now belongs only to the small playback ImageView, so hosts using the
+background as their animation target receive the control rather than the whole
+turntable. The root has its own `widget_turntable_root` ID used solely for square
+centering, and root, album and clickable control parent have no StateListAnimator.
+This also keeps the app's local animation independent from hit-area/layout
+changes. The control's transparent oval outline and `clipToOutline=true` opt out
+of Launcher3's automatic **host-wide** rounded-corner clipping, so declaring the
+control as background must not crop the entire cover down to its bounds. See
+[Launcher3 RoundedCornerEnforcement](https://github.com/Launcher3-dev/Launcher3/blob/main/src/com/android/launcher3/widget/RoundedCornerEnforcement.java).
+
+The cover remains a separate static sibling with the same bitmap and dimensions
+across play/pause, and the center dot remains removed from rendered and preview
+artwork. Existing cover-open and playback callbacks are unchanged. The previous
+container-only animator did not prevent movement reported on the user's
+launcher. The new background targeting and visual-only animation need device
+verification too: third-party hosts can independently animate their own parent
+view, which a RemoteViews provider cannot universally prohibit.
 
 The square-padding helper is shared with Expressive, whose existing 2dp inset
 is preserved. Only Turntable opts into zero internal padding.

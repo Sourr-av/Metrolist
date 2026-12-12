@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RemoteViews: transparent square, circular record, one southwest playback target. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/background"
+    android:id="@+id/widget_turntable_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr"
@@ -38,12 +38,20 @@
             android:clickable="true"
             android:contentDescription="@string/play_pause"
             android:focusable="true"
-            android:stateListAnimator="@animator/widget_turntable_playback_press">
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:stateListAnimator="@null">
+            <!-- Only this visual is the widget background/animation target. The clickable
+                 parent and album remain fixed; duplicateParentState supplies pressed state. -->
             <ImageView
-                android:id="@+id/widget_turntable_play_pause"
+                android:id="@android:id/background"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
+                android:duplicateParentState="true"
+                android:background="@drawable/widget_turntable_control_outline"
+                android:clipToOutline="true"
+                android:stateListAnimator="@animator/widget_turntable_playback_press"
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_turntable_play_preview" />
         </FrameLayout>

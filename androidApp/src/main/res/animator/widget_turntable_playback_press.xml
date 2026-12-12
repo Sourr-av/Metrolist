@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher-local press/release feedback on the playback control only. -->
+<!-- Launcher-local feedback on the playback ImageView, never its fixed parent or cover. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="true" android:state_pressed="true">
         <set android:ordering="together">
