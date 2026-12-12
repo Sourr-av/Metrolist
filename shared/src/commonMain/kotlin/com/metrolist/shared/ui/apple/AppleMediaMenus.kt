@@ -29,7 +29,7 @@ internal fun AppleMediaMenuContent(model: MediaMenuModel) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ExpressiveMediaMenuHeader(title = model.title, subtitle = model.subtitle, subtitleLinks = model.subtitleLinks,
                 thumbnail = model.thumbnail, thumbnailAspectRatio = model.thumbnailAspectRatio,
-                fallbackIcon = model.fallbackIcon, isExplicit = model.isExplicit, artistId = model.artistId,
+                fallbackIcon = model.fallbackIcon?.let(::appleMenuSymbol), isExplicit = model.isExplicit, artistId = model.artistId,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             model.description?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = AppleStyleTypography.caption, color = AppleStyleColors.Muted, modifier = Modifier.padding(horizontal = 24.dp))
@@ -59,7 +59,7 @@ internal fun AppleMenuActionGroup(actions: List<PlayerMenuAction>, modifier: Mod
                                 modifier = Modifier.padding(top = 3.dp)) }
                         }
                         if (action.selected == true) Icon(AppleIcons.Checkmark, null, Modifier.size(16.dp), tint = Color.White)
-                        PlayerMenuActionIcon(action, Modifier.size(22.dp))
+                        PlayerMenuActionIcon(action.copy(icon = appleMenuSymbol(action.icon)), Modifier.size(22.dp))
                     }
                 }
                 if (index < actions.lastIndex) HorizontalDivider(Modifier.padding(start = 18.dp), color = Color.White.copy(alpha = 0.09f))

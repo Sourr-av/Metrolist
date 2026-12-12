@@ -57,7 +57,7 @@ Search now renders its list across the viewport and overlays the footer without 
 
 The glass scene is recorded from Search's list (excluding its own footer), or from the normal navigation page for the other bottom dock routes. Recording guards prevent recursive self-sampling during retained-page transitions. The existing platform blur boundary is used; pre-31 Android avoids sharp text bleeding through an unblurred sample and uses a high-contrast filled fallback. No added dependency, screenshot polling, pixel readback per frame or Android API in commonMain. Graphics layers live with the remembered host composition. This path needs Android rendering/performance verification.
 
-Search, Home, Library, Voice and placeholder music icons now use original rounded-stroke 24-unit drawings (`AppleChromeIcons`), not favicons or copied system assets. Modern Search's host navigation/root background is explicitly black so its status-clock region no longer reveals the theme's different surface colour. Legacy/desktop/rail paths retain their existing rendering.
+Search, Home, Library, Voice and placeholder music icons initially used original rounded-stroke 24-unit drawings (`AppleChromeIcons`). Those drawings are superseded by the requested [SF Symbols subset](apple-sf-symbols.md). Modern Search's host navigation/root background is explicitly black so its status-clock region no longer reveals the theme's different surface colour. Legacy/desktop/rail paths retain their existing rendering.
 
 The compact music pill gets the same sampled glass surface, but **its artwork source/blur treatment is not changed**: the user clarified that the reflected artwork problem belongs to the full-screen player. No mini artwork request or playback behavior was replaced.
 

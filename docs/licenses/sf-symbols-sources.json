@@ -1,0 +1,343 @@
+{
+  "repository": "https://github.com/cosmictaserdev-creator/Jetpack_SF_Symbols",
+  "revision": "f2d22ed50937183de95b6e356e30ed2841e136ad",
+  "generated_file": "shared/src/commonMain/kotlin/com/metrolist/shared/ui/apple/symbols/SfSymbolVectors.kt",
+  "symbols": {
+    "AirplayAudio": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFAirplayAudio.kt",
+      "git_blob": "ea5d624d512aed1857e1d7eafb75790f94e0b8c5",
+      "viewport_width": 25.9668,
+      "viewport_height": 25.6348
+    },
+    "ArrowClockwise": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFArrowClockwise.kt",
+      "git_blob": "dbc335860c0b41bbcb46d55b394a0b35aff61fb7",
+      "viewport_width": 22.4219,
+      "viewport_height": 30.0098
+    },
+    "ArrowDownCircle": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFArrowDownCircle.kt",
+      "git_blob": "7ebfb3244a51c03f546dcdfd22cbb95dbc9497ef",
+      "viewport_width": 25.8008,
+      "viewport_height": 25.459
+    },
+    "BackwardFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFBackwardFill.kt",
+      "git_blob": "da8bd183e6c069cfa572d11113eaf37f53d17156",
+      "viewport_width": 36.4648,
+      "viewport_height": 18.9746
+    },
+    "Bell": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFBell.kt",
+      "git_blob": "8338e455605060959a241b4c07ec5e8c439415b3",
+      "viewport_width": 23.916,
+      "viewport_height": 25.7715
+    },
+    "BellBadge": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFBellBadge.kt",
+      "git_blob": "0c0a6ecfcf8a8fb7990bdd10e3f320dc2e695e0f",
+      "viewport_width": 23.916,
+      "viewport_height": 29.0527
+    },
+    "BubbleLeftAndBubbleRight": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFBubbleLeftAndBubbleRight.kt",
+      "git_blob": "2fad26b1bc867dc39924b09329d729538c31c6d8",
+      "viewport_width": 35.5469,
+      "viewport_height": 28.1543
+    },
+    "Checkmark": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFCheckmark.kt",
+      "git_blob": "0c8fbcb73681cd2fdbfe603a0b5996b91d936c5a",
+      "viewport_width": 21.6797,
+      "viewport_height": 21.8262
+    },
+    "CheckmarkCircleFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFCheckmarkCircleFill.kt",
+      "git_blob": "07ff94369422de13d3bf91bb2f33ca9a87293137",
+      "viewport_width": 25.8008,
+      "viewport_height": 25.459
+    },
+    "ChevronDown": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFChevronDown.kt",
+      "git_blob": "01255f244f2c73ea0580ea7a55e3086712c90f3c",
+      "viewport_width": 21.6895,
+      "viewport_height": 12.959
+    },
+    "ChevronLeft": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFChevronLeft.kt",
+      "git_blob": "a317dc14f7650ddb01db5a5bc90f3cc106a6d02d",
+      "viewport_width": 15.5957,
+      "viewport_height": 21.3184
+    },
+    "ChevronRight": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFChevronRight.kt",
+      "git_blob": "bd473b2f6d536711a5adf800fe1e4c08b1743bfc",
+      "viewport_width": 14.873,
+      "viewport_height": 21.3184
+    },
+    "Clock": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFClock.kt",
+      "git_blob": "ae4601dd6b8c56886d502dcaac671f3b6def4cc8",
+      "viewport_width": 25.8008,
+      "viewport_height": 25.459
+    },
+    "DotRadiowavesLeftAndRight": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFDotRadiowavesLeftAndRight.kt",
+      "git_blob": "874ccdc8f0cce7a0ba1b64e6585b5370e7a27dc2",
+      "viewport_width": 32.1387,
+      "viewport_height": 22.3609
+    },
+    "Ellipsis": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFEllipsis.kt",
+      "git_blob": "216dc87458f437b521324b639c7d8872f5de8a0f",
+      "viewport_width": 23.1641,
+      "viewport_height": 4.58008
+    },
+    "EyeSlash": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFEyeSlash.kt",
+      "git_blob": "a20c59d73c2f11c405fe0aaa0d349f48c0f5b934",
+      "viewport_width": 34.4141,
+      "viewport_height": 26.5528
+    },
+    "ForwardFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFForwardFill.kt",
+      "git_blob": "085ac8e4c4ef2b609a6942b753926ec8570cfe42",
+      "viewport_width": 35.7422,
+      "viewport_height": 18.9746
+    },
+    "HandThumbsup": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFHandThumbsup.kt",
+      "git_blob": "d70db0d5e0a420b60e9adb1f72f18854ce4e9d9e",
+      "viewport_width": 25.0977,
+      "viewport_height": 27.4121
+    },
+    "Headphones": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFHeadphones.kt",
+      "git_blob": "31ce3ac32d71103e4aaf15d2d7de4629d1595cc1",
+      "viewport_width": 25.6934,
+      "viewport_height": 26.3379
+    },
+    "Heart": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFHeart.kt",
+      "git_blob": "07ab6144184570fc556c9f779c20b959c6fe885b",
+      "viewport_width": 25.0879,
+      "viewport_height": 23.4668
+    },
+    "HeartFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFHeartFill.kt",
+      "git_blob": "6700ffde1843a79eff12743831a566b2b8d5c901",
+      "viewport_width": 25.0879,
+      "viewport_height": 23.4668
+    },
+    "House": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFHouse.kt",
+      "git_blob": "ee97637669a63663d8d9c5277d539a09339086d6",
+      "viewport_width": 29.8242,
+      "viewport_height": 26.2207
+    },
+    "InfoCircle": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFInfoCircle.kt",
+      "git_blob": "24c28b8b6bc3010eb35c622f28d134ff5ef03b8d",
+      "viewport_width": 25.8008,
+      "viewport_height": 25.459
+    },
+    "ListBullet": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFListBullet.kt",
+      "git_blob": "1f7240de59c856f318968abd2be046f1108268fd",
+      "viewport_width": 25.4785,
+      "viewport_height": 18.1934
+    },
+    "Magnifyingglass": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFMagnifyingglass.kt",
+      "git_blob": "69af1d6aff63a560d7a8b9a5828df5b066a8c519",
+      "viewport_width": 24.7656,
+      "viewport_height": 24.6387
+    },
+    "Microphone": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFMicrophone.kt",
+      "git_blob": "1bd90fbc927247958125adf984430a5d2395fcee",
+      "viewport_width": 17.959,
+      "viewport_height": 28.6621
+    },
+    "Minus": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFMinus.kt",
+      "git_blob": "42d96ba2de261604a732342ba3b14b0dd2cd35c6",
+      "viewport_width": 20.918,
+      "viewport_height": 1.94336
+    },
+    "MusicNote": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFMusicNote.kt",
+      "git_blob": "aaf716574e306ca684f6f3a4905f8d1724e0f35c",
+      "viewport_width": 15.3711,
+      "viewport_height": 25.5762
+    },
+    "Nosign": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFNosign.kt",
+      "git_blob": "3de70681e0df8405c05329d8c0323dea70626c13",
+      "viewport_width": 25.8008,
+      "viewport_height": 25.459
+    },
+    "PauseFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPauseFill.kt",
+      "git_blob": "da2eef99c7d9d07122aa9aaefa6761adff40a3db",
+      "viewport_width": 15.1953,
+      "viewport_height": 20.5566
+    },
+    "Pencil": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPencil.kt",
+      "git_blob": "9a57c5d23dd8c2607c0098fa708c6fda43fb8ea9",
+      "viewport_width": 20.3949,
+      "viewport_height": 19.9823
+    },
+    "Person2": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPerson2.kt",
+      "git_blob": "a841826a5d3bc445b448e769293a4dbb0ba5e988",
+      "viewport_width": 37.666,
+      "viewport_height": 26.2207
+    },
+    "PersonCropCircle": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPersonCropCircle.kt",
+      "git_blob": "17c171018eff1f52dbe9adabae3ce67f2fdc9a43",
+      "viewport_width": 25.8008,
+      "viewport_height": 25.459
+    },
+    "PinFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPinFill.kt",
+      "git_blob": "ec931f7be1b892744388876034b7d85ec18e27df",
+      "viewport_width": 19.4434,
+      "viewport_height": 29.9316
+    },
+    "PinSlash": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPinSlash.kt",
+      "git_blob": "6a8ecbb7e20f882947e1f1649d246cd4bf84d24a",
+      "viewport_width": 28.0518,
+      "viewport_height": 29.9316
+    },
+    "PlayFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPlayFill.kt",
+      "git_blob": "15b9acbea7dac941a1e2657d8a457a5de6d4e8dc",
+      "viewport_width": 20.6934,
+      "viewport_height": 20.8691
+    },
+    "Plus": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFPlus.kt",
+      "git_blob": "2fb8aa77c543a901f078dfb87be5b206b08ca34b",
+      "viewport_width": 20.918,
+      "viewport_height": 20.5762
+    },
+    "QuoteBubble": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFQuoteBubble.kt",
+      "git_blob": "c1fecc1a359adc1ead46e40c35905a098f0a7189",
+      "viewport_width": 27.8711,
+      "viewport_height": 27.2754
+    },
+    "RectangleStackBadgePlus": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFRectangleStackBadgePlus.kt",
+      "git_blob": "ce11ffb21a3284d5b417c16386b12e7a0062ec41",
+      "viewport_width": 40.752,
+      "viewport_height": 34.4434
+    },
+    "Repeat": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFRepeat.kt",
+      "git_blob": "a9ebc2a019a7241e909c5b87346a84d94451c8d3",
+      "viewport_width": 26.5137,
+      "viewport_height": 22.041
+    },
+    "Repeat1": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFRepeat1.kt",
+      "git_blob": "1aff39824f047b09bb83f6423d92ac99192697ce",
+      "viewport_width": 26.5625,
+      "viewport_height": 22.7246
+    },
+    "Shuffle": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFShuffle.kt",
+      "git_blob": "fb040d63460e24b30fcea8db414852b8e2c7d088",
+      "viewport_width": 28.5645,
+      "viewport_height": 22.373
+    },
+    "SliderHorizontal3": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFSliderHorizontal3.kt",
+      "git_blob": "17ace05bc68808253da6d6230a0bed4078f2781d",
+      "viewport_width": 25.4785,
+      "viewport_height": 21.2793
+    },
+    "SpeakerSlashFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFSpeakerSlashFill.kt",
+      "git_blob": "c2d0546a01ef99e5a911a47311632cb80ce4ef5a",
+      "viewport_width": 25.5811,
+      "viewport_height": 27.7979
+    },
+    "SpeakerWave1Fill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFSpeakerWave1Fill.kt",
+      "git_blob": "2fb3f644305cdfb7e14c119120f6dd1bb3109df2",
+      "viewport_width": 22.4902,
+      "viewport_height": 21.9434
+    },
+    "SpeakerWave3Fill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFSpeakerWave3Fill.kt",
+      "git_blob": "6e7a67e6e797a87fe4929dd0ed8169ad6db8aaa2",
+      "viewport_width": 33.5938,
+      "viewport_height": 24.2603
+    },
+    "SquareAndArrowUp": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFSquareAndArrowUp.kt",
+      "git_blob": "c2600c0583dc0fce018e4590e69511cc3c4f179c",
+      "viewport_width": 22.4512,
+      "viewport_height": 34.1699
+    },
+    "SquareStack": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFSquareStack.kt",
+      "git_blob": "0010dfd93fcc8a51dabf3d1f553874b7103da510",
+      "viewport_width": 26.3379,
+      "viewport_height": 32.8418
+    },
+    "Star": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFStar.kt",
+      "git_blob": "be6b219ed7b2e8acd1d548d64c2e61fef3a2adde",
+      "viewport_width": 28.0136,
+      "viewport_height": 28.1738
+    },
+    "StarFill": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFStarFill.kt",
+      "git_blob": "53a6580594634dd81f7fcb71d5819fe2396626f4",
+      "viewport_width": 28.0136,
+      "viewport_height": 28.1738
+    },
+    "TextAppend": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFTextAppend.kt",
+      "git_blob": "24aefde063f9e30e97dc32ede4d308a0125b10b0",
+      "viewport_width": 25.4785,
+      "viewport_height": 21.5332
+    },
+    "TextBadgePlus": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFTextBadgePlus.kt",
+      "git_blob": "d1fec0cfd5c132ed8e9943fba70791bcdb71e9df",
+      "viewport_width": 25.4785,
+      "viewport_height": 25.7324
+    },
+    "TextLineFirstAndArrowtriangleForward": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFTextLineFirstAndArrowtriangleForward.kt",
+      "git_blob": "18327d262f6eeac70cfd1920ec0258a3a4d4c3b0",
+      "viewport_width": 37.8223,
+      "viewport_height": 26.8057
+    },
+    "Trash": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFTrash.kt",
+      "git_blob": "50dd72a764829e78379d2eb8f3b030f87525454a",
+      "viewport_width": 24.5703,
+      "viewport_height": 30.0293
+    },
+    "Tv": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFTv.kt",
+      "git_blob": "089607850c0ef8f1aac3c427726781f0d8823058",
+      "viewport_width": 31.3477,
+      "viewport_height": 24.6191
+    },
+    "Xmark": {
+      "source": "sfsymbols/src/commonMain/kotlin/composables/sfsymbols/monochrome/SFXmark.kt",
+      "git_blob": "bb40c04d6dacd67125bd449c3774751f60e99ba2",
+      "viewport_width": 20.1197,
+      "viewport_height": 19.7779
+    }
+  }
+}
