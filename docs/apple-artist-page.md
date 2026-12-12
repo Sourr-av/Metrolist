@@ -202,3 +202,29 @@ Phase two commits **one immutable optional-visual group** after the verified her
 The square hero frame, name/listener positions, stretch/scroll behavior, stable lazy keys/list state and browse sections do not change size at artwork reveal. While a refresh or policy relookup is pending, the last completed visual group stays in place rather than reverting the page to a loading screen or partially replacing header assets. New artist IDs reset the group. Video still uses the established still/neutral fallback until its first frame; permission filtering and error fallback remain, and no video-first-frame wait is added to core content. Existing timeout/cancellation, verified identity rules, native-photo decode sizes, caches and fallback policies are unchanged. Legacy/TV/desktop renderers are untouched.
 
 Static Kotlin syntax/import/argument/resource checks and `git diff --check` only; no builds/tests/device/network timing measurements. Device checks: cold/cached artist, slow/missing art, slow/missing biography/logo/backdrop, image/video settings, manual scrolling before art arrives (no jump), title-to-logo transition, artist A → B, refresh with existing content, offline/error/back navigation, Top Songs playback and section pagination. Confirm one usable core reveal followed by one coordinated header-art update rather than unrelated initial pop-ins.
+
+### Short biography: lower the identity block into unused space
+
+When the real nonblank biography fits in its collapsed three lines, the modern
+artist page lowers the name/wordmark, monthly listeners and biography together
+by **24dp**. This reuses 24dp of the otherwise empty 32dp Show More action slot:
+the hero's content-only extension grows by that amount and the short bio's empty
+action reservation shrinks by exactly the same amount. The actions and song
+shelves therefore retain their overall start position rather than acquiring a
+new gap. Name/listener spacing, reserved biography lines and text styles remain
+unchanged. The photo/video square, pull stretch, backdrop and scroll-blur basis
+do not grow or move; only the identity content sits lower over the continuation.
+
+Classification uses TextMeasurer with the actual caption style, available width
+minus the existing 24dp side insets, current font scale and three-line ellipsis
+layout. There is no character-count heuristic. Missing/pending bios do not
+borrow space, and overflowing/expandable bios retain their previous layout and
+Show More/Less behavior. When a short optional biography arrives with the visual
+group, its redistribution animates over the same 320ms as that reveal rather
+than appearing as a one-frame padding change. No additional metadata request or
+independent loading phase is added.
+
+Static Kotlin syntax/import/named-argument, parameter/call-site and whitespace
+inspection only; no builds or tests. Device review: one/two/three-line bios,
+long expandable and absent bios, late metadata, wordmarks, narrow screens and
+large text; confirm name/listeners/bio move together and Play/Top Songs do not.

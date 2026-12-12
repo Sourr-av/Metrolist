@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.apple
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -16,6 +17,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
@@ -129,11 +134,23 @@ internal fun AppleArtistPage(
         BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
             val baseHeroHeight = maxWidth
             val density = LocalDensity.current
+            val bioMeasurer = rememberTextMeasurer()
+            // Use the real collapsed text layout, including width/font scaling, not a
+            // character limit. Short bios have no Show More action, leaving room below.
+            val shortBiography = !visibleDescription.isNullOrBlank() && !bioMeasurer.measure(
+                text = AnnotatedString(visibleDescription.orEmpty()), style = AppleStyleTypography.caption,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = with(density) { (maxWidth - 48.dp).roundToPx().coerceAtLeast(1) }),
+            ).hasVisualOverflow
+            val animatedHeaderDrop by animateDpAsState(if (shortBiography) 24.dp else 0.dp,
+                animationSpec = tween(320), label = "artist_short_bio_spacing")
+            // Never borrow the action space from a long/expandable biography.
+            val headerDrop = if (shortBiography) animatedHeaderDrop else 0.dp
             val baseHeroPx = with(density) { baseHeroHeight.toPx() }
             val stretch = rememberArtistHeroStretch(listState, baseHeroPx)
             val heroScrollPx = {
                 if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat()
-                else baseHeroPx + with(density) { ArtistHeroContentExtension.toPx() }
+                else baseHeroPx + with(density) { (ArtistHeroContentExtension + headerDrop).toPx() }
             }
             AppleArtistBackdrop(backdrop, heroHeightPx = { baseHeroPx + stretch.extraPx }, heroScrollPx = heroScrollPx,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visualProgress }.appleButtonGlassSource())
@@ -142,7 +159,7 @@ internal fun AppleArtistPage(
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
                 item(key = "modern_artist_hero") {
                     val blurProgress = artistHeroScrollBlurProgress(heroScrollPx(), baseHeroPx)
-                    Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
+                    Box(Modifier.fillMaxWidth().height(baseHeroHeight + ArtistHeroContentExtension + headerDrop + with(density) { stretch.extraPx.toDp() }).clipToBounds()) {
                         if (visibleMedia?.bitmap != null || videoUrl != null) {
                             AppleArtistHeroArtwork(visibleMedia?.bitmap, Modifier.appleButtonGlassSource().fillMaxWidth()
                                 .height(baseHeroHeight + with(density) { stretch.extraPx.toDp() })
@@ -183,7 +200,7 @@ internal fun AppleArtistPage(
                     // fake text or a new shimmer. Late metadata can't push the song shelves.
                     Box(Modifier.graphicsLayer {
                         alpha = if (initialDescription.isNullOrBlank()) visualProgress else 1f
-                    }) { AppleArtistBio(artist.id, visibleDescription.orEmpty()) }
+                    }) { AppleArtistBio(artist.id, visibleDescription.orEmpty(), reclaimedHeaderSpace = headerDrop) }
                 }
                 if (isLoading || errorMessage != null) item(key = "modern_artist_status") {
                     Column(Modifier.padding(20.dp)) {
