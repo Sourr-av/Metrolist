@@ -142,3 +142,23 @@ METROLIST_PACKAGE=com.metrolist.music.benchmark bash scripts/capture_android_int
 Capture a first interaction and then a separate repeat run with the same screen refresh setting, content and thermal conditions. Record where the stops occur, including whether list order/height actually changes. If only the current debug installation reproduces the problem, its capture remains useful diagnostically, but is not a release-performance comparison. Keep traces local until reviewed for timing/process/window metadata.
 
 Validation for this follow-up is static only: Kotlin syntax/import/named-argument review, shell syntax and diff checks. No Gradle build, UI/motion tests, phone capture, measured frame-rate improvement or resolved-stutter claim is made.
+
+
+## Sign-in browser input follow-up
+
+The optimized guest installation was reported smooth, including the player. The next report was severe sign-in-page stutter that prevented typing. Empty guest Search/Library content and the optimized build remain confounding factors; the guest result does not establish signed-in performance.
+
+The modern root's dock sampling modifier previously wrapped every non-Search page, including Login's native Android WebView. It remained attached while the keyboard hid the dock. Login, Switch channel and Token login now omit this recording source. Dock/mini-player controls keep their existing geometry and use their existing unsampled material fallback on these routes. Home, Search, Library and player motion/sampling are unchanged. This removes an unnecessary credential-page recording path; no device trace establishes it as the only cause of the typing stalls.
+
+Login's browser viewport now applies Compose IME padding, so the keyboard reserves space instead of covering the bottom of the browser. This does not recreate the WebView, reload its URL or request focus on every keystroke. Login redirects, trusted-origin checks, cookie extraction, account selection, credential validation, screenshot blocking and TV-specific focus handling remain unchanged.
+
+Validation is static Kotlin syntax/import/named-argument review and diff checks only. No Gradle build, UI test, WebView/IME device reproduction or measured speedup. Check email/password-field responsiveness without sharing their contents, keyboard show/hide, Back, verification and channel selection in the same optimized installation. Also check TV input and return to Home/player. Do not capture credentials, account URLs, browser contents or sign-in traces while entering email, passwords or verification codes.
+
+
+## Player proportions and artwork-source inspection
+
+The user reported a vertically stretched player and was unsure whether a different cover image caused that impression. Source inspection found vertical-only scaling of the entire sheet while the modern spring exceeded its expanded anchor. The overshoot now applies the same scale to both axes, with the existing top-centred origin and translation. This preserves image/text proportions during that portion of motion. Spring parameters, anchor range, artwork handoff, clipping and resting layout are unchanged. At rest the scale remains one; a persistent distortion after settling needs a player screenshot/device inspection rather than attribution to this transient scale.
+
+`LocalArtworkProvider` still defaults to `YouTubeArtworkProvider`, which passes through the song's display thumbnail. No replacement provider is wired in the current sources. The default provider file is unchanged since its introduction at `532bc14`, so the recent performance revisions did not switch it away from Apple. Apple artist imagery and the separate animated-cover machinery do not establish an Apple still-cover source for this player. No artwork-source policy, lookup request or cached cover was changed in this follow-up.
+
+Static Kotlin syntax/import/named-argument and whitespace checks only. No build, UI/motion test, device screenshot comparison or performance measurement. On-device checks must cover opening overshoot, reversed gestures, fully settled square artwork, lyrics/queue, landscape, legacy player and the sign-in keyboard fix above.

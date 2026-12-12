@@ -325,12 +325,14 @@ fun BottomSheet(
                         (state.expandedBound - state.value)
                             .toPx()
                             .coerceAtLeast(0f)
-                    // Let the modern spring pass the anchor instead of hitting a hard stop.
-                    // Stretch from the top so its lower edge still covers the viewport.
+                    // Let the modern spring pass the anchor without distorting artwork or text.
+                    // Uniform top-centred zoom keeps its lower edge covering the viewport.
                     val overshoot = if (liquidMotion) (state.value - state.expandedBound).toPx().coerceAtLeast(0f) else 0f
+                    val overshootScale = 1f + overshoot / size.height.coerceAtLeast(1f)
                     translationY = y - overshoot
                     transformOrigin = TransformOrigin(0.5f, 0f)
-                    scaleY = 1f + overshoot / size.height.coerceAtLeast(1f)
+                    scaleX = overshootScale
+                    scaleY = overshootScale
                     val bounds = container?.bounds
                     val style = container?.style
                     shape =

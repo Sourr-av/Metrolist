@@ -713,6 +713,8 @@ fun MetrolistApp(
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         val useModernNavigationDock = useModernLayout && navigationSuiteType.isNavigationBar && !useDesktopMiniPlayer
         val modernSearchDock = useModernNavigationDock && currentRoute == Screen.Search
+        val isCredentialEntry = currentRoute == Screen.Login || currentRoute == Screen.SwitchChannel ||
+            currentRoute == Screen.TokenLogin
         val modernHomeLayout = useModernNavigationDock && LocalConfiguration.current.screenWidthDp < 600 && !isLandscape
         val modernHomePage = modernHomeLayout && currentRoute == Screen.Home
         val modernLibraryPage = useModernLayout && LocalConfiguration.current.smallestScreenWidthDp < 600 &&
@@ -1436,7 +1438,9 @@ fun MetrolistApp(
                                     Modifier
                                         .fillMaxSize()
                                         .then(
-                                            if (useModernNavigationDock && !modernSearchDock) {
+                                            if (useModernNavigationDock && !modernSearchDock && !isCredentialEntry) {
+                                                // Credential entry, including its native WebView, must not be
+                                                // recorded as a backdrop for the dock. Controls use their fallback.
                                                 // Include the opaque page base in the sample. Blurred transparent
                                                 // text would otherwise leave the original sharp page visible beneath it.
                                                 Modifier.appleGlassSource(dockGlass).background(navigationBackground)
