@@ -273,6 +273,7 @@ android {
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
         // This custom build is updated externally; never advertise upstream APK updates.
         buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+        buildConfigField("Boolean", "BACKDROP_TRIAL", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -316,6 +317,11 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             val useDebugPackage =
                 providers.gradleProperty("benchmarkUseDebugPackage").map { it.toBooleanStrict() }.getOrElse(false)
+            val backdropTrial = providers.gradleProperty("backdropTrial").map { it.toBooleanStrict() }.getOrElse(false)
+            require(!backdropTrial || !useDebugPackage) {
+                "Backdrop trial must use the separate benchmark package; omit benchmarkUseDebugPackage=true."
+            }
+            buildConfigField("Boolean", "BACKDROP_TRIAL", backdropTrial.toString())
             // Opt in to an optimized in-place update of the existing modern debug install.
             applicationIdSuffix = if (useDebugPackage) ".debug.modern" else ".benchmark"
             if (useDebugPackage) manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
@@ -358,6 +364,9 @@ android {
                 .asFile.absolutePath
         getByName("benchmark") {
             kotlin.directories += "src/release/kotlin"
+            if (providers.gradleProperty("backdropTrial").map { it.toBooleanStrict() }.getOrElse(false)) {
+                assets.directories += "src/backdropTrial/assets"
+            }
             manifest.srcFile("src/benchmark/AndroidManifest.xml")
         }
         // The debug source set holds the no-op Sentry reporters.

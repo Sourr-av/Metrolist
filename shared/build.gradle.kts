@@ -324,6 +324,8 @@ kotlin {
             languageSettings.optIn("kotlin.ExperimentalStdlibApi")
         }
         getByName("commonMain") {
+            val backdropTrial = providers.gradleProperty("backdropTrial").map { it.toBooleanStrict() }.getOrElse(false)
+            kotlin.srcDir(if (backdropTrial) "src/backdropTrial/kotlin" else "src/noBackdropTrial/kotlin")
             dependencies {
                 implementation("com.github.nyxiereal.glyphmind:glyphmind:0.1.0")
                 api("com.github.MetrolistGroup.innertubex:innertubex:$innerTubeXVersion")
@@ -336,6 +338,7 @@ kotlin {
                 api(libs.components.resources)
                 implementation(libs.ui.tooling.preview)
                 implementation(libs.liquid)
+                if (backdropTrial) implementation(libs.backdrop)
                 implementation(libs.compose.reorderable)
                 implementation(libs.swipe)
                 api(libs.markdown.renderer)

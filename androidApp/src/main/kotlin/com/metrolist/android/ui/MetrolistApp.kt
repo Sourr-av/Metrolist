@@ -727,8 +727,8 @@ fun MetrolistApp(
         val modernRootHeader = modernHomePage || modernLibraryPage
         val navigationBackground =
             if (pureBlack || modernSearchDock || modernRootHeader) Color.Black else MaterialTheme.colorScheme.surface
-        val dockGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
-        val searchGlass = com.metrolist.shared.ui.apple.rememberAppleGlassBackdrop()
+        val dockGlass = rememberAppleGlassBackdrop(backdropTrial = true)
+        val searchGlass = rememberAppleGlassBackdrop(backdropTrial = true)
         val headerGlass = rememberAppleGlassBackdrop()
         var showModernPlaylistCreate by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(modernLibraryPage) {

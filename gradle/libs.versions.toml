@@ -1,5 +1,6 @@
 [versions]
 liquid = "1.1.1"
+backdrop = "2.0.2"
 androidGradlePlugin = "9.5.1"
 androidNdk = "30.0.16248370"
 androidxCore = "1.19.1"
@@ -55,6 +56,7 @@ ktlintGradle = "14.2.0"
 
 [libraries]
 liquid = { module = "io.github.fletchmckee.liquid:liquid", version.ref = "liquid" }
+backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 kotlin-annotations-jvm = { module = "org.jetbrains.kotlin:kotlin-annotations-jvm", version.ref = "kotlin" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }

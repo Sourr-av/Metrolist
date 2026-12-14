@@ -74,6 +74,7 @@ import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.coreModule
+import com.metrolist.shared.ui.apple.AppleBackdropTrial
 import com.metrolist.shared.utils.isCrashReportingAvailable
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.AndroidContextProvider
@@ -167,6 +168,7 @@ class App :
         super.onCreate()
         Timber.plant(AppFailureTree())
         instance = this
+        AppleBackdropTrial.enabled = BuildConfig.BACKDROP_TRIAL
         AndroidContextProvider.applicationContext = applicationContext
         val processName = currentProcessName()
         if (processName == packageName) {

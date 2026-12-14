@@ -59,8 +59,8 @@ fun AppleNavigationDock(
         }
         Row(modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppleGlassSurface(Modifier.size(diameter).applePressResponse(leftInteractions, enabled = enabled)
-                .combinedClickable(enabled = enabled, interactionSource = leftInteractions, indication = null, role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape) {
+            AppleGlassSurface(Modifier.size(diameter).appleDockPressResponse(leftInteractions, enabled = enabled)
+                .combinedClickable(enabled = enabled, interactionSource = leftInteractions, indication = null, role = Role.Button, onClick = { onNavigate(destination) }), shape = CircleShape, backdropTrial = true) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(if (destination == Screen.Library) AppleChromeIcons.Library else AppleChromeIcons.Home,
                     stringResource(if (destination == Screen.Library) Res.string.filter_library else Res.string.home),
@@ -69,10 +69,10 @@ fun AppleNavigationDock(
               }
             if (hasMedia) Spacer(Modifier.weight(1f))
             else AppleDockIdlePlayer(Modifier.weight(1f).fillMaxHeight())
-            AppleGlassSurface(Modifier.size(diameter).applePressResponse(searchInteractions, enabled = enabled)
+            AppleGlassSurface(Modifier.size(diameter).appleDockPressResponse(searchInteractions, enabled = enabled)
                 .semantics { customActions = if (enabled) listOf(CustomAccessibilityAction(recognizeLabel) { onRecognize(); true }) else emptyList() }
                 .combinedClickable(enabled = enabled, interactionSource = searchInteractions, indication = null, role = Role.Button, onClick = { onNavigate(Screen.Search) }, onLongClick = onRecognize),
-                shape = CircleShape) {
+                shape = CircleShape, backdropTrial = true) {
               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(AppleChromeIcons.Search, stringResource(Res.string.search), Modifier.size(AppleDockIconSize), tint = Color.White)
               }
@@ -83,7 +83,7 @@ fun AppleNavigationDock(
 
 @Composable
 private fun AppleDockIdlePlayer(modifier: Modifier) {
-    AppleGlassSurface(modifier.fillMaxWidth().fillMaxHeight()) {
+    AppleGlassSurface(modifier.fillMaxWidth().fillMaxHeight(), backdropTrial = true) {
     Row(Modifier.fillMaxSize().padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(AppleChromeIcons.Music, null, Modifier.size(AppleDockIconSize), tint = AppleStyleColors.Secondary)

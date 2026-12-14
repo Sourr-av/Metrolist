@@ -50,6 +50,12 @@ Use the same local debug keystore that signed the original installation. The pac
 
 A successful in-place update retains the original app's private database, downloaded files, preferences and account credentials. This option changes the package suffix and keeps the original launcher label; it does not change storage paths, schema or migration policy. The separate benchmark installation is untouched. Keep using `assembleBenchmark -PbenchmarkUseDebugPackage=true` for optimized updates to the original app; ordinary `assembleDebug` restores a debuggable build. Do not combine benchmark packaging with debug test tasks in the same Gradle invocation.
 
+#### Separate Backdrop experiment
+
+For the opt-in glass comparison in the separately installed **Metrolist** test app,
+see [Backdrop trial](backdrop-trial.md). It uses the default benchmark package, not
+`benchmarkUseDebugPackage=true`. Normal builds keep the existing renderer.
+
 ### Desktop
 
 ```bash

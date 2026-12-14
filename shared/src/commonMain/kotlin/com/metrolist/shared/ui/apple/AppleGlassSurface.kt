@@ -31,7 +31,10 @@ import io.github.fletchmckee.liquid.rememberLiquidState
 
 /** Wrapper keeps the third-party state out of Android host signatures. */
 @Stable
-class AppleGlassBackdrop internal constructor(internal val state: LiquidState) {
+class AppleGlassBackdrop internal constructor(
+    internal val state: LiquidState,
+    internal val trial: AppleTrialBackdrop?,
+) {
     internal val sourceBounds = mutableStateMapOf<Any, Rect>()
     internal val sourceScreenBounds = mutableStateMapOf<Any, Rect>()
 }
@@ -41,14 +44,16 @@ val LocalAppleGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { nu
 val LocalAppleSearchGlassBackdrop = staticCompositionLocalOf<AppleGlassBackdrop?> { null }
 
 @Composable
-fun rememberAppleGlassBackdrop(): AppleGlassBackdrop {
+fun rememberAppleGlassBackdrop(backdropTrial: Boolean = false): AppleGlassBackdrop {
     val state = rememberLiquidState()
-    return remember(state) { AppleGlassBackdrop(state) }
+    val trial = if (backdropTrial) rememberAppleTrialBackdrop() else null
+    return remember(state, trial) { AppleGlassBackdrop(state, trial) }
 }
 
 /** Only scene nodes are sources. Glass controls are sibling effect nodes, never descendants. */
 fun Modifier.appleGlassSource(source: AppleGlassBackdrop): Modifier =
     then(AppleGlassSourceBoundsElement(source)).liquefiable(source.state)
+        .let { source.trial?.capture(it) ?: it }
 
 private data class AppleGlassSourceBoundsElement(val source: AppleGlassBackdrop) : ModifierNodeElement<AppleGlassSourceBoundsNode>() {
     override fun create() = AppleGlassSourceBoundsNode(source)
@@ -152,6 +157,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
     glassTuning: GlassTuning? = null,
     crossWindow: Boolean = false,
     propagateMinConstraints: Boolean = false,
+    backdropTrial: Boolean = false,
     content: @Composable BoxScope.() -> Unit) {
     val morphSession = popupGlassMorphSession()
     if (morphSession != null) {
@@ -159,7 +165,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
             material = { animatedShape ->
                 AppleGlassSurface(Modifier.fillMaxSize(), shape = shape, sceneKey = sceneKey,
                     shapeProvider = animatedShape, material = material, glassTuning = glassTuning,
-                    crossWindow = crossWindow, content = {})
+                    crossWindow = crossWindow, backdropTrial = backdropTrial, content = {})
             }, propagateMinConstraints = propagateMinConstraints, content = content)
         return
     }
@@ -183,7 +189,10 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
             // Liquid can retain its last recorded layer when no source overlaps. Do not
             // retain that effect node while overlap is invalid or across track changes.
             key(source, sceneKey) {
-                Box(Modifier.matchParentSize().liquid(source.state) {
+                val trial = source.trial.takeIf { backdropTrial }
+                Box(Modifier.matchParentSize().then(if (trial != null)
+                    trial.effect(Modifier) { shapeProvider?.invoke() ?: surfaceShape }
+                else Modifier.liquid(source.state) {
                     appleLiquidMaterial(shapeProvider?.invoke() ?: surfaceShape)
                     if (material == AppleGlassMaterial.Menu) {
                         // Independent text-heavy menu preset, adjustable without changing controls/dialogs.
@@ -225,7 +234,7 @@ internal fun AppleGlassSurface(modifier: Modifier = Modifier, shape: Shape = App
                                 .copy(alpha = tuning.tint.coerceIn(0f, 1f))
                         } else AppleLiquidGlassStyle.Fallback
                     }
-                })
+                }))
             }
         } else {
             Box(Modifier.matchParentSize().background(AppleLiquidGlassStyle.Fallback))
