@@ -139,5 +139,5 @@ fun AppleMiniPlayer(
 
 @Composable
 private fun AppleMiniPlayerGlass(enabled: Boolean, trackId: String, content: @Composable () -> Unit) {
-    if (enabled && LocalApplePlayerMorph.current == null) AppleGlassSurface(Modifier.fillMaxSize(), sceneKey = trackId) { content() } else content()
+    if (enabled && LocalApplePlayerMorph.current == null) AppleGlassSurface(Modifier.fillMaxSize(), sceneKey = trackId, backdropTrial = true) { content() } else content()
 }

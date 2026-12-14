@@ -396,6 +396,7 @@ fun BottomSheet(
                     AppleGlassSurface(
                         modifier = Modifier.graphicsLayer { alpha = 1f - playerMorph.chromeAlpha },
                         shapeProvider = { RoundedCornerShape(30.dp * (1f - state.progress.coerceIn(0f, 1f))) },
+                        backdropTrial = true,
                     ) { }
                 }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
                     val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())

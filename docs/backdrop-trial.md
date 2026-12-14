@@ -8,14 +8,13 @@ which package is installed. Check the test package before updating it.
 ## Build and update the test app
 
 Run from the repository root with the same debug keystore used for the previous test
-installation. These commands deliberately stop if that separate app is absent or the
-APK targets a different package. `apkanalyzer` comes with the Android SDK command-line
-tools and must be on PATH along with `adb`.
+installation. These commands stop if that separate app is absent. The explicit build
+properties target the benchmark package and enable the trial. They need `adb` but not
+`apkanalyzer`.
 
 ```bash
 adb shell pm path com.metrolist.music.benchmark | grep -q '^package:' &&
 ./gradlew :androidApp:assembleBenchmark -PbackdropTrial=true -PbenchmarkUseDebugPackage=false &&
-[ "$(apkanalyzer manifest application-id androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk)" = "com.metrolist.music.benchmark" ] &&
 adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
 ```
 
@@ -32,14 +31,17 @@ the old test installation before installing anything.
 Use the Modern layout on an Android 13 or newer phone. The existing Home/Library and
 Search dock circles use Backdrop 2.0.2 lens rendering and a spring press response with
 bounded directional stretch and a finger-following highlight. The idle middle pill
-also uses Backdrop. Touch targets, icon size, dock spacing and destinations stay the
-same. This is a renderer/interaction comparison, not a new sliding-tab navigation
-layout. It adapts the upstream catalog button rather than importing an official
+also uses Backdrop. The playing mini-player now uses Backdrop for its background,
+including the single material layer that follows the existing expansion and fades
+out as the full-player chrome appears. Its bounds, corner interpolation, fade timing,
+artwork/text handoff, playback controls and gestures are unchanged. No second lens or
+whole-pill press animation is added. Touch targets, icon size, dock spacing and
+destinations stay the same. This is a renderer/interaction comparison, not a new
+sliding-tab navigation layout. It adapts the upstream catalog button rather than importing an official
 high-level button component.
 
-The playing mini-player and its expansion, menus, dialogs, Search footer, full player
-and widgets retain their current rendering. Saved Liquid tuning remains untouched;
-the trial uses the catalog's 2 dp blur and 12/24 dp lens preset rather than pretending
+Menus, dialogs, Search footer, full-player chrome and widgets retain their current
+rendering. Saved Liquid tuning remains untouched. The trial uses the catalog's 2 dp blur and 12/24 dp lens preset rather than pretending
 Liquid's numeric settings map directly to Backdrop. Older Android versions use the
 existing Liquid/fallback path.
 
@@ -61,13 +63,17 @@ No main-app port is enabled by this change.
   action and keyboard activation still work.
 - Start playback, expand/collapse the player, enter/leave Search and rotate the phone.
   Hidden or disabled dock buttons must not respond. The playing mini-player keeps its
-  existing shape and motion.
+  existing shape and motion. Check the background under the playing pill while scrolling,
+  then slowly drag it open and closed. The same Backdrop layer must follow its bounds
+  and fade without a stationary second lens or a renderer switch mid-animation. Repeat
+  with quick expand/collapse reversals, track changes, missing artwork and Search.
 - Compare scrolling and touch feedback with the normal build. No performance or visual
   improvement is claimed until this device comparison has been done.
 - Open **Metrolist KMP Debug** separately and check that its session and current glass
   remain unchanged.
 
-No builds, automated tests or device verification were run when adding this trial.
+The mini-player extension was inspected statically only. No agent builds, automated
+tests or device verification were run for that extension.
 
 ## Attribution
 
