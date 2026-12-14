@@ -1,8 +1,9 @@
 # Separate Android Backdrop trial
 
 The existing benchmark build installs as **Metrolist**, package
-`com.metrolist.music.benchmark`. The main modern debug app is **Metrolist KMP Debug**,
-package `com.metrolist.music.debug.modern`. A launcher label alone cannot establish
+`com.metrolist.music.benchmark`. The main modern debug app is **Music**, previously
+**Metrolist KMP Debug**, package `com.metrolist.music.debug.modern`. A launcher label
+alone cannot establish
 which package is installed. Check the test package before updating it.
 
 ## Build and update the test app
@@ -69,7 +70,7 @@ No main-app port is enabled by this change.
   with quick expand/collapse reversals, track changes, missing artwork and Search.
 - Compare scrolling and touch feedback with the normal build. No performance or visual
   improvement is claimed until this device comparison has been done.
-- Open **Metrolist KMP Debug** separately and check that its session and current glass
+- Open **Music** separately and check that its session and current glass
   remain unchanged.
 
 The mini-player extension was inspected statically only. No agent builds, automated

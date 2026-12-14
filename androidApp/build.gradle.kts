@@ -324,7 +324,7 @@ android {
             buildConfigField("Boolean", "BACKDROP_TRIAL", backdropTrial.toString())
             // Opt in to an optimized in-place update of the existing modern debug install.
             applicationIdSuffix = if (useDebugPackage) ".debug.modern" else ".benchmark"
-            if (useDebugPackage) manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
+            if (useDebugPackage) manifestPlaceholders["appLabel"] = "Music"
             isDebuggable = false
             isProfileable = true
             matchingFallbacks += "release"
@@ -338,7 +338,7 @@ android {
         debug {
             // Keep this UI test build separate from debug installs with newer databases.
             applicationIdSuffix = ".debug.modern"
-            manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
+            manifestPlaceholders["appLabel"] = "Music"
         }
     }
 
@@ -354,6 +354,7 @@ android {
     }
 
     sourceSets {
+        getByName("debug").res.directories += "src/musicBranding/res"
         getByName("test").resources.directories +=
             rootProject
                 .project(
@@ -364,6 +365,9 @@ android {
                 .asFile.absolutePath
         getByName("benchmark") {
             kotlin.directories += "src/release/kotlin"
+            if (providers.gradleProperty("benchmarkUseDebugPackage").map { it.toBooleanStrict() }.getOrElse(false)) {
+                res.directories += "src/musicBranding/res"
+            }
             if (providers.gradleProperty("backdropTrial").map { it.toBooleanStrict() }.getOrElse(false)) {
                 assets.directories += "src/backdropTrial/assets"
             }

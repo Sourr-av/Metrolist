@@ -36,7 +36,7 @@ enum class AppIcon(
     ORIGINAL(
         aliasName = "MainActivityOriginal",
         labelRes = Res.string.app_icon_original,
-        previewRes = R.drawable.ic_launcher_foreground,
+        previewRes = R.drawable.app_icon_original_preview,
         previewBackgroundRes = R.drawable.app_icon_original_background,
         enabledByDefault = true,
     ),

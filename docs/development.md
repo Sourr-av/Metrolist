@@ -48,7 +48,27 @@ adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
 
 Use the same local debug keystore that signed the original installation. The package check prevents installing into a fresh profile when the expected original app is absent. Android requires matching signing certificates and an allowed version code before replacing the app. If installation fails, stop and inspect the error. Do not uninstall, clear storage, force a version downgrade, or bypass the database version guard.
 
-A successful in-place update retains the original app's private database, downloaded files, preferences and account credentials. This option changes the package suffix and keeps the original launcher label; it does not change storage paths, schema or migration policy. The separate benchmark installation is untouched. Keep using `assembleBenchmark -PbenchmarkUseDebugPackage=true` for optimized updates to the original app; ordinary `assembleDebug` restores a debuggable build. Do not combine benchmark packaging with debug test tasks in the same Gradle invocation.
+A successful in-place update retains the original app's private database, downloaded files, preferences and account credentials. This option uses the main debug package and its Music launcher branding; it does not change storage paths, schema or migration policy. The separate benchmark installation is untouched. Keep using `assembleBenchmark -PbenchmarkUseDebugPackage=true` for optimized updates to the original app; ordinary `assembleDebug` restores a debuggable build. Do not combine benchmark packaging with debug test tasks in the same Gradle invocation.
+
+#### Music branding for the main debug installation
+
+The main debug package `com.metrolist.music.debug.modern`, previously labelled
+**Metrolist KMP Debug**, is now labelled **Music**. Both `assembleDebug` and
+`assembleBenchmark -PbenchmarkUseDebugPackage=true` use the same branding resources
+from `androidApp/src/musicBranding/res`. The package ID, signing configuration and
+launcher alias names are unchanged, so use an in-place update rather than uninstalling.
+
+The default icon uses the CD-case image supplied for this custom build as
+`image-48.png`, resized to a 512-pixel lossless WebP without redrawing. The adaptive
+foreground is padded on black to fit launcher masks. Themed icons use a simple
+monochrome CD-case outline instead of the photograph. Turn off themed icons in the
+launcher to see the full-colour image.
+
+Existing icon preferences are preserved. If another icon was previously selected,
+choose **Original** in the app-icon settings to use the CD image. Its picker preview
+also uses the supplied image. Widget artwork and fallback glyphs are unchanged.
+Release, Izzy and the default separate benchmark/test installation retain their
+Metrolist label and icons. Backdrop remains opt-in and is not enabled in Music.
 
 #### Separate Backdrop experiment
 
