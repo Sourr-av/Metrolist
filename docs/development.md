@@ -58,16 +58,16 @@ The main debug package `com.metrolist.music.debug.modern`, previously labelled
 from `androidApp/src/musicBranding/res`. The package ID, signing configuration and
 launcher alias names are unchanged, so use an in-place update rather than uninstalling.
 
-The default icon uses the black/glass Apple Music icon cropped from the supplied
-`image-49.png` reference, replacing the earlier CD-case artwork. The 544-pixel crop
-is stored as lossless WebP without upscaling or redrawing. The adaptive foreground
-is padded on black for launcher masks; themed icons use a white note mask extracted
-from the same reference. Turn off themed icons in the launcher to see the coloured
-glass highlights. See [icon provenance](licenses/music-black-icon.md) for the exact
-source and processing. This is not an official asset download or an Apple affiliation.
+The default icon uses the white-background, black-note Apple Music image supplied
+as `image-50.png`. It replaces the earlier dark/glass screenshot crop. The image is
+stored at its native 500-pixel size as lossless WebP, without recolouring or upscaling.
+The adaptive foreground is padded over white for launcher masks; themed icons use
+a note mask extracted from the same image. Turn off themed icons in the launcher to
+see the supplied full-colour artwork. See [icon provenance](licenses/music-launcher-icon.md)
+for the source and processing. This is not an Apple affiliation.
 
 Existing icon preferences are preserved. If another icon was previously selected,
-choose **Original** in the app-icon settings to use the black music icon. Its picker preview
+choose **Original** in the app-icon settings to use this Music icon. Its picker preview
 also uses the supplied image. Widget artwork and fallback glyphs are unchanged.
 Release, Izzy and the default separate benchmark/test installation retain their
 Metrolist label and icons. Backdrop remains opt-in and is not enabled in Music.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pad the supplied glass icon for Android launcher masks. -->
+<!-- Pad the supplied Music icon for Android launcher masks. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/music_black_icon"
+    android:drawable="@drawable/music_launcher_artwork"
     android:inset="20%" />
