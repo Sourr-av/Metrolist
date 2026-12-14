@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item type="drawable" name="app_icon_original_preview">@drawable/music_cd_case</item>
+    <item type="drawable" name="app_icon_original_preview">@drawable/music_black_icon</item>
 </resources>

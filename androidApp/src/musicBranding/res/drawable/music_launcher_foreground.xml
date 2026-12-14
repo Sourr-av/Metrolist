@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keep the square case inside the adaptive icon's circular safe area. -->
+<!-- Pad the supplied glass icon for Android launcher masks. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/music_cd_case"
-    android:inset="29%" />
+    android:drawable="@drawable/music_black_icon"
+    android:inset="20%" />
