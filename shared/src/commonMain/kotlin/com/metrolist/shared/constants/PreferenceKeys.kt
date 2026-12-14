@@ -18,6 +18,7 @@ val DesktopWindowPositionKey = "desktopWindowPosition"
 val DesktopWindowPlacementKey = "desktopWindowPlacement"
 
 val ModernLayoutKey = "modernLayout"
+val ModernPlayerSquareArtworkKey = "modernPlayerSquareArtwork"
 
 val SponsorBlockEnabledKey = "sponsorBlockEnabled"
 

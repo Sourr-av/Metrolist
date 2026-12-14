@@ -136,6 +136,7 @@ import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.MatugenThemeKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.ModernLayoutKey
+import com.metrolist.shared.constants.ModernPlayerSquareArtworkKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
@@ -333,6 +334,7 @@ class Settings(
     var materialYouEnabled by preference(true)
     var uiEnhancements by preference(true)
     var modernLayout by preference(ModernLayoutKey, true)
+    var modernPlayerSquareArtwork by preference(ModernPlayerSquareArtworkKey, false)
     var liquidGlassFrost by preference(0f)
     var liquidGlassRefraction by preference(0.25f)
     var liquidGlassCurve by preference(0.25f)

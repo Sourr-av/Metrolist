@@ -608,7 +608,7 @@ fun PlayerScreen(
                 isUploadedSong = currentSong?.isUploaded == true,
             )
 
-    var modernSquareArtwork by rememberSaveable { mutableStateOf(false) }
+    val modernSquareArtwork = Settings.shared.modernPlayerSquareArtwork
     val artworkModeLabel = stringResource(if (modernSquareArtwork)
         Res.string.player_artwork_show_edge_to_edge else Res.string.player_artwork_show_square)
     var showPlayerMenu by remember { mutableStateOf(false) }
@@ -1352,7 +1352,9 @@ fun PlayerScreen(
                                 ).artworkSeekGestures(
                                     seekEnabled = !isListenTogetherGuest,
                                     stepMs = artworkSeekStepMs,
-                                    onTap = { modernSquareArtwork = !modernSquareArtwork },
+                                    onTap = {
+                                        Settings.shared.modernPlayerSquareArtwork = !Settings.shared.modernPlayerSquareArtwork
+                                    },
                                     tapLabel = artworkModeLabel,
                                     progressive = Settings.shared.seekExtraSeconds,
                                     onSeek = onArtworkSeek,

@@ -2,6 +2,18 @@
 
 ## Artwork
 
+In the Modern player, tapping the album artwork toggles between the inset square
+with a surrounding border and the zoomed edge-to-edge presentation. The choice is
+stored in `Settings.shared.modernPlayerSquareArtwork` under
+`ModernPlayerSquareArtworkKey`, not in the player composition or the current track.
+It applies to every song and survives closing/reopening the player and app restarts.
+Only another artwork tap changes it during normal playback. The default remains
+edge-to-edge. Legacy player layouts and video playback are unchanged.
+
+Verify both choices across track skips, album/queue changes, closing/reopening the
+player, rotation and an app restart. The next artwork tap must select and retain the
+other style. Existing artwork swipe/seek gestures and style animations must remain.
+
 Shared collection covers resolve through `LibraryCovers.kt`. Keep user-selected covers ahead of built-in resources. Android widgets and Android Auto use the same artwork provider for offline covers. Retained download covers use a stable identity that ignores cache-busting revisions, query strings, display sizes and video renditions, so a refetched URL keeps resolving to the PNG already on disk. Legacy keys remain readable and are included when pruning.
 
 Player and collection artwork use square, centered crops. Full-player video thumbnails use the same preview source as song rows, including the thumbnail without encoded letterboxing. Dedicated video shelves, episode previews and video playback keep their wide layouts. On iOS, managed playlist-cover identifiers resolve against the current Application Support directory so container relocation does not break covers. Delete only managed files after the database change succeeds.

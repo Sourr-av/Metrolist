@@ -70,6 +70,25 @@ also uses the supplied image. Widget artwork and fallback glyphs are unchanged.
 Release, Izzy and the default separate benchmark/test installation retain their
 Metrolist label and icons. Backdrop remains opt-in and is not enabled in Music.
 
+If an update still shows the old name and icon, first update the checkout and rebuild
+for the main package, not the separate benchmark test app:
+
+```bash
+git pull --ff-only origin arena/53e64247-metrolist &&
+adb shell pm path com.metrolist.music.debug.modern | grep -q '^package:' &&
+./gradlew :androidApp:assembleBenchmark -PbenchmarkUseDebugPackage=true -PbackdropTrial=false &&
+adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
+```
+
+The branding change starts at commit `f36a7c6`. If the label is still old after a
+successful update, compare the app's label in Android App info with its app-drawer
+entry and pinned home-screen shortcut. An old App-info label needs an APK/installation
+check; an updated App-info label with an old launcher entry points to launcher state.
+Do not clear app or launcher storage. Record `git log -1 --oneline`, the full install
+output and `adb shell dumpsys package com.metrolist.music.debug.modern` before changing
+anything else. An alternate icon selection can explain the old icon but not an old
+application label.
+
 #### Separate Backdrop experiment
 
 For the opt-in glass comparison in the separately installed **Metrolist** test app,
