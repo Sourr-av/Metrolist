@@ -55,3 +55,17 @@ FCast v3 subscribes to media-end events and matches their media URL to the loade
 Desktop Radio retains the initial page continuation and its recommendation mode for autoplay. Android persists explicit chip selection separately from the default selected chip, so restoring a queue keeps the chosen feed.
 
 A seek during FCast startup updates the pending position used to accept receiver reports. This also applies when replay starts after Stop or an end event.
+
+## Queue shuffle
+
+Shuffle includes every upcoming playable entry, including Recommended and AutoMix
+songs. The default mode retains the current occurrence and played history; legacy
+shuffle retains its existing history behavior. With at least two upcoming entries,
+enabling shuffle changes their order rather than accepting an unchanged random
+permutation. Disabling shuffle restores the remaining original order. While
+shuffle is enabled, the queue renders one ordered list instead of pulling
+recommendations into a separate section that would conceal playback order.
+
+Static inspection only; no builds or tests were run for this change. Device checks
+should cover a radio queue, a playlist with recommended additions, duplicate song
+occurrences, unshuffle, and preservation of the current song and position.

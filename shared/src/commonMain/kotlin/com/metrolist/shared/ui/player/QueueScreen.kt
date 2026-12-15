@@ -1755,8 +1755,10 @@ fun QueueScreen(
             queueTotalDuration(uiState.queueItems, uiState.queueEntryKeys, uiState.currentQueueIndex, uiState.duration)
         }
     val (queuedTracks, suggestedTracks) =
-        remember(reorderableTracks, tracks) {
-            reorderableTracks.ifEmpty { tracks }.partition { !it.isSuggested }
+        remember(reorderableTracks, tracks, uiState.isShuffleOn) {
+            val orderedTracks = reorderableTracks.ifEmpty { tracks }
+            // Grouping recommendations would hide the shuffled playback order.
+            if (uiState.isShuffleOn) orderedTracks to emptyList() else orderedTracks.partition { !it.isSuggested }
         }
 
     val state =

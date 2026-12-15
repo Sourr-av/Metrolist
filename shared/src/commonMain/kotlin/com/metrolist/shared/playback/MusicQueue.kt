@@ -422,8 +422,13 @@ class MusicQueue {
         displayedEntries =
             prefix +
             if (isShuffled) {
-                val (recommendations, explicit) = upcoming.partition { it.song.queueSourceTitle.isRecommendationGeneratedQueueSource() }
-                explicit.shuffled() + recommendations
+                // Radio/AutoMix entries are playable queue items too, not an ordered tail.
+                val shuffled = upcoming.shuffled()
+                if (shuffled.size > 1 && shuffled == displayedEntries.filterNot { it in retained }) {
+                    shuffled.drop(1) + shuffled.first()
+                } else {
+                    shuffled
+                }
             } else {
                 upcoming
             }
