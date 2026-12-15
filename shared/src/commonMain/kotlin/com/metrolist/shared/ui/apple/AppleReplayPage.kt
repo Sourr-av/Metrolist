@@ -135,7 +135,7 @@ internal fun AppleReplayPage(
                     ReplayGlassControl(Modifier.weight(1f)) {
                         ApplePressTextButton(action, Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
-                            Text(stringResource(Res.string.wrapped), style = AppleStyleTypography.button,
+                            Text(stringResource(Res.string.replay_title), style = AppleStyleTypography.button,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }

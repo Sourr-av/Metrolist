@@ -33,7 +33,6 @@ import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.screens.StatisticsItem
 import com.metrolist.shared.ui.screens.StatisticsUiState
 import com.metrolist.shared.ui.screens.hasMeasuredPlayTime
-import com.metrolist.shared.ui.screens.statisticsDuration
 import kotlin.math.cos
 import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
@@ -49,8 +48,8 @@ internal fun AppleReplayHero(state: StatisticsUiState, period: String) {
         if (state.isLoading && !state.hasLoaded) return@Column
         // Stats are content, not glass controls. Keep values stable rather than counting up on entry.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            ReplayMetric(stringResource(Res.string.statistics_time),
-                if (hasMeasuredPlayTime(state.totalTimeMs)) statisticsDuration(state.totalTimeMs)
+            ReplayMetric(stringResource(Res.string.replay_minutes),
+                if (hasMeasuredPlayTime(state.totalTimeMs)) state.totalTimeMs.div(60_000).toString()
                 else stringResource(Res.string.statistics_no_data), Modifier.weight(1f))
             ReplayMetric(stringResource(Res.string.statistics_plays_label), state.totalPlays.toString(), Modifier.weight(1f))
         }

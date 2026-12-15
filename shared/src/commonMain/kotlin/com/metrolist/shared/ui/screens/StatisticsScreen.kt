@@ -126,7 +126,6 @@ import com.metrolist.shared.generated.resources.statistics_calendar_mode
 import com.metrolist.shared.generated.resources.statistics_choose_dates
 import com.metrolist.shared.generated.resources.statistics_continuous_mode
 import com.metrolist.shared.generated.resources.statistics_custom_dates
-import com.metrolist.shared.generated.resources.statistics_duration_hours_minutes
 import com.metrolist.shared.generated.resources.statistics_duration_minutes
 import com.metrolist.shared.generated.resources.statistics_lifetime
 import com.metrolist.shared.generated.resources.statistics_listening_habits
@@ -141,7 +140,7 @@ import com.metrolist.shared.generated.resources.statistics_top_artists
 import com.metrolist.shared.generated.resources.statistics_top_albums
 import com.metrolist.shared.generated.resources.modern_artist_top_songs
 import com.metrolist.shared.generated.resources.statistics_time
-import com.metrolist.shared.generated.resources.wrapped
+import com.metrolist.shared.generated.resources.replay_title
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.HeaderPlaybackButtons
 import com.metrolist.shared.ui.components.LoadingScreen
@@ -172,7 +171,6 @@ import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.toPolygonShape
-import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.utils.isPullToRefreshSupported
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -360,7 +358,7 @@ fun StatisticsScreen(
                                     Spacer(Modifier.weight(1f))
                                     onOpenWrapped?.let { openAction ->
                                         FilledTonalButton(onClick = openAction, shapes = ButtonDefaults.shapes()) {
-                                            Text(stringResource(Res.string.wrapped))
+                                            Text(stringResource(Res.string.replay_title))
                                         }
                                     }
                                 }
@@ -909,13 +907,8 @@ internal fun hasMeasuredPlayTime(playTimeMs: Long): Boolean = playTimeMs > 0
 
 @Composable
 internal fun statisticsDuration(milliseconds: Long): String {
-    val hours = milliseconds / 3_600_000
-    val minutes = (milliseconds % 3_600_000) / 60_000
-    return if (hours > 0) {
-        stringResource(Res.string.statistics_duration_hours_minutes, hours, minutes)
-    } else {
-        stringResource(Res.string.statistics_duration_minutes, minutes)
-    }
+    val minutes = milliseconds.coerceAtLeast(0L) / 60_000
+    return stringResource(Res.string.statistics_duration_minutes, minutes)
 }
 
 @Composable
@@ -936,7 +929,7 @@ fun statisticsPlayCountDuration(
 ): String {
     val plays = pluralStringResource(Res.plurals.n_time, playCount, playCount)
     return if (hasMeasuredPlayTime(playTimeMs)) {
-        stringResource(Res.string.statistics_play_count_duration, plays, formatDuration(playTimeMs))
+        stringResource(Res.string.statistics_play_count_duration, plays, statisticsDuration(playTimeMs))
     } else {
         plays
     }

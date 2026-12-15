@@ -129,7 +129,7 @@ import com.metrolist.shared.generated.resources.n_time
 import com.metrolist.shared.generated.resources.statistics_load_failed
 import com.metrolist.shared.generated.resources.statistics_plays
 import com.metrolist.shared.generated.resources.statistics_plays_label
-import com.metrolist.shared.generated.resources.wrapped
+import com.metrolist.shared.generated.resources.replay_title
 import com.metrolist.shared.generated.resources.wrapped_artist_mix
 import com.metrolist.shared.generated.resources.wrapped_chapter
 import com.metrolist.shared.generated.resources.wrapped_cover_heading
@@ -303,7 +303,7 @@ fun WrappedScreen(
         }
         NavigationBackHandler(onBack = onBack)
         MaterialTheme(motionScheme = MotionScheme.expressive(), typography = if (modernCollectionLayoutEnabled()) MaterialTheme.typography else wrappedTypography()) {
-            val title = stringResource(Res.string.wrapped)
+            val title = stringResource(Res.string.replay_title)
             Surface(Modifier.fillMaxSize().semantics { paneTitle = title }) {
                 val result = snapshot
                 if (loadFailed || result == null || result.totals.playCount == 0) {
@@ -551,7 +551,7 @@ private fun WrappedReport(
                         Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                     Text(
-                        stringResource(Res.string.wrapped),
+                        stringResource(Res.string.replay_title),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
