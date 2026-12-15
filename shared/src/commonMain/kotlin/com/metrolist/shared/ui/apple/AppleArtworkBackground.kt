@@ -60,8 +60,10 @@ internal fun AppleSplitArtworkBackground(
     controlsHeightPx: Int = 0,
     videoContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    val insetProgress by animateFloatAsState(if (squareArtwork) 1f else 0f,
+    val animatedInsetProgress by animateFloatAsState(if (squareArtwork) 1f else 0f,
         animationSpec = tween(300), label = "player_square_artwork")
+    // Video has no inset variant, including during an artwork-mode animation.
+    val insetProgress = if (videoContent != null) 0f else animatedInsetProgress
     val currentLoad = rememberPlayerArtworkFrame(artwork.albumSquareUrl)
     val nextLoad = rememberPlayerArtworkFrame(nextArtworkUrl, allowNetwork = false)
     var previous by remember { mutableStateOf<PlayerArtworkFrame?>(null) }

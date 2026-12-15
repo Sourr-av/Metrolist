@@ -22,18 +22,29 @@ volume, lyrics, comments, queue, background and More-menu actions remain shared.
 Video resolving uses the same transport loading ring. The Song/Video action remains
 in More, including Switch to audio while a video is active.
 
-The embedded movie fits its aspect ratio within the existing media area, respecting
-the saved inset/edge-to-edge frame without overwriting that setting. Video does not
-receive album art's 1.04x zoom, pixel edge fade or recorded-artwork morph layer.
-Fullscreen and supported PiP actions still use the platform surface callbacks; their
-dedicated layouts and playback handling are unchanged. Lyrics/queue hide the media
-surface using the same existing presentation gates. No second video player is created.
+Video always uses the full-width, non-inset media frame. It has no bordered variant
+or tap-to-toggle artwork action, including while video mode resolves. The saved song
+artwork preference is never changed, so switching back to audio restores the chosen
+song layout. A video entering during the cover animation uses zero inset immediately.
+The movie fits its aspect ratio without album art's 1.04x crop, pixel edge fade or
+recorded-artwork morph layer. Video fullscreen buttons are removed from the shared
+player layouts; supported PiP actions remain. Lyrics/queue hide the media surface
+using the existing presentation gates. No second video player is created.
+
+Android PiP observes video-size events and retains the last valid dimensions for the
+current song/player/video mode instead of reading a potentially transient UNKNOWN
+size during recomposition. Unknown video dimensions do not request a square PiP
+window; only audio explicitly requests square. Embedded video also retains its last
+valid aspect ratio across transient UNKNOWN size events. This addresses a possible
+resize/surface-handoff feedback loop, but the reported thumbnail/video flicker still
+requires device verification. It is independent of the song artwork preference.
 
 Device verification is still needed: switch Song/Video in both artwork styles, during
 loading, after rapid skips and with unavailable video; switch back from More. Check
-pause/seek/next, portrait/landscape, expand/collapse, lyrics and queue, then fullscreen
-and PiP entry/return. Test wide and tall videos for uncropped fit and confirm controls
-and video-only action buttons remain reachable. Static inspection is not playback
+pause/seek/next, portrait/landscape, expand/collapse, lyrics and queue, then repeated
+PiP entry/return. Confirm no video fullscreen button remains. Test wide and tall
+videos for uncropped fit and confirm controls and video-only action buttons remain
+reachable. Static inspection is not playback
 or rendering verification; no builds or tests were run for this change.
 
 Shared collection covers resolve through `LibraryCovers.kt`. Keep user-selected covers ahead of built-in resources. Android widgets and Android Auto use the same artwork provider for offline covers. Retained download covers use a stable identity that ignores cache-busting revisions, query strings, display sizes and video renditions, so a refetched URL keeps resolving to the PNG already on disk. Legacy keys remain readable and are included when pruning.

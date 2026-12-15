@@ -138,7 +138,8 @@ fun MusicVideoSurface(
                         videoSize.pixelWidthHeightRatio,
                         isPip,
                     )
-                    videoAspectRatio = videoSize.aspectRatioOrNull()
+                    // Detaching a surface can temporarily report UNKNOWN dimensions.
+                    videoSize.aspectRatioOrNull()?.let { videoAspectRatio = it }
                 }
 
                 override fun onMediaItemTransition(

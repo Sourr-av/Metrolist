@@ -30,9 +30,11 @@ the same atomic artwork frames, track crossfade, seek feedback, and mini/full-pl
 morph endpoints, with the morph corner following the cover shape.
 Title-row actions now read Star then More; Star still downloads/removes a download,
 and More retains its popup anchor. Legacy player layouts are unchanged. Modern video
-now shares this player shell and fits its native surface into the media area; the
-cover-only zoom, edge fade and artwork morph capture do not apply to video. Fullscreen
-and PiP keep their dedicated layouts. See [Rendering](rendering.md#artwork).
+now shares this player shell with a full-width, non-inset video frame only. Video taps
+cannot change the saved song-artwork preference, and returning to audio restores it.
+The cover-only zoom crop, edge fade and artwork morph capture do not apply to video.
+Video fullscreen buttons are removed; PiP remains available and retains valid video
+dimensions across surface handoffs. See [Rendering](rendering.md#artwork).
 
 Validation: static source/resource inspection only; no builds or tests run. Device
 verification of cover fit, gestures and collapse/expand transitions remains necessary.

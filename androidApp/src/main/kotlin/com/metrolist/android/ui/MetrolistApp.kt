@@ -142,6 +142,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -1340,13 +1342,27 @@ fun MetrolistApp(
                     val isVideoModeActive by playerConnection.isVideoModeActive.collectAsState()
                     val isVideoViewerVisible by playerConnection.isVideoViewerVisible.collectAsState()
                     val activity = remember(context) { context.findActivity() }
-                    val videoSize = videoPlayer?.videoSize
                     val hasVideo =
                         shouldShowMusicVideoSurface(
                             isVideoModeActive = isVideoModeActive,
                             isVideoViewerVisible = isVideoViewerVisible,
                             hasVideo = playbackResource?.hasVideo == true,
                         )
+
+                    // Surface handoffs can emit UNKNOWN. Keep the current video's last
+                    // valid size so PiP resizing does not create another surface handoff.
+                    var videoSize by remember(videoPlayer, currentSong?.id, hasVideo) {
+                        mutableStateOf(videoPlayer?.videoSize?.takeIf { it.width > 0 && it.height > 0 })
+                    }
+                    DisposableEffect(videoPlayer, currentSong?.id, hasVideo) {
+                        val listener = object : Player.Listener {
+                            override fun onVideoSizeChanged(size: VideoSize) {
+                                if (size.width > 0 && size.height > 0) videoSize = size
+                            }
+                        }
+                        videoPlayer?.addListener(listener)
+                        onDispose { videoPlayer?.removeListener(listener) }
+                    }
 
                     LaunchedEffect(isInPipMode, isPlaying, videoSize, hasVideo) {
                         if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

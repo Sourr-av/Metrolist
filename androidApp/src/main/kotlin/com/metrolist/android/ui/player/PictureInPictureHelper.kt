@@ -63,7 +63,7 @@ object PictureInPictureHelper {
         val builder = PictureInPictureParams.Builder()
 
         val aspectRatio = calculatePipAspectRatio(videoSize, hasVideo)
-        builder.setAspectRatio(aspectRatio)
+        aspectRatio?.let(builder::setAspectRatio)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setAutoEnterEnabled(false)
@@ -144,10 +144,10 @@ object PictureInPictureHelper {
     private fun calculatePipAspectRatio(
         videoSize: VideoSize?,
         hasVideo: Boolean,
-    ): Rational {
-        if (!hasVideo || videoSize == null || videoSize.width <= 0 || videoSize.height <= 0) {
-            return Rational(1, 1)
-        }
+    ): Rational? {
+        if (!hasVideo) return Rational(1, 1)
+        // Omitting an unknown video ratio preserves the platform's existing ratio.
+        if (videoSize == null || videoSize.width <= 0 || videoSize.height <= 0) return null
         val pixelRatio =
             if (videoSize.pixelWidthHeightRatio.isFinite() && videoSize.pixelWidthHeightRatio > 0f) {
                 videoSize.pixelWidthHeightRatio
@@ -156,7 +156,7 @@ object PictureInPictureHelper {
             }
         val rawRatio = (videoSize.width.toFloat() * pixelRatio) / videoSize.height.toFloat()
         if (!rawRatio.isFinite() || rawRatio <= 0f) {
-            return Rational(1, 1)
+            return null
         }
         val clampedRatio = rawRatio.coerceAtMost(MAX_ASPECT_RATIO)
         return Rational((clampedRatio * 1000).toInt(), 1000).coerceAtLeast(minimumAspectRatio)

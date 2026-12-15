@@ -425,7 +425,7 @@ internal fun TabletPlayerContent(
                                             fillContainer = true,
                                             showControls = true,
                                             useSurfaceView = false,
-                                            onFullscreenClick = onToggleFullscreen,
+                                            onFullscreenClick = null,
                                             onPiPClick = { platform.enterPictureInPicture(isPlaying = isPlaying, hasVideo = true) },
                                         )
                                     } else {
@@ -1254,7 +1254,7 @@ internal fun LandscapePlayerContent(
                                             fillContainer = true,
                                             showControls = true,
                                             useSurfaceView = false,
-                                            onFullscreenClick = onToggleFullscreen,
+                                            onFullscreenClick = null,
                                             onPiPClick = { platform.enterPictureInPicture(isPlaying = isPlaying, hasVideo = true) },
                                         )
                                     } else if (!usesFullscreenThumbnail && !usesCanvasThumbnail) {

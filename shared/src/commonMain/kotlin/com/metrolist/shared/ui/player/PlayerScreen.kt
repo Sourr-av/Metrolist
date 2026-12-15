@@ -1319,11 +1319,11 @@ fun PlayerScreen(
                                     { videoModifier ->
                                         platform.MusicVideoSurface(
                                             modifier = videoModifier,
-                                            cornerRadius = if (modernSquareArtwork) 8.dp else 0.dp,
+                                            cornerRadius = 0.dp,
                                             fillContainer = false,
                                             showControls = true,
                                             useSurfaceView = false,
-                                            onFullscreenClick = onToggleFullscreen,
+                                            onFullscreenClick = null,
                                             onPiPClick = if (platform.supportsPictureInPicture) {
                                                 {
                                                     platform.enterPictureInPicture(
@@ -1335,7 +1335,7 @@ fun PlayerScreen(
                                         )
                                     }
                                 } else null,
-                                squareArtwork = modernSquareArtwork,
+                                squareArtwork = modernSquareArtwork && !isVideoModeActive && !isVideoModeResolving,
                                 queueVisible = !useLandscapeLayout && uiState.isQueueVisible,
                                 queueContent = {
                                     CompositionLocalProvider(LocalAppleQueueInline provides true) {
@@ -1372,10 +1372,10 @@ fun PlayerScreen(
                                 ).artworkSeekGestures(
                                     seekEnabled = !isListenTogetherGuest,
                                     stepMs = artworkSeekStepMs,
-                                    onTap = {
-                                        Settings.shared.modernPlayerSquareArtwork = !Settings.shared.modernPlayerSquareArtwork
-                                    },
-                                    tapLabel = artworkModeLabel,
+                                    onTap = if (!isVideoModeActive && !isVideoModeResolving) {
+                                        { Settings.shared.modernPlayerSquareArtwork = !Settings.shared.modernPlayerSquareArtwork }
+                                    } else null,
+                                    tapLabel = artworkModeLabel.takeUnless { isVideoModeActive || isVideoModeResolving },
                                     progressive = Settings.shared.seekExtraSeconds,
                                     onSeek = onArtworkSeek,
                                 ),
@@ -1940,7 +1940,7 @@ fun PlayerScreen(
                                                             fillContainer = true,
                                                             showControls = true,
                                                             useSurfaceView = false,
-                                                            onFullscreenClick = onToggleFullscreen,
+                                                            onFullscreenClick = null,
                                                             onPiPClick = {
                                                                 platform.enterPictureInPicture(
                                                                     isPlaying = isPlaying,
