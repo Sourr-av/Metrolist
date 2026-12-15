@@ -82,6 +82,7 @@ fun ApplePlayerContent(
     squareArtwork: Boolean = false,
     queueVisible: Boolean = false,
     queueContent: (@Composable () -> Unit)? = null,
+    videoContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val artwork = LocalArtworkProvider.current.artwork(artworkRequest)
     val playerGlass = LocalAppleGlassBackdrop.current
@@ -100,6 +101,7 @@ fun ApplePlayerContent(
                         squareArtwork = squareArtwork, controlsHeightPx = normalControlsHeightPx,
                         nextArtworkUrl = nextArtworkUrl, artworkCrossfadeProgress = artworkCrossfadeProgress,
                         active = active, artworkModifier = artworkModifier, feedback = feedback,
+                        videoContent = videoContent,
                         modifier = if (playerGlass != null) Modifier.appleGlassSource(playerGlass) else Modifier,
                     )
                     Box(

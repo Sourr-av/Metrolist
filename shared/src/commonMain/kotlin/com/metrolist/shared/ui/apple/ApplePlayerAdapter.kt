@@ -51,6 +51,7 @@ internal fun ApplePlayerAdapter(
     squareArtwork: Boolean = false,
     queueVisible: Boolean = false,
     queueContent: (@Composable () -> Unit)? = null,
+    videoContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val haptics = rememberMetrolistHaptics()
     val platform = LocalPlayerPlatform.current
@@ -60,6 +61,7 @@ internal fun ApplePlayerAdapter(
         action()
     }
     ApplePlayerContent(
+        videoContent = videoContent,
         squareArtwork = squareArtwork,
         artworkRequest =
             ArtworkRequest(

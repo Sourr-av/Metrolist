@@ -58,6 +58,7 @@ internal fun AppleSplitArtworkBackground(
     modifier: Modifier = Modifier,
     squareArtwork: Boolean = false,
     controlsHeightPx: Int = 0,
+    videoContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val insetProgress by animateFloatAsState(if (squareArtwork) 1f else 0f,
         animationSpec = tween(300), label = "player_square_artwork")
@@ -97,6 +98,7 @@ internal fun AppleSplitArtworkBackground(
         // The image layers above remain untinted. All readability/tint paint belongs to the
         // lower glass surface below, not a full-screen wash behind the sharp artwork.
 
+        val controlsTop = maxHeight - with(windowDensity) { controlsHeightPx.toDp() } - 24.dp
         if (!lyricsVisible) {
             // A separate readability layer stays behind the cover, never tinting its pixels.
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f * insetProgress)))
@@ -104,7 +106,6 @@ internal fun AppleSplitArtworkBackground(
             // Centre-pivot 1.04x zoom adds half the extra height on each side of this layout frame.
             val edgeTop = geometry.top + (geometry.size - maxWidth.value) / 2f
             val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 48.dp
-            val controlsTop = maxHeight - with(windowDensity) { controlsHeightPx.toDp() } - 24.dp
             val squareBottom = minOf(maxHeight * 0.515f, controlsTop)
             val sideInset = (maxWidth * 0.055f).coerceIn(16.dp, 24.dp)
             val squareSide = minOf(maxWidth - sideInset * 2, (squareBottom - safeTop).coerceAtLeast(1.dp))
@@ -112,34 +113,52 @@ internal fun AppleSplitArtworkBackground(
             val frameTop = edgeTop + (squareTop.value - edgeTop) * insetProgress
             val frameSide = maxWidth + (squareSide - maxWidth) * insetProgress
             val coverCorner = 8.dp * insetProgress
-            Box(Modifier.align(Alignment.TopCenter).width(frameSide).offset(y = frameTop.dp).aspectRatio(1f)
+            // Video must also fit short windows and stay below the collapse handle.
+            val mediaTop = if (videoContent != null) maxOf(frameTop.dp, safeTop) else frameTop.dp
+            val mediaHeight = minOf(frameSide, (controlsTop - mediaTop).coerceAtLeast(1.dp))
+            Box(Modifier.align(Alignment.TopCenter).width(frameSide).offset(y = mediaTop)
+                .then(if (videoContent != null) Modifier.height(mediaHeight) else Modifier.aspectRatio(1f))
                 .then(modernPlayerMeasuredRow("artworkBox"))
                 .graphicsLayer {
-                    scaleX = 1.04f - 0.04f * insetProgress; scaleY = scaleX
+                    // Fit video without the cover-only zoom cropping its outer pixels.
+                    scaleX = if (videoContent != null) 1f else 1.04f - 0.04f * insetProgress; scaleY = scaleX
                     shadowElevation = 16.dp.toPx() * insetProgress
                     shape = RoundedCornerShape(coverCorner)
                 }
                 .then(artworkModifier)
-                .playerMorphElement(PlayerMorphPart.Artwork, expanded = true, ready = frame != null,
-                    cornerRadius = coverCorner)) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(coverCorner))
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithCache {
-                            val top = (ArtworkTopFade.toPx() / size.height).coerceIn(0f, 0.4f)
-                            val bottom = (1f - ArtworkFade.toPx() / size.height).coerceIn(0.6f, 1f)
-                            // Dense smoothstep stops avoid the old short, three-segment top ramp.
-                            val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(top, bottom).map { (y, alpha) ->
-                                y to Color.White.copy(alpha = alpha + (1f - alpha) * insetProgress)
-                            }.toTypedArray())
-                            onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
-                        }) {
-                    frame?.let { Image(it.cover, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() }, contentScale = ContentScale.Crop) }
-                    nextFrame?.let { Image(it.cover, null, Modifier.fillMaxSize().graphicsLayer { alpha = progress() }, contentScale = ContentScale.Crop) }
+                // A native video surface must not be recorded as an album-art morph bitmap.
+                .then(if (videoContent == null) Modifier.playerMorphElement(
+                    PlayerMorphPart.Artwork, expanded = true, ready = frame != null,
+                    cornerRadius = coverCorner) else Modifier)) {
+                if (videoContent != null) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(coverCorner)),
+                        contentAlignment = Alignment.Center) {
+                        videoContent(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(coverCorner))
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithCache {
+                                val top = (ArtworkTopFade.toPx() / size.height).coerceIn(0f, 0.4f)
+                                val bottom = (1f - ArtworkFade.toPx() / size.height).coerceIn(0.6f, 1f)
+                                // Dense smoothstep stops avoid the old short, three-segment top ramp.
+                                val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(top, bottom).map { (y, alpha) ->
+                                    y to Color.White.copy(alpha = alpha + (1f - alpha) * insetProgress)
+                                }.toTypedArray())
+                                onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
+                            }) {
+                        frame?.let { Image(it.cover, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - progress() }, contentScale = ContentScale.Crop) }
+                        nextFrame?.let { Image(it.cover, null, Modifier.fillMaxSize().graphicsLayer { alpha = progress() }, contentScale = ContentScale.Crop) }
+                    }
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { feedback() }
             }
         }
-        val panelTop = if (lyricsVisible) 0.dp else (geometry.bottom.dp - ArtworkFade).coerceAtLeast(0.dp)
+        val panelTop = when {
+            lyricsVisible -> 0.dp
+            videoContent != null -> controlsTop.coerceAtLeast(0.dp)
+            else -> (geometry.bottom.dp - ArtworkFade).coerceAtLeast(0.dp)
+        }
         val panelHeight = (maxHeight - panelTop).coerceAtLeast(0.dp)
         // Flat glass softly enters at the new lower artwork edge, without a ruled seam.
         Box(Modifier.fillMaxWidth().offset(y = panelTop).height(panelHeight)

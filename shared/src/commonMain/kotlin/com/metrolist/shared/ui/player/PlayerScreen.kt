@@ -772,8 +772,8 @@ fun PlayerScreen(
         shouldPresentMusicVideo && !uiState.isLyricsVisible &&
             currentSong?.id == uiState.currentSong?.id
 
-    // Modern audio presentation uses the same host state, sheets and platform actions.
-    val useModernPlayer = useModernLayout && !isTv && !isFullscreen && !isVideoModeActive
+    // Audio/video mode changes the media surface, not the modern player chrome.
+    val useModernPlayer = useModernLayout && !isTv && !isFullscreen
     val commentsEnabled = useModernLayout && !isDesktop && !isTv
     // Artwork presentation can lag a skip. Comment identity must follow committed playback metadata.
     val commentsSong = uiState.currentSong
@@ -1312,9 +1312,29 @@ fun PlayerScreen(
                                     }
                                 },
                     ) { sharedTransitionScope ->
-                        // Presentation-only hook: legacy and video layouts remain below.
+                        // The modern shell is shared by songs and embedded music videos.
                         if (useModernPlayer) {
                             ApplePlayerAdapter(
+                                videoContent = if (showVideoSurface) {
+                                    { videoModifier ->
+                                        platform.MusicVideoSurface(
+                                            modifier = videoModifier,
+                                            cornerRadius = if (modernSquareArtwork) 8.dp else 0.dp,
+                                            fillContainer = false,
+                                            showControls = true,
+                                            useSurfaceView = false,
+                                            onFullscreenClick = onToggleFullscreen,
+                                            onPiPClick = if (platform.supportsPictureInPicture) {
+                                                {
+                                                    platform.enterPictureInPicture(
+                                                        isPlaying = isPlaying,
+                                                        hasVideo = true,
+                                                    )
+                                                }
+                                            } else null,
+                                        )
+                                    }
+                                } else null,
                                 squareArtwork = modernSquareArtwork,
                                 queueVisible = !useLandscapeLayout && uiState.isQueueVisible,
                                 queueContent = {
@@ -1335,7 +1355,7 @@ fun PlayerScreen(
                                 uiState = uiState,
                                 duration = duration,
                                 isPlaying = isPlaying,
-                                isLoading = isPlaybackLoading && contentActive,
+                                isLoading = (isPlaybackLoading || isVideoModeResolving) && contentActive,
                                 canControlPlayback = !isListenTogetherGuest,
                                 displaysPlayingSong = displaysPlayingSong,
                                 volume = volume,

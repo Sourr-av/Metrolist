@@ -8,11 +8,33 @@ stored in `Settings.shared.modernPlayerSquareArtwork` under
 `ModernPlayerSquareArtworkKey`, not in the player composition or the current track.
 It applies to every song and survives closing/reopening the player and app restarts.
 Only another artwork tap changes it during normal playback. The default remains
-edge-to-edge. Legacy player layouts and video playback are unchanged.
+edge-to-edge. Legacy player layouts and the video playback engine are unchanged.
 
 Verify both choices across track skips, album/queue changes, closing/reopening the
 player, rotation and an app restart. The next artwork tap must select and retain the
 other style. Existing artwork swipe/seek gestures and style animations must remain.
+
+In the Modern player, switching Song/Video keeps the same player shell instead of
+falling back to the legacy video layout. `PlayerScreen` supplies the existing platform
+video surface through `ApplePlayerAdapter` and `ApplePlayerContent` into the foreground
+media slot of `AppleSplitArtworkBackground`. Title/actions, progress, transport,
+volume, lyrics, comments, queue, background and More-menu actions remain shared.
+Video resolving uses the same transport loading ring. The Song/Video action remains
+in More, including Switch to audio while a video is active.
+
+The embedded movie fits its aspect ratio within the existing media area, respecting
+the saved inset/edge-to-edge frame without overwriting that setting. Video does not
+receive album art's 1.04x zoom, pixel edge fade or recorded-artwork morph layer.
+Fullscreen and supported PiP actions still use the platform surface callbacks; their
+dedicated layouts and playback handling are unchanged. Lyrics/queue hide the media
+surface using the same existing presentation gates. No second video player is created.
+
+Device verification is still needed: switch Song/Video in both artwork styles, during
+loading, after rapid skips and with unavailable video; switch back from More. Check
+pause/seek/next, portrait/landscape, expand/collapse, lyrics and queue, then fullscreen
+and PiP entry/return. Test wide and tall videos for uncropped fit and confirm controls
+and video-only action buttons remain reachable. Static inspection is not playback
+or rendering verification; no builds or tests were run for this change.
 
 Shared collection covers resolve through `LibraryCovers.kt`. Keep user-selected covers ahead of built-in resources. Android widgets and Android Auto use the same artwork provider for offline covers. Retained download covers use a stable identity that ignores cache-busting revisions, query strings, display sizes and video renditions, so a refetched URL keeps resolving to the PNG already on disk. Legacy keys remain readable and are included when pruning.
 

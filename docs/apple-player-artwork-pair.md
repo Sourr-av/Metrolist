@@ -24,11 +24,15 @@ The lower edge-to-edge glass panel fades away in inset mode.
 
 Single tap uses the existing artwork gesture recognizer (including its accessibility
 and keyboard action), retaining double-tap seek and swipe navigation. The presentation
-choice is saveable player UI state, not a per-track preference; lyrics and queue do not
-reset it. Both modes use the same atomic artwork frames, track crossfade, seek feedback,
-and mini/full-player morph endpoints, with the morph corner following the cover shape.
+choice is now the persistent `Settings.shared.modernPlayerSquareArtwork` preference,
+shared by every track; lyrics, queue and app restarts do not reset it. Both modes use
+the same atomic artwork frames, track crossfade, seek feedback, and mini/full-player
+morph endpoints, with the morph corner following the cover shape.
 Title-row actions now read Star then More; Star still downloads/removes a download,
-and More retains its popup anchor. Legacy/video player layouts are unchanged.
+and More retains its popup anchor. Legacy player layouts are unchanged. Modern video
+now shares this player shell and fits its native surface into the media area; the
+cover-only zoom, edge fade and artwork morph capture do not apply to video. Fullscreen
+and PiP keep their dedicated layouts. See [Rendering](rendering.md#artwork).
 
 Validation: static source/resource inspection only; no builds or tests run. Device
 verification of cover fit, gestures and collapse/expand transitions remains necessary.
