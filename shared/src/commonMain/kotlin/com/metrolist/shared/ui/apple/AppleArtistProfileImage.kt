@@ -12,6 +12,7 @@ import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.storage.LibraryArtistArtwork
 import com.metrolist.shared.ui.components.images.AsyncImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,9 @@ fun rememberAppleArtistProfileUrl(artist: ArtistItem): String? {
         val url by produceState<String?>(null) {
             try {
                 value = withContext(Dispatchers.IO) {
+                    val saved = LibraryArtistArtwork.read(artist.id, artist.title,
+                        Settings.shared.lastResolvedContentCountry.lowercase(), Settings.shared.lastResolvedContentLanguage.lowercase())
+                    if (saved != null) return@withContext saved.photo.toString()
                     val lookup = service?.fetchModernArtistProfile(artist.id, artist.title) {
                         // Only ambiguous full-name matches need real source-catalog evidence.
                         modernArtistReferenceTitles(artist.id, GlobalYouTubeRepository.instance.getArtist(artist.id).sections)

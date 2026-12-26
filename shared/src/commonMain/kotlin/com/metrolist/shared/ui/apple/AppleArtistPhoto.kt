@@ -22,6 +22,9 @@ import coil3.size.Precision
 import coil3.size.Scale
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernAppleArtistNamesMatch
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.storage.LibraryArtistArtwork
+import com.metrolist.shared.storage.LibraryArtistImages
 import com.metrolist.shared.ui.utils.configurePreparedArtwork
 import com.metrolist.shared.ui.utils.toImageBitmap
 import com.metrolist.shared.utils.Logger
@@ -34,7 +37,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null,
     val appleArtistId: Long? = null, val storefront: String? = null, val backdrop: ImageBitmap? = null,
-    val isLoading: Boolean = false)
+    val isLoading: Boolean = false, val savedImages: LibraryArtistImages? = null)
 
 /** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
 @Composable
@@ -50,6 +53,50 @@ internal fun rememberAppleArtistPhoto(
     val loader by rememberUpdatedState(load)
     val media by produceState(AppleArtistMedia(isLoading = enabled), context, artistId, artistName, enabled, referenceTitles, videoAllowed) {
         value = AppleArtistMedia(isLoading = enabled)
+        val saved = if (enabled) LibraryArtistArtwork.read(artistId, artistName,
+            Settings.shared.lastResolvedContentCountry.lowercase(), Settings.shared.lastResolvedContentLanguage.lowercase()) else null
+        if (saved != null) {
+            val metadata = saved.metadata
+            value = AppleArtistMedia(appleArtistId = metadata.appleArtistId, storefront = metadata.storefront,
+                isLoading = true, savedImages = saved)
+            val local = withTimeoutOrNull(20_000L) {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val request = ImageRequest.Builder(context).data(saved.photo)
+                            .size(metadata.photoWidth, metadata.photoHeight).configurePreparedArtwork()
+                            .precision(Precision.EXACT).scale(Scale.FIT)
+                            .memoryCacheKey("library-artist-photo:${saved.photo}").build()
+                        val photo = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
+                            ?: return@withContext null
+                        val backdrop = try { prepareArtistBackdrop(photo) } catch (_: Exception) { null }
+                        AppleArtistMedia(photo, appleArtistId = metadata.appleArtistId, storefront = metadata.storefront,
+                            backdrop = backdrop, savedImages = saved)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) { null }
+            }
+            if (local != null) {
+                value = local
+                // Pinned stills never wait for optional video metadata or download a video file.
+                if (videoAllowed) {
+                    withTimeoutOrNull(20_000L) {
+                        try {
+                            val remote = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, true) }.artwork
+                            if (remote != null && remote.appleArtistId == metadata.appleArtistId && modernAppleArtistNamesMatch(artistName, remote.appleArtistName)) {
+                                value = local.copy(videoUrl = remote.videoUrl)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) { /* Keep the retained still. */ }
+                    }
+                }
+                return@produceState
+            }
+            // A corrupt/missing local image must be repairable through the ordinary resolver.
+            LibraryArtistArtwork.remove(artistId)
+            value = AppleArtistMedia(isLoading = enabled)
+        }
         val started = TimeSource.Monotonic.markNow()
         var lookup = ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         var nameMatch = false

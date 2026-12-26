@@ -28,6 +28,7 @@ import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.storage.LibraryArtistArtwork
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.monthlyAudienceText
@@ -101,17 +102,32 @@ internal fun AppleArtistPage(
         rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
             references, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
-    val wordmark = rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader)
+    val wordmark = rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader, media?.savedImages)
+    val retentionCountry = Settings.shared.lastResolvedContentCountry.lowercase()
+    val retentionLanguage = Settings.shared.lastResolvedContentLanguage.lowercase()
+    val artistImagesEnabled = Settings.shared.enableAppleMusicArtistImages
+    LaunchedEffect(artist.id, artist.title, isSubscribed, media, wordmark, retentionCountry, retentionLanguage, artistImagesEnabled) {
+        val photo = media?.bitmap
+        val appleId = media?.appleArtistId
+        val storefront = media?.storefront
+        if (isSubscribed && artistImagesEnabled && media?.isLoading == false && !wordmark.isLoading &&
+            photo != null && appleId != null && storefront != null) {
+            LibraryArtistArtwork.retain(artist.id, artist.title, retentionCountry, retentionLanguage,
+                appleId, storefront, photo, wordmark.bitmap)
+        }
+    }
     // Phase one is the single browse response: name/listeners/actions/sections, without
     // waiting for optional Apple media or Last.fm. Keep its biography geometry stable.
     val initialDescription = remember(artist.id) { description }
     val reserveBiography = remember(artist.id) { isMetadataLoading || !description.isNullOrBlank() }
     var visualGroup by remember(artist.id) { mutableStateOf<ArtistVisualGroup?>(null) }
-    val optionalReady = !isPlaceholder && !isMetadataLoading && media?.isLoading != true && !wordmark.isLoading
+    // Retained visual assets do not wait for a remote biography refresh.
+    val optionalReady = !isPlaceholder && (!isMetadataLoading || media?.savedImages != null) &&
+        media?.isLoading != true && !wordmark.isLoading
     LaunchedEffect(optionalReady, media, wordmark, description) {
         if (optionalReady) {
-            // Retain the last complete group during a refresh/policy relookup. Never expose
-            // a photo, backdrop, wordmark or late biography at separate completion times.
+            // Keep complete visual assets together. Retained images can accept a later
+            // biography refresh without delaying or replacing their local pixels.
             visualGroup = ArtistVisualGroup(media, media?.backdrop, wordmark.bitmap, description)
         }
     }

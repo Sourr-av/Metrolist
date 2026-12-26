@@ -22,6 +22,8 @@ import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
 import com.metrolist.shared.api.artwork.ModernArtistLogo
+import com.metrolist.shared.storage.LibraryArtistArtwork
+import com.metrolist.shared.storage.LibraryArtistImages
 import com.metrolist.shared.ui.utils.toImageBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,17 +36,30 @@ internal data class ArtistWordmarkState(val bitmap: ImageBitmap? = null, val isL
 /** Resolve the optional verified wordmark for the coordinated artwork reveal, not the core page. */
 @Composable
 internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefront: String?,
-    load: suspend (Long, String, String) -> ModernArtistLogo?): ArtistWordmarkState {
+    load: suspend (Long, String, String) -> ModernArtistLogo?, saved: LibraryArtistImages? = null): ArtistWordmarkState {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
     // key resets the displayed logo synchronously when navigating to another artist/storefront.
-    return key(appleArtistId, name, storefront, context) {
+    return key(appleArtistId, name, storefront, context, saved?.wordmark) {
         val bitmap by produceState(ArtistWordmarkState(isLoading = appleArtistId != null && appleArtistId > 0 && storefront != null)) {
             if (appleArtistId == null || appleArtistId <= 0 || storefront == null) return@produceState
             var decoded: ImageBitmap? = null
             withTimeoutOrNull(8_000L) {
                 try {
                     decoded = withContext(Dispatchers.IO) {
+                        saved?.wordmark?.let { path ->
+                            val request = ImageRequest.Builder(context).data(path)
+                                .size(saved.metadata.wordmarkWidth, saved.metadata.wordmarkHeight)
+                                .precision(Precision.EXACT).scale(Scale.FIT)
+                                .memoryCacheKey("library-artist-wordmark:$path").build()
+                            val local = try {
+                                (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) { null }
+                            if (local != null) return@withContext local
+                            LibraryArtistArtwork.remove(saved.metadata.sourceId)
+                        }
                         val logo = loader(appleArtistId, name, storefront) ?: return@withContext null
                         // Decode for the name overlay only. This does not change native hero-photo requests.
                         val edge = maxOf(logo.width, logo.height).coerceAtMost(1600)

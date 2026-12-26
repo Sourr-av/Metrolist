@@ -257,3 +257,61 @@ run. On device, compare cold and cached artists, artists with/without wordmarks,
 rapid artist A/B navigation, refresh, image/video toggles, offline/failure cases and
 scrolling. Confirm lettering/photo/backdrop still reveal together without a wrong
 artist flash, and ordinary text remains visible while optional assets load.
+
+## Retained artwork for starred library artists
+
+Modern mobile artist pages retain a lossless PNG of the successfully loaded hero
+photo and lettering for artists bookmarked with the library star. Retention uses
+the existing library database flag, not just an optimistic button state or a
+remote subscription label. Existing starred artists are populated lazily on their
+next successful page visit; there is no bulk background download of the library.
+Starring an already loaded artist also schedules retention. A write that has
+started outlives navigation away from the page. Failed/missing assets are not
+fabricated, and a missing wordmark can be added after a later successful lookup.
+
+Files live outside Coil's evictable image cache: Android uses its private
+no-backup data directory; iOS uses Application Support excluded from backup. The
+shared implementation has a desktop storage/encoding actual for source-set
+completeness; modern mobile retention requires the app's registered MusicDatabase.
+No database migration, new permission, source-thumbnail overwrite or backup
+format change is involved. Images survive restarts and ordinary image-cache
+clearing. App-data deletion, uninstall, failed/oversized writes, a different
+artist identity/name/storefront/language or missing/corrupt files can still require
+a new download. There is no expiry or automatic remote replacement of pinned
+images. Storage grows with the successfully retained library; unstar artists to
+release their files. This is persistent library data, not a zero-storage cache.
+
+Each entry is keyed by source artist ID, normalized source name and current
+content country/language, with the verified Apple artist ID/storefront in a small
+manifest. The manifest references one complete generation of photo and optional
+wordmark files and is published atomically after the files finish writing. PNG
+encoding happens off the UI thread, one writer at a time, without blocking local
+reads behind the encoding step. Individual files are capped at 64 MiB; disk-full
+or encoding failures leave the page/subscription usable. Library membership is
+rechecked before committing, and unstar removes all retained variants. Interrupted
+writes without a published manifest are never loaded.
+
+On a cache hit, the hero and lettering decode from local paths without first
+performing Apple search, identity resolution, a lettering-page lookup or image
+HTTP requests. The backdrop is rebuilt from the same local hero pixels, and artist
+profile slots also prefer the retained photo. Complete cached visual assets do
+not wait for a remote biography refresh; the reserved biography area remains
+stable while metadata updates. Photo and lettering still settle together. A
+missing lettering file may use the ordinary optional lookup. Corrupt hero or
+lettering decodes invalidate the pin and allow normal online repair.
+
+Animated hero videos are not retained here. When enabled, their metadata/URL
+resolution runs separately after the saved still is ready and only the same
+verified Apple artist can supply that video. Artist browse sections, biography
+and other page data may still need network requests. Local file read/decode and
+the existing reveal animation still take time, so this does not promise an
+instant/offline artist page or a measured speedup.
+
+Validation was limited to static Kotlin syntax/import/reference, expect/actual
+and whitespace inspection. No builds, tests, device installation or network
+measurements were run. Device checks: star an artist whose photo/lettering are
+loaded, leave/reopen and restart; clear only the normal image cache and confirm
+the images remain; compare library profile slots; test a previously starred
+artist's first visit, an artist without lettering, image/video settings, locale
+changes, corruption/missing-file repair, unstar while a write is pending, disk
+exhaustion, and coordinated reveal with slow biography metadata.
