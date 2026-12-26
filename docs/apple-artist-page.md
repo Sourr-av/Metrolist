@@ -228,3 +228,32 @@ Static Kotlin syntax/import/named-argument, parameter/call-site and whitespace
 inspection only; no builds or tests. Device review: one/two/three-line bios,
 long expandable and absent bios, late metadata, wordmarks, narrow screens and
 large text; confirm name/listeners/bio move together and Play/Top Songs do not.
+
+## Faster coordinated hero and lettering preparation
+
+The artist lettering PNG now starts loading as soon as the media resolver returns
+the verified Apple artist ID/name/storefront, while the native hero photo downloads
+and decodes. This early state carries identity only and remains marked loading. It
+does not reveal a partial header. The page still commits the photo, wordmark,
+backdrop and biography as one optional visual group after all required work settles.
+The existing wordmark metadata cache and Coil image cache remain in use, with the
+same identity/storefront keys, time limits and ordinary text fallback. No speculative
+lookup or download is started for offscreen artist cards.
+
+The blurred continuation is now a 256px centre-square thumbnail prepared on the
+background dispatcher from the decoded hero pixels. This removes its separate
+image request, decode and post-photo loading stage. Android requests a prepared
+software image to avoid copying a newly decoded hardware bitmap just to prepare
+the backdrop. Existing cached hardware images still use the safe conversion path.
+The full-resolution hero URL, dimensions, cache key, matching rules, video settings,
+blur strengths and layout remain unchanged. A backdrop-preparation failure retains
+the valid hero with a neutral background. New artist keys still reset the header,
+and pending refreshes retain the last completed visual group.
+
+These changes remove duplicate work and overlap lettering with photo loading; they
+do not establish a measured speedup. Static Kotlin syntax/import/reference and
+whitespace checks only. No builds, tests, live Apple requests or device timings were
+run. On device, compare cold and cached artists, artists with/without wordmarks,
+rapid artist A/B navigation, refresh, image/video toggles, offline/failure cases and
+scrolling. Confirm lettering/photo/backdrop still reveal together without a wrong
+artist flash, and ordinary text remains visible while optional assets load.

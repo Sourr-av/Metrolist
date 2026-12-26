@@ -101,20 +101,18 @@ internal fun AppleArtistPage(
         rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
             references, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
-    val backdropState = rememberArtistBackdrop(media?.backdropUrl)
     val wordmark = rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader)
     // Phase one is the single browse response: name/listeners/actions/sections, without
     // waiting for optional Apple media or Last.fm. Keep its biography geometry stable.
     val initialDescription = remember(artist.id) { description }
     val reserveBiography = remember(artist.id) { isMetadataLoading || !description.isNullOrBlank() }
     var visualGroup by remember(artist.id) { mutableStateOf<ArtistVisualGroup?>(null) }
-    val optionalReady = !isPlaceholder && !isMetadataLoading && media?.isLoading != true &&
-        !backdropState.isLoading && !wordmark.isLoading
-    LaunchedEffect(optionalReady, media, backdropState, wordmark, description) {
+    val optionalReady = !isPlaceholder && !isMetadataLoading && media?.isLoading != true && !wordmark.isLoading
+    LaunchedEffect(optionalReady, media, wordmark, description) {
         if (optionalReady) {
             // Retain the last complete group during a refresh/policy relookup. Never expose
             // a photo, backdrop, wordmark or late biography at separate completion times.
-            visualGroup = ArtistVisualGroup(media, backdropState.bitmap, wordmark.bitmap, description)
+            visualGroup = ArtistVisualGroup(media, media?.backdrop, wordmark.bitmap, description)
         }
     }
     val visualProgress by animateFloatAsState(if (visualGroup != null) 1f else 0f,

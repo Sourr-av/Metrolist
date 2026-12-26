@@ -22,6 +22,7 @@ import coil3.size.Precision
 import coil3.size.Scale
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernAppleArtistNamesMatch
+import com.metrolist.shared.ui.utils.configurePreparedArtwork
 import com.metrolist.shared.ui.utils.toImageBitmap
 import com.metrolist.shared.utils.Logger
 import kotlin.time.TimeSource
@@ -32,7 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null,
-    val appleArtistId: Long? = null, val storefront: String? = null, val backdropUrl: String? = null,
+    val appleArtistId: Long? = null, val storefront: String? = null, val backdrop: ImageBitmap? = null,
     val isLoading: Boolean = false)
 
 /** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
@@ -59,7 +60,7 @@ internal fun rememberAppleArtistPhoto(
         var displayedUrl: String? = null
         var decoded: ImageBitmap? = null
         var videoUrl: String? = null
-        var backdropUrl: String? = null
+        var backdrop: ImageBitmap? = null
         withTimeoutOrNull(20_000L) {
             try {
                 if (enabled) {
@@ -86,18 +87,32 @@ internal fun rememberAppleArtistPhoto(
                             else -> "ready"
                         }
                     }
+                    if (nameMatch && candidate?.appleArtistId != null) {
+                        // Start the wordmark lookup/decode while the native photo loads.
+                        // Keep isLoading true so this metadata cannot reveal partial artwork.
+                        value = AppleArtistMedia(appleArtistId = candidate.appleArtistId,
+                            storefront = lookup.storefront, isLoading = true)
+                    }
                     if (nameMatch && candidate?.appleArtistId != null && !url.isNullOrBlank() && width > 0 && height > 0) {
-                        backdropUrl = url
                         stage = "image_decode"
                         reason = "image_request_failed"
                         decoded = withContext(Dispatchers.IO) {
                             // Resolver substitutes Apple's largest advertised width/height into its template.
                             val size = maxOf(width, height)
                             val request = ImageRequest.Builder(context).data(url).size(width, height)
-                                .precision(Precision.EXACT).scale(Scale.FIT)
+                                .precision(Precision.EXACT).scale(Scale.FIT).configurePreparedArtwork()
                                 .memoryCacheKey("modern-artist-apple:$url:$size").build()
                             when (val result = SingletonImageLoader.get(context).execute(request)) {
-                                is SuccessResult -> result.image.toImageBitmap()
+                                is SuccessResult -> result.image.toImageBitmap().also { photo ->
+                                    backdrop = try {
+                                        prepareArtistBackdrop(photo)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        // Optional continuation failure must not discard a valid hero.
+                                        null
+                                    }
+                                }
                                 is ErrorResult -> {
                                     imageError = result.throwable::class.simpleName
                                     null
@@ -124,7 +139,7 @@ internal fun rememberAppleArtistPhoto(
             reason = "awaiting_first_frame"
         }
         value = AppleArtistMedia(decoded, videoUrl,
-            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront, backdropUrl = backdropUrl)
+            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront, backdrop = backdrop)
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
             .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"" } ?: "none"
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.
