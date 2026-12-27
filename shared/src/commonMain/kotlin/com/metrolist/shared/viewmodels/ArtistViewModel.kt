@@ -12,6 +12,7 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.state.backfillSubscribedArtist
 import com.metrolist.shared.state.resolveArtistSubscribed
 import com.metrolist.shared.state.setArtistSubscribed
 import com.metrolist.shared.ui.localizedPageLoadError
@@ -113,6 +114,12 @@ class ArtistViewModel(
                         artistId,
                         artistInfo?.isSubscribed == true,
                     )
+                if (generation != loadGeneration) return@launch
+                if (subscribed && artistInfo != null && GlobalYouTubeRepository.instance.hasAuthenticatedSession) {
+                    database.backfillSubscribedArtist(artistId, artistInfo.title, artistInfo.thumbnail) {
+                        generation == loadGeneration && subscription.acceptsBrowse(subscriptionRevision)
+                    }
+                }
                 if (generation != loadGeneration) return@launch
                 subscription.applyBrowse(subscribed, subscriptionRevision)
                 _uiState.update { state ->

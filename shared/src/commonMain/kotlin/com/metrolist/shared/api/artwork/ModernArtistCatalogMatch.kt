@@ -46,3 +46,21 @@ internal fun selectModernArtistByCatalog(
         ModernArtistCatalogDecision(null, "catalog_ambiguous", scores)
     }
 }
+
+/** Search evidence must independently link at least two exact source titles to one candidate.
+ * Multiple qualifying identities remain ambiguous, regardless of search order or score.
+ */
+internal fun selectModernArtistBySearchEvidence(
+    candidateIds: List<Long>,
+    matchesByTitle: Map<String, Set<Long>>,
+): ModernArtistCatalogDecision {
+    val distinctTitles = matchesByTitle.entries.groupBy { modernArtistTrackTitle(it.key) }
+        .filterKeys(String::isNotBlank).values.map { group -> group.flatMap { it.value }.toSet() }
+    val scores = candidateIds.distinct().associateWith { id -> distinctTitles.count { id in it } }
+    val qualified = scores.filterValues { it >= ModernArtistMinimumTrackMatches }.keys
+    return ModernArtistCatalogDecision(qualified.singleOrNull(), when (qualified.size) {
+        0 -> "track_search_no_match"
+        1 -> "track_search_unique_match"
+        else -> "track_search_ambiguous"
+    }, scores)
+}

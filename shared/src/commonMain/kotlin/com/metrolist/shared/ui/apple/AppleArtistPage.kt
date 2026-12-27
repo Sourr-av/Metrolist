@@ -130,10 +130,10 @@ internal fun AppleArtistPage(
                 appleId, storefront, photo, wordmark.bitmap)
             if (artworkDiagnosticsEnabled) {
                 retentionStatus = "writing"
-                write.join()
+                val writeResult = write.await()
                 val retained = LibraryArtistArtwork.read(artist.id, artist.title, retentionCountry, retentionLanguage)
                 retentionStatus = when {
-                    retained == null -> "not_stored"
+                    retained == null -> writeResult.name.lowercase()
                     retained.wordmark != null -> "photo_and_lettering"
                     else -> "photo_only"
                 }
@@ -145,13 +145,11 @@ internal fun AppleArtistPage(
     val initialDescription = remember(artist.id) { description }
     val reserveBiography = remember(artist.id) { isMetadataLoading || !description.isNullOrBlank() }
     var visualGroup by remember(artist.id) { mutableStateOf<ArtistVisualGroup?>(null) }
-    // Retained stills do not wait for biography or a missing/late wordmark.
-    val optionalReady = !isPlaceholder && (!isMetadataLoading || media?.savedImages != null) &&
-        media?.isLoading != true && (!wordmark.isLoading || media?.savedImages != null)
+    // A decoded still never waits for optional biography, lettering or video.
+    val optionalReady = !isPlaceholder && media?.isLoading != true
     LaunchedEffect(optionalReady, media, wordmark, description) {
         if (optionalReady) {
-            // Fresh assets settle together on the first attempt. Retained pixels and
-            // late lettering retries can update without waiting for remote metadata.
+            // Late lettering/biography updates keep the existing still and video mounted.
             visualGroup = ArtistVisualGroup(media, media?.backdrop, wordmark.bitmap, description)
         }
     }

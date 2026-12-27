@@ -358,3 +358,68 @@ then restart the app, checking `localRead=hit` rather than just the star. Check 
 missing wordmark stays readable, a late retry updates in place without restarting
 video, rapid artist changes do not leak assets, and ordinary non-diagnostic builds
 have no panel. These device results are still pending.
+
+## Persistent identities, portraits and online-star backfill
+
+A confirmed online subscription is now backfilled to the local artist bookmark
+before publishing the artist page. Only a positive authenticated browse result
+can backfill; a generation/revision check inside the database write transaction
+rejects stale browse results after a local toggle. Existing names, thumbnails and
+bookmark timestamps are preserved. No subscription network request, migration or
+blanket library import is added. This closes a concrete mismatch between the online
+star and retention's local-bookmark eligibility check. Other disk/encoding failures
+remain possible, so diagnostics now report the safe retention result such as
+`not_starred`, `invalid_metadata`, `photo_too_large`, `encode_failed` or `write_failed`
+instead of only `not_stored`. A failed optional lettering encode no longer discards
+a valid still. Reopen a starred artist after its assets settle to check a real
+`local read: hit`; the star alone is not evidence of retained pixels.
+
+Successful modern artist resolution also stores a separate verified identity/photo
+record for starred and unstarred artists, keyed by source ID, normalized name and
+content country/language. Up to 200 records live under `resolved-v1` inside the
+artwork data directory, with a 30-day validity period and a bounded in-memory index.
+Metadata files are size-limited and atomically published; only trusted artwork URLs,
+positive Apple IDs, matching full names and valid dimensions are accepted. Video
+URLs and credentials are never persisted. Ordinary artwork URL-cache clearing
+removes these records and their tiny portraits, not library-owned full heroes.
+Failed persisted-photo loads invalidate that mapping so a later retry can resolve
+again. This is an expiring performance cache, not an everlasting source of truth.
+
+Profile metadata includes a 256-pixel URL derived directly from Apple's artwork
+template. Composed/visible artist cards begin warming that image before a tap, with
+at most three concurrent portrait image preparations. The decoded square is stored
+as a small PNG alongside its verified mapping and reused from a synchronous memory
+index or disk on later visits/restarts. Successful hero loads prepare the same tiny
+portrait in the background. New full-quality library generations also include a
+256px portrait; old generations without it remain readable and can use their full
+photo. The circle's extra image does not replace or downsample the hero. At most
+200 cached portraits of at most 1 MiB each are indexed separately from retained
+library data; no whole-library or offscreen video prefetch is introduced.
+
+A ready full-quality still no longer waits for lettering, biography or optional
+video resolution. Existing text and reserved biography/name geometry remain while
+those assets update in place. Video metadata uses the persisted identity when
+available but still requires online requests and decoder startup; its failure
+keeps the still visible. A first-ever artist, local image decode and a first video
+frame cannot be guaranteed instantaneous.
+
+The eight-catalog cap remains for exhaustive catalog comparisons. Larger same-name
+sets, such as the reported 23-candidate Khalid result, use at most four exact-track
+searches with two in flight at once. Only songs with the exact normalized full
+artist name/title and an ID from the original candidate set count. Two distinct
+source-linked titles must support exactly one identity; competing qualifiers,
+truncated searches and incomplete/error responses fail closed. That candidate's
+own catalog must independently pass the existing two-track requirement before
+artwork is accepted. This is a separate evidence-based narrowing policy, not a
+claim that all omitted candidate catalogs were compared. No popularity ordering,
+first-result selection, hardcoded artist IDs or weaker name matching is used.
+A failed/nonguaranteed search still needs inspection on the phone; Khalid's success
+is not established by source changes alone.
+
+Focused verification extends the existing catalog-evidence and database transaction
+suites. The phone workflow builds the optimized separate APK, checks resources and
+string generation, and runs those focused desktop tests. Device verification is
+still needed for star backfill versus rapid unstar, retained hit after restart,
+profile circles on search/library surfaces, first-ever ambiguous matching, artwork
+cache clear, offline/corrupt/oversized storage, identity/locale changes and late
+lettering/video appearance without a wrong-artist flash.

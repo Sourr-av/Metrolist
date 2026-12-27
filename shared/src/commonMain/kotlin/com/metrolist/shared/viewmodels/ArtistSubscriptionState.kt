@@ -45,11 +45,13 @@ class ArtistSubscriptionState {
         return succeeded
     }
 
+    fun acceptsBrowse(browseRevision: Long): Boolean = !isUpdating && browseRevision == revision
+
     fun applyBrowse(
         subscribed: Boolean,
         browseRevision: Long,
     ) {
-        if (!isUpdating && browseRevision == revision) isSubscribed = subscribed
+        if (acceptsBrowse(browseRevision)) isSubscribed = subscribed
     }
 
     fun beginToggle(): Boolean? {

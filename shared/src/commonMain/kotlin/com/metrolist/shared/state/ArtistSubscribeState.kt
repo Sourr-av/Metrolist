@@ -53,6 +53,24 @@ internal suspend fun MusicDatabase.updateArtistSubscribed(
         nextSubscribed
     }
 
+/** Backfill a confirmed online star without making another subscription request.
+ * The revision is checked inside the transaction so an older browse cannot undo a toggle.
+ */
+internal suspend fun MusicDatabase.backfillSubscribedArtist(
+    artistId: String,
+    artistName: String,
+    thumbnailUrl: String?,
+    acceptsBrowse: () -> Boolean,
+) = withDatabaseTransaction {
+    val artist = dao().getArtistById(artistId) ?: ArtistEntity(id = artistId, name = artistName)
+    if (acceptsBrowse() && artist.bookmarkedAt == null) {
+        dao().upsert(artist.copy(
+            thumbnailUrl = artist.thumbnailUrl ?: thumbnailUrl,
+            bookmarkedAt = Clock.System.now().toLocalDateTime(TimeZone.UTC),
+        ))
+    }
+}
+
 suspend fun MusicDatabase.resolveArtistSubscribed(
     repository: YouTubeRepository,
     artistId: String,

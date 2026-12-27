@@ -9,7 +9,7 @@ internal class ModernArtistMediaCache(private val now: () -> Long = { Clock.Syst
     suspend fun getOrLoad(key: List<String>, artistName: String, load: suspend () -> ModernArtistPhotoLookup): ModernArtistPhotoLookup {
         val result = cache.getOrLoad(key, cacheIf = { lookup ->
             val artwork = lookup.artwork
-            artwork?.appleArtistId != null && modernAppleArtistNamesMatch(artistName, artwork.appleArtistName) &&
+            lookup.stage != "persistent_identity" && artwork?.appleArtistId != null && modernAppleArtistNamesMatch(artistName, artwork.appleArtistName) &&
                 ((artwork.imageUrl != null && (artwork.imageWidth ?: 0) > 0 && (artwork.imageHeight ?: 0) > 0) || artwork.videoUrl != null) &&
                 artwork.videoStatus !in setOf("error", "timeout", "unresolved")
         }, load = load)

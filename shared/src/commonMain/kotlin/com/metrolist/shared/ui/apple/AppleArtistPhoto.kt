@@ -23,12 +23,14 @@ import coil3.size.Scale
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernAppleArtistNamesMatch
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.storage.ResolvedArtistArtworkStore
 import com.metrolist.shared.storage.LibraryArtistArtwork
 import com.metrolist.shared.storage.LibraryArtistImages
 import com.metrolist.shared.ui.utils.configurePreparedArtwork
 import com.metrolist.shared.ui.utils.toImageBitmap
 import com.metrolist.shared.utils.Logger
 import kotlin.time.TimeSource
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -59,13 +61,15 @@ internal fun rememberAppleArtistPhoto(
     load: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup,
 ): AppleArtistMedia {
     val context = LocalPlatformContext.current
+    val country = Settings.shared.lastResolvedContentCountry.lowercase()
+    val language = Settings.shared.lastResolvedContentLanguage.lowercase()
     val loader by rememberUpdatedState(load)
-    val media by produceState(AppleArtistMedia(isLoading = enabled), context, artistId, artistName, enabled, referenceTitles, videoAllowed) {
+    val media by produceState(AppleArtistMedia(isLoading = enabled), context, artistId, artistName, enabled, referenceTitles, videoAllowed, country, language) {
         val started = TimeSource.Monotonic.markNow()
         value = AppleArtistMedia(isLoading = enabled,
             diagnostics = ArtistMediaDiagnostics(stage = "local_read"))
         val saved = if (enabled) LibraryArtistArtwork.read(artistId, artistName,
-            Settings.shared.lastResolvedContentCountry.lowercase(), Settings.shared.lastResolvedContentLanguage.lowercase()) else null
+            country, language) else null
         var localRead = if (!enabled) "disabled" else if (saved != null) "hit" else "miss"
         if (saved != null) {
             val metadata = saved.metadata
@@ -129,7 +133,7 @@ internal fun rememberAppleArtistPhoto(
                 if (enabled) {
                     stage = "lookup"
                     reason = "loader_error"
-                    lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, videoAllowed) }
+                    lookup = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, false) }
                     stage = lookup.stage
                     reason = lookup.reason
                     val candidate = lookup.artwork
@@ -201,6 +205,10 @@ internal fun rememberAppleArtistPhoto(
             true
         }
         if (completed == null) reason = "timeout"
+        if (decoded == null && lookup.stage == "persistent_identity") {
+            ResolvedArtistArtworkStore.invalidate(artistId, artistName,
+                country, language, lookup.artwork?.imageUrl)
+        }
         if (decoded == null && videoUrl != null) {
             stage = "video"
             reason = "awaiting_first_frame"
@@ -208,6 +216,30 @@ internal fun rememberAppleArtistPhoto(
         value = AppleArtistMedia(decoded, videoUrl,
             appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront, backdrop = backdrop,
             diagnostics = ArtistMediaDiagnostics(localRead, stage, reason, started.elapsedNow().inWholeMilliseconds, lookup))
+        val still = value
+        val stillId = still.appleArtistId
+        val photo = decoded
+        if (photo != null && stillId != null) {
+            launch(Dispatchers.IO) {
+                ResolvedArtistArtworkStore.savePortrait(artistId, artistName,
+                    country, language, stillId, photo)
+            }
+        }
+        if (enabled && videoAllowed && stillId != null) {
+            withTimeoutOrNull(20_000L) {
+                try {
+                    val remote = withContext(Dispatchers.IO) { loader(artistName, referenceTitles, true) }.artwork
+                    if (remote != null && remote.appleArtistId == stillId && modernAppleArtistNamesMatch(artistName, remote.appleArtistName)) {
+                        videoUrl = remote.videoUrl
+                        value = still.copy(videoUrl = videoUrl)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // The ready still remains visible.
+                }
+            }
+        }
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
             .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"" } ?: "none"
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.

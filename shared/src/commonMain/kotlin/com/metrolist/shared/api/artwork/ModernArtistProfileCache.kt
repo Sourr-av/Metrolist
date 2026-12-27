@@ -41,5 +41,5 @@ internal fun modernArtistProfileUrl(lookup: ModernArtistPhotoLookup, name: Strin
     val art = lookup.artwork ?: return null
     if ((art.appleArtistId ?: 0) <= 0 || !modernAppleArtistNamesMatch(name, art.appleArtistName) ||
         (art.imageWidth ?: 0) <= 0 || (art.imageHeight ?: 0) <= 0) return null
-    return art.imageUrl?.takeIf(::isTrustedAnimatedArtworkUrl)
+    return (art.profileImageUrl ?: art.imageUrl)?.takeIf(::isTrustedAnimatedArtworkUrl)
 }

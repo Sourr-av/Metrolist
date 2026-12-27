@@ -94,4 +94,19 @@ class ModernArtistCatalogMatchTest {
         ))
         assertEquals(listOf("A", "B"), result)
     }
+    @Test
+    fun largeNameSetNeedsTwoDistinctTitleLinksAndRejectsCompetingIdentities() {
+        val candidates = (1L..23L).toList()
+        val evidence = mapOf("First Song" to setOf(11L), "Second Song" to setOf(11L), "Third Song" to setOf(22L, 99L))
+        assertEquals(11L, selectModernArtistBySearchEvidence(candidates, evidence).artistId)
+        assertNull(selectModernArtistBySearchEvidence(candidates,
+            mapOf("First Song" to setOf(11L), " FIRST SONG " to setOf(11L))).artistId)
+        val ambiguous = selectModernArtistBySearchEvidence(candidates,
+            mapOf("First Song" to setOf(11L, 22L), "Second Song" to setOf(11L, 22L), "Third Song" to setOf(11L)))
+        assertNull(ambiguous.artistId)
+        assertEquals("track_search_ambiguous", ambiguous.reason)
+        assertNull(selectModernArtistBySearchEvidence(candidates,
+            mapOf("First Song" to setOf(99L), "Second Song" to setOf(99L))).artistId)
+    }
+
 }

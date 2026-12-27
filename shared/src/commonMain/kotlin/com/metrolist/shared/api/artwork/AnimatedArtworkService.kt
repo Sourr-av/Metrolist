@@ -3,6 +3,7 @@ package com.metrolist.shared.api.artwork
 import com.metrolist.shared.network.readTextLimited
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.storage.ResolvedArtistArtworkStore
 import com.metrolist.shared.youtube.logging.YtLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -376,7 +377,7 @@ class AnimatedArtworkService internal constructor(
         val key = listOf(identityKey, modernAppleArtistName(artist), Settings.shared.lastResolvedContentCountry.lowercase(),
             Settings.shared.lastResolvedContentLanguage.lowercase(), Settings.shared.enableAppleMusicArtistImages.toString(),
             videoAllowed.toString(), Settings.shared.appleMusicArtistVideoResolution.name)
-        return modernArtistMediaCache.getOrLoad(key, artist) { fetchModernArtistMediaUncached(artist, referenceTitles, videoAllowed) }
+        return modernArtistMediaCache.getOrLoad(key, artist) { fetchModernArtistMediaUncached(artist, referenceTitles, videoAllowed, sourceArtistId) }
     }
 
     /** Small profile surfaces reuse hero identity where available, but never request video. */
@@ -386,14 +387,15 @@ class AnimatedArtworkService internal constructor(
         if (sourceId.isBlank() || name.isBlank()) return ModernArtistPhotoLookup(reason = "missing_artist_identity")
         val country = Settings.shared.lastResolvedContentCountry.lowercase()
         val language = Settings.shared.lastResolvedContentLanguage.lowercase()
+        ResolvedArtistArtworkStore.read(sourceId, name, country, language)?.let { return it.lookup() }
         modernArtistMediaCache.photoFor(sourceId, name, country, language)?.let { return it }
         return modernArtistProfileCache.getOrLoad(listOf(sourceId, modernAppleArtistName(name), country, language)) {
-            val first = fetchModernArtistMediaUncached(name, emptyList(), includeVideo = false)
+            val first = fetchModernArtistMediaUncached(name, emptyList(), includeVideo = false, sourceId = sourceId)
             if (first.reason != "insufficient_reference_tracks") first
             else {
                 val references = referenceTitles()
                 if (references.size < ModernArtistMinimumTrackMatches) first
-                else fetchModernArtistMediaUncached(name, references, includeVideo = false)
+                else fetchModernArtistMediaUncached(name, references, includeVideo = false, sourceId = sourceId)
             }
         }
     }
@@ -404,12 +406,15 @@ class AnimatedArtworkService internal constructor(
         return modernArtistLogoLookup.load(artistId, artistName, storefront)
     }
 
-    private suspend fun fetchModernArtistMediaUncached(artist: String, referenceTitles: List<String>, includeVideo: Boolean): ModernArtistPhotoLookup {
+    private suspend fun fetchModernArtistMediaUncached(artist: String, referenceTitles: List<String>, includeVideo: Boolean, sourceId: String? = null): ModernArtistPhotoLookup {
         if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         if (artist.isBlank()) return ModernArtistPhotoLookup(stage = "input", reason = "empty_artist_name")
         val country = Settings.shared.lastResolvedContentCountry.lowercase().takeIf(String::isNotBlank)
             ?: return ModernArtistPhotoLookup(stage = "storefront", reason = "missing_storefront")
         val language = Settings.shared.lastResolvedContentLanguage.lowercase()
+        val storeRevision = ResolvedArtistArtworkStore.revision
+        val persistent = sourceId?.let { ResolvedArtistArtworkStore.read(it, artist, country, language) }
+        if (persistent != null && !includeVideo) return persistent.lookup()
         var stage = "artist_search"
         var id: Long? = null
         var candidateIds = emptyList<Long>()
@@ -421,28 +426,41 @@ class AnimatedArtworkService internal constructor(
                 candidateCount = candidateIds.size, referenceTrackCount = referenceCount,
                 catalogScores = catalogScores, resolution = resolution)
         return try {
-            var resolvedId = resolveArtistId(artist, preserveFullName = true, country = country,
+            var resolvedId = persistent?.appleId ?: resolveArtistId(artist, preserveFullName = true, country = country,
                 propagateFailures = true, modernNameMatch = true, onModernCandidates = { candidateIds = it })
             if (resolvedId == null && candidateIds.size > 1) {
                 stage = "catalog_disambiguation"
                 if (referenceCount < ModernArtistMinimumTrackMatches) return result("insufficient_reference_tracks")
-                if (candidateIds.size > ModernArtistMaxCatalogCandidates) return result("too_many_candidates")
-                // Bounded parallel requests. Any timeout/error rejects the incomplete comparison.
-                val catalogs = withTimeout(25_000.milliseconds) {
-                    coroutineScope {
-                        val permits = Semaphore(3)
-                        candidateIds.map { candidate -> async {
-                            permits.withPermit { candidate to fetchModernArtistCatalog(candidate, country) }
-                        } }.awaitAll().toMap()
+                if (candidateIds.size > ModernArtistMaxCatalogCandidates) {
+                    stage = "track_search_disambiguation"
+                    val evidence = fetchModernArtistTrackEvidence(artist, referenceTitles, candidateIds, country)
+                    catalogScores = evidence.scores
+                    val narrowedId = evidence.artistId ?: return result(evidence.reason)
+                    // Search evidence alone is not enough: verify the candidate's own catalog.
+                    stage = "catalog_verification"
+                    val verified = selectModernArtistByCatalog(referenceTitles, listOf(narrowedId),
+                        mapOf(narrowedId to fetchModernArtistCatalog(narrowedId, country)))
+                    resolvedId = verified.artistId
+                    resolution = if (resolvedId != null) "track_search_catalog_verified" else verified.reason
+                    if (resolvedId == null) return result(verified.reason)
+                } else {
+                    // Bounded parallel requests. Any error rejects the incomplete comparison.
+                    val catalogs = withTimeout(25_000.milliseconds) {
+                        coroutineScope {
+                            val permits = Semaphore(3)
+                            candidateIds.map { candidate -> async {
+                                permits.withPermit { candidate to fetchModernArtistCatalog(candidate, country) }
+                            } }.awaitAll().toMap()
+                        }
                     }
+                    val decision = selectModernArtistByCatalog(referenceTitles, candidateIds, catalogs)
+                    catalogScores = decision.scores
+                    resolvedId = decision.artistId
+                    resolution = decision.reason
+                    if (resolvedId == null) return result(decision.reason)
                 }
-                val decision = selectModernArtistByCatalog(referenceTitles, candidateIds, catalogs)
-                catalogScores = decision.scores
-                resolvedId = decision.artistId
-                resolution = decision.reason
-                if (resolvedId == null) return result(decision.reason)
             } else if (resolvedId != null) {
-                resolution = "unique_name"
+                resolution = if (persistent != null) "persistent_identity" else "unique_name"
             }
             val confirmedId = resolvedId ?: return result("no_unique_name_match")
             id = confirmedId
@@ -451,7 +469,9 @@ class AnimatedArtworkService internal constructor(
             stage = "artist_metadata"
             val artwork = fetchArtistAssets(confirmedId, token, country, language, includeImage = true, includeVideo = includeVideo,
                 videoResolution = Settings.shared.appleMusicArtistVideoResolution, retainIdentity = true)
-            result(if (artwork == null) "missing_artist_attributes" else "metadata_loaded", artwork)
+            result(if (artwork == null) "missing_artist_attributes" else "metadata_loaded", artwork).also {
+                if (sourceId != null) ResolvedArtistArtworkStore.save(sourceId, artist, country, language, it, storeRevision)
+            }
         } catch (_: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             result("timeout")
@@ -461,6 +481,36 @@ class AnimatedArtworkService internal constructor(
             val status = (error as? ArtistArtworkFetchException)?.httpStatus
             result(if (status != null && status !in 200..299) "http_error" else "request_or_parse_error", httpStatus = status)
         }
+    }
+
+    /** At most four track searches, not a catalog request for every same-name artist. */
+    private suspend fun fetchModernArtistTrackEvidence(
+        artist: String, references: List<String>, candidates: List<Long>, country: String,
+    ): ModernArtistCatalogDecision = coroutineScope {
+        val titles = references.filter(String::isNotBlank).distinctBy(::modernArtistTrackTitle).take(4)
+        val permits = Semaphore(2)
+        val matches = titles.map { title -> async {
+            permits.withPermit {
+                val response = withTimeout(5_000.milliseconds) {
+                    httpClient.prepareGet("https://itunes.apple.com/search") {
+                        parameter("term", "$artist $title")
+                        parameter("entity", "song")
+                        parameter("limit", 200)
+                        parameter("country", country)
+                    }.readTextLimited(MAX_JSON_RESPONSE_BYTES)
+                }
+                if (!response.status.isSuccess()) throw ArtistArtworkFetchException("Track search failed", response.status.value)
+                val body = response.body ?: throw ArtistArtworkFetchException("Track search body unavailable")
+                val parsed = json.decodeFromString<AniTunesSearchResponse>(body)
+                // A capped search is incomplete evidence, not a reason to pick its first result.
+                if (parsed.resultCount >= 200) throw ArtistArtworkFetchException("Track search truncated")
+                title to parsed.results.filter {
+                    it.kind == "song" && it.artistId in candidates && modernAppleArtistNamesMatch(artist, it.artistName) &&
+                        modernArtistTrackTitle(it.trackName) == modernArtistTrackTitle(title)
+                }.map { it.artistId }.toSet()
+            }
+        } }.awaitAll().toMap()
+        selectModernArtistBySearchEvidence(candidates, matches)
     }
 
     /** Only used for modern same-name disambiguation; never changes the legacy/player resolver. */
@@ -737,6 +787,7 @@ class AnimatedArtworkService internal constructor(
         modernArtistMediaCache.clear()
         modernArtistProfileCache.clear()
         modernArtistLogoLookup.clear()
+        ResolvedArtistArtworkStore.clear()
         cacheLoadJob.join()
         cacheMutex.withLock {
             cache.clear()
@@ -1254,7 +1305,7 @@ class AnimatedArtworkService internal constructor(
                 ?: return null
 
         val artwork = attributes["artwork"] as? JsonObject
-        val imageUrl = if (includeImage) artwork?.let(::resolveArtistImageUrl) else null
+        val imageUrl = if (includeImage) artwork?.let { resolveArtistImageUrl(it) } else null
         val editorialVideo = if (includeVideo) attributes["editorialVideo"] as? JsonObject else null
         val videoAsset =
             listOf("motionArtistWide16x9", "motionArtistFullscreen16x9", "motionArtistSquare1x1")
@@ -1287,17 +1338,18 @@ class AnimatedArtworkService internal constructor(
             imageWidth = (artwork?.get("width") as? JsonPrimitive)?.content?.toIntOrNull(),
             imageHeight = (artwork?.get("height") as? JsonPrimitive)?.content?.toIntOrNull(),
             videoStatus = videoStatus,
+            profileImageUrl = artwork?.let { resolveArtistImageUrl(it, 256) },
         ) else null
     }
 
-    private fun resolveArtistImageUrl(artwork: JsonObject): String? {
+    private fun resolveArtistImageUrl(artwork: JsonObject, edge: Int? = null): String? {
         val template = (artwork["url"] as? JsonPrimitive)?.content ?: return null
         val width = (artwork["width"] as? JsonPrimitive)?.content?.toIntOrNull() ?: return null
         val height = (artwork["height"] as? JsonPrimitive)?.content?.toIntOrNull() ?: return null
         val url =
             template
-                .replace("{w}", width.toString())
-                .replace("{h}", height.toString())
+                .replace("{w}", (edge ?: width).toString())
+                .replace("{h}", (edge ?: height).toString())
                 .replace("{c}", "bb")
                 .replace("{f}", "webp")
         return url.takeIf { isTrustedArtworkUrl(it) }
@@ -1617,6 +1669,7 @@ data class ArtistArtworkResult(
     val imageWidth: Int? = null,
     val imageHeight: Int? = null,
     val videoStatus: String? = null,
+    val profileImageUrl: String? = null,
 )
 
 sealed interface ArtistArtworkFetchResult {
@@ -1674,6 +1727,7 @@ private data class AniTunesSearchResponse(
 
 @Serializable
 private data class AniTunesSearchResult(
+    val artistId: Long = 0,
     val trackName: String = "",
     val artistName: String = "",
     val collectionId: Long? = null,

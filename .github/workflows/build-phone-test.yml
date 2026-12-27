@@ -48,6 +48,14 @@ jobs:
             --no-daemon --no-configuration-cache --max-workers=2 \
             '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
 
+      - name: Verify artist matching and bookmark backfill
+        run: |
+          ./gradlew :shared:desktopTest \
+            --tests 'com.metrolist.shared.api.artwork.ModernArtistCatalogMatchTest' \
+            --tests 'com.metrolist.shared.db.DatabaseTransactionTest' \
+            --no-daemon --no-configuration-cache --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+
       - name: Verify separate package and signature
         shell: bash
         run: |
