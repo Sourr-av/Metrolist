@@ -12,37 +12,28 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.*
-import kotlin.time.Clock
 
 /** A real Apple artist-header PNG, not a generated font or album-art substitute. */
 data class ModernArtistLogo(val url: String, val width: Int, val height: Int)
 
 /** Separate from hero loading: slow/missing wordmarks must never hold up photo/video playback. */
 internal class ModernArtistLogoLookup(private val client: HttpClient) {
-    private val mutex = Mutex()
-    private val cache = linkedMapOf<List<String>, Pair<Long, ModernArtistLogo?>>()
+    private val cache = ModernArtistRequestCache<ModernArtistLogo?>()
 
     suspend fun load(artistId: Long, name: String, storefront: String): ModernArtistLogo? {
         if (artistId <= 0 || name.isBlank() || !Regex("[a-z]{2}").matches(storefront)) return null
         val key = listOf(artistId.toString(), modernAppleArtistName(name), storefront)
-        return mutex.withLock {
-            val now = Clock.System.now().toEpochMilliseconds()
-            cache[key]?.takeIf { now - it.first < 15 * 60 * 1000L }?.let { return@withLock it.second }
+        return cache.getOrLoad(key, cacheIf = { it != null }) {
             try {
                 val response = withTimeout(8_000L) {
                     client.prepareGet("https://music.apple.com/$storefront/artist/$artistId") {
                         header("Accept", "text/html")
                     }.readTextLimited(4 * 1024 * 1024)
                 }
-                if (!response.status.isSuccess()) return@withLock null
-                val logo = response.body?.let { parseModernArtistLogo(it, artistId, storefront) }
-                cache[key] = now to logo
-                while (cache.size > 100) cache.remove(cache.keys.first())
-                logo
+                if (!response.status.isSuccess()) return@getOrLoad null
+                response.body?.let { parseModernArtistLogo(it, artistId, storefront) }
             } catch (_: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
                 null
@@ -52,10 +43,10 @@ internal class ModernArtistLogoLookup(private val client: HttpClient) {
                 // Never log page payloads, token-bearing URLs or raw exceptions.
                 null
             }
-        }
+        }.value
     }
 
-    suspend fun clear() = mutex.withLock { cache.clear() }
+    suspend fun clear() = cache.clear()
 }
 
 /** Unsupported HTML/schema or an unrelated embedded resource fails closed to the ordinary title. */

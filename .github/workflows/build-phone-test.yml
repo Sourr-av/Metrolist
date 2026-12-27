@@ -36,10 +36,15 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Validate shared resources and Android string generation
+        run: |
+          python3 scripts/check_compose_resource_escapes.py
+          python3 scripts/test_generate_android_strings.py
+
       - name: Build optimized APK without production signing
         run: |
           ./gradlew :androidApp:assembleBenchmark \
-            -PbenchmarkUseDebugPackage=false -PbackdropTrial=false \
+            -PbenchmarkUseDebugPackage=false -PbackdropTrial=false -PartistArtworkDiagnostics=true \
             --no-daemon --no-configuration-cache --max-workers=2 \
             '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
 
@@ -62,7 +67,7 @@ jobs:
           {
             echo "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
             echo 'Package: com.metrolist.music.benchmark'
-            echo 'Optimized benchmark variant, temporary debug signing, normal renderer.'
+            echo 'Optimized benchmark variant, temporary debug signing, normal renderer, artist diagnostics enabled.'
             echo 'Installs separately from Music. Sign in and select the same modern player settings.'
             echo 'Do not uninstall your existing Music app. This is not an official update.'
             echo 'A later test build may use a different signing key and require removing only this test app.'

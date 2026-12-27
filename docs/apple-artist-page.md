@@ -315,3 +315,46 @@ the images remain; compare library profile slots; test a previously starred
 artist's first visit, an artist without lettering, image/video settings, locale
 changes, corruption/missing-file repair, unstar while a write is pending, disk
 exhaustion, and coordinated reveal with slow biography metadata.
+
+## Phone investigation: missing/late hero assets
+
+The separate phone-test workflow can enable `artistArtworkDiagnostics=true`.
+Only the separate benchmark package accepts this flag. Debug, release, ordinary
+benchmark builds and other platforms keep the panel off. It appears just below
+the artist hero in Modern layout, with selectable text and a Retry artwork action.
+It shows local read hit/miss/decode failure, hero stage/reason/HTTP status and total
+elapsed time, Apple identity and catalog-match scores, runtime lookup-cache hit,
+lettering attempt/status/time, the star flag versus actual retained files, and
+video first-frame status. No account identifiers, headers, tokens, URLs, payloads,
+file paths or exception messages are exposed. Values such as `null` and
+`not_checked` mean that stage has not supplied a value, not a network verdict.
+Hero time includes lookup/decode/backdrop work; it is not a full page-render time.
+An outer hero deadline can report `lookup/timeout` without the exact inner request.
+This is diagnostic information, not proof of the causes of the reported Khalid,
+Don Toliver or Doja Cat failures.
+
+Hero metadata and lettering metadata requests now coalesce per identity, rather
+than holding a shared cache lock during network IO. Distinct artists no longer
+queue behind those locks. Identity/name/storefront validation, TTLs and bounds
+remain; clearing a cache does not let an older in-flight load repopulate it.
+Successful lettering metadata is cached, but missing/failed lettering is not
+negatively cached for fifteen minutes. An absent wordmark therefore makes at most
+two bounded lookup/decode attempts during a page visit. The second begins after a
+one-second delay, does not hold the initial coordinated reveal, and can update the
+visible lettering without leaving the page. A genuinely absent logo still falls
+back to ordinary text. Requests are cancelled on navigation/key changes.
+
+Retained stills can reveal without waiting for an absent/late lettering file, as
+well as without biography refresh. Native photo resolution/quality, matching,
+video settings and rendering are unchanged. Reference titles now update when the
+browse sections change, rather than being frozen to their first snapshot. The
+diagnostic retention read happens after the independent write job finishes; it
+does not equate an online star with a successfully stored local photo. No new
+subscription/database synchronization policy is introduced here.
+
+Phone verification: compare Zara Larsson, Khalid, Don Toliver and Doja Cat. After
+assets settle, screenshot the diagnostic panel. For Don Toliver, leave/reopen and
+then restart the app, checking `localRead=hit` rather than just the star. Check a
+missing wordmark stays readable, a late retry updates in place without restarting
+video, rapid artist changes do not leak assets, and ordinary non-diagnostic builds
+have no panel. These device results are still pending.

@@ -106,10 +106,8 @@ internal object LibraryArtistArtwork {
 
     // Retention outlives the page, so leaving immediately after starring does not cancel the write.
     fun retain(sourceId: String, name: String, country: String, language: String,
-        appleArtistId: Long, storefront: String, photo: ImageBitmap, wordmark: ImageBitmap?) {
-        scope.launch {
-            writes.withPermit { save(sourceId, name, country, language, appleArtistId, storefront, photo, wordmark) }
-        }
+        appleArtistId: Long, storefront: String, photo: ImageBitmap, wordmark: ImageBitmap?) = scope.launch {
+        writes.withPermit { save(sourceId, name, country, language, appleArtistId, storefront, photo, wordmark) }
     }
 
     private suspend fun save(sourceId: String, name: String, country: String, language: String,

@@ -35,9 +35,18 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+internal data class ArtistMediaDiagnostics(
+    val localRead: String = "not_checked",
+    val stage: String = "idle",
+    val reason: String = "none",
+    val elapsedMs: Long = 0,
+    val lookup: ModernArtistPhotoLookup? = null,
+)
+
 internal data class AppleArtistMedia(val bitmap: ImageBitmap? = null, val videoUrl: String? = null,
     val appleArtistId: Long? = null, val storefront: String? = null, val backdrop: ImageBitmap? = null,
-    val isLoading: Boolean = false, val savedImages: LibraryArtistImages? = null)
+    val isLoading: Boolean = false, val savedImages: LibraryArtistImages? = null,
+    val diagnostics: ArtistMediaDiagnostics = ArtistMediaDiagnostics())
 
 /** Runtime Apple-only media; no YouTube URL, album fallback or pixel classification. */
 @Composable
@@ -52,13 +61,17 @@ internal fun rememberAppleArtistPhoto(
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
     val media by produceState(AppleArtistMedia(isLoading = enabled), context, artistId, artistName, enabled, referenceTitles, videoAllowed) {
-        value = AppleArtistMedia(isLoading = enabled)
+        val started = TimeSource.Monotonic.markNow()
+        value = AppleArtistMedia(isLoading = enabled,
+            diagnostics = ArtistMediaDiagnostics(stage = "local_read"))
         val saved = if (enabled) LibraryArtistArtwork.read(artistId, artistName,
             Settings.shared.lastResolvedContentCountry.lowercase(), Settings.shared.lastResolvedContentLanguage.lowercase()) else null
+        var localRead = if (!enabled) "disabled" else if (saved != null) "hit" else "miss"
         if (saved != null) {
             val metadata = saved.metadata
             value = AppleArtistMedia(appleArtistId = metadata.appleArtistId, storefront = metadata.storefront,
-                isLoading = true, savedImages = saved)
+                isLoading = true, savedImages = saved,
+                diagnostics = ArtistMediaDiagnostics(localRead, "local_decode"))
             val local = withTimeoutOrNull(20_000L) {
                 try {
                     withContext(Dispatchers.IO) {
@@ -70,7 +83,9 @@ internal fun rememberAppleArtistPhoto(
                             ?: return@withContext null
                         val backdrop = try { prepareArtistBackdrop(photo) } catch (_: Exception) { null }
                         AppleArtistMedia(photo, appleArtistId = metadata.appleArtistId, storefront = metadata.storefront,
-                            backdrop = backdrop, savedImages = saved)
+                            backdrop = backdrop, savedImages = saved,
+                            diagnostics = ArtistMediaDiagnostics(localRead, "display", "local_ready",
+                                started.elapsedNow().inWholeMilliseconds))
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -95,9 +110,10 @@ internal fun rememberAppleArtistPhoto(
             }
             // A corrupt/missing local image must be repairable through the ordinary resolver.
             LibraryArtistArtwork.remove(artistId)
-            value = AppleArtistMedia(isLoading = enabled)
+            localRead = "decode_failed"
         }
-        val started = TimeSource.Monotonic.markNow()
+        value = AppleArtistMedia(isLoading = enabled,
+            diagnostics = ArtistMediaDiagnostics(localRead, if (enabled) "lookup" else "setting"))
         var lookup = ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         var nameMatch = false
         var nameMatchChecked = false
@@ -108,7 +124,7 @@ internal fun rememberAppleArtistPhoto(
         var decoded: ImageBitmap? = null
         var videoUrl: String? = null
         var backdrop: ImageBitmap? = null
-        withTimeoutOrNull(20_000L) {
+        val completed = withTimeoutOrNull(20_000L) {
             try {
                 if (enabled) {
                     stage = "lookup"
@@ -138,7 +154,9 @@ internal fun rememberAppleArtistPhoto(
                         // Start the wordmark lookup/decode while the native photo loads.
                         // Keep isLoading true so this metadata cannot reveal partial artwork.
                         value = AppleArtistMedia(appleArtistId = candidate.appleArtistId,
-                            storefront = lookup.storefront, isLoading = true)
+                            storefront = lookup.storefront, isLoading = true,
+                            diagnostics = ArtistMediaDiagnostics(localRead, "image_decode", "pending",
+                                started.elapsedNow().inWholeMilliseconds, lookup))
                     }
                     if (nameMatch && candidate?.appleArtistId != null && !url.isNullOrBlank() && width > 0 && height > 0) {
                         stage = "image_decode"
@@ -180,13 +198,16 @@ internal fun rememberAppleArtistPhoto(
                 reason = "request_or_decode_exception"
                 imageError = error::class.simpleName
             }
+            true
         }
+        if (completed == null) reason = "timeout"
         if (decoded == null && videoUrl != null) {
             stage = "video"
             reason = "awaiting_first_frame"
         }
         value = AppleArtistMedia(decoded, videoUrl,
-            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront, backdrop = backdrop)
+            appleArtistId = lookup.artwork?.appleArtistId?.takeIf { nameMatch }, storefront = lookup.storefront, backdrop = backdrop,
+            diagnostics = ArtistMediaDiagnostics(localRead, stage, reason, started.elapsedNow().inWholeMilliseconds, lookup))
         fun quoted(text: String?): String = text?.let { "\"" + it.replace("\\", "\\\\")
             .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"" } ?: "none"
         // Artwork URLs normally have no query. Omit any query/fragment rather than risk logging a signed token.

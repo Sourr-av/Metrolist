@@ -5660,4 +5660,14 @@
     <string name="comment_replies_empty">No replies are available.</string>
     <string name="comment_replies_failed">Could not load replies. Please try again.</string>
     <string name="add_songs">Add Songs</string>
+    <!-- Phone-test artwork diagnostics. Values are safe machine-readable stage/status codes. -->
+    <string name="artist_artwork_diagnostics_title">Artwork diagnostics (test build)</string>
+    <string name="artist_artwork_diagnostics_source">Local read: %1$s · hero time: %2$d ms</string>
+    <string name="artist_artwork_diagnostics_result">Hero stage: %1$s · result: %2$s · HTTP: %3$s</string>
+    <string name="artist_artwork_diagnostics_identity">Apple ID: %1$s · lookup cache hit: %2$s · match: %3$s</string>
+    <string name="artist_artwork_diagnostics_candidates">Candidates: %1$d · reference tracks: %2$d · catalog scores: %3$s</string>
+    <string name="artist_artwork_diagnostics_wordmark">Lettering: %1$s · attempt: %2$d · time: %3$d ms</string>
+    <string name="artist_artwork_diagnostics_retention">Starred: %1$s · retained files: %2$s</string>
+    <string name="artist_artwork_diagnostics_video">Video: %1$s</string>
+    <string name="artist_artwork_diagnostics_retry">Retry artwork</string>
 </resources>

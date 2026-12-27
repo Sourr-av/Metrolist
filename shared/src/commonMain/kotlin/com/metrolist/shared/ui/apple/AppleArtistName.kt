@@ -30,8 +30,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
+import kotlin.time.TimeSource
 
-internal data class ArtistWordmarkState(val bitmap: ImageBitmap? = null, val isLoading: Boolean = false)
+internal data class ArtistWordmarkState(val bitmap: ImageBitmap? = null, val isLoading: Boolean = false,
+    val status: String = "idle", val attempt: Int = 0, val elapsedMs: Long = 0)
 
 /** Resolve the optional verified wordmark for the coordinated artwork reveal, not the core page. */
 @Composable
@@ -43,43 +46,64 @@ internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefro
     return key(appleArtistId, name, storefront, context, saved?.wordmark) {
         val bitmap by produceState(ArtistWordmarkState(isLoading = appleArtistId != null && appleArtistId > 0 && storefront != null)) {
             if (appleArtistId == null || appleArtistId <= 0 || storefront == null) return@produceState
-            var decoded: ImageBitmap? = null
-            withTimeoutOrNull(8_000L) {
-                try {
-                    decoded = withContext(Dispatchers.IO) {
-                        saved?.wordmark?.let { path ->
-                            val request = ImageRequest.Builder(context).data(path)
-                                .size(saved.metadata.wordmarkWidth, saved.metadata.wordmarkHeight)
+            val started = TimeSource.Monotonic.markNow()
+            for (attempt in 1..2) {
+                var status = "lookup_empty"
+                var decoded: ImageBitmap? = null
+                value = value.copy(status = "loading", attempt = attempt)
+                val completed = withTimeoutOrNull(8_000L) {
+                    try {
+                        decoded = withContext(Dispatchers.IO) {
+                            saved?.wordmark?.let { path ->
+                                status = "local_decode"
+                                val request = ImageRequest.Builder(context).data(path)
+                                    .size(saved.metadata.wordmarkWidth, saved.metadata.wordmarkHeight)
+                                    .precision(Precision.EXACT).scale(Scale.FIT)
+                                    .memoryCacheKey("library-artist-wordmark:$path").build()
+                                val local = try {
+                                    (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) { null }
+                                if (local != null) {
+                                    status = "local_ready"
+                                    return@withContext local
+                                }
+                                LibraryArtistArtwork.remove(saved.metadata.sourceId)
+                            }
+                            status = "lookup_empty"
+                            val logo = loader(appleArtistId, name, storefront) ?: return@withContext null
+                            // Decode for the name overlay only; retain native hero-photo requests.
+                            val edge = maxOf(logo.width, logo.height).coerceAtMost(1600)
+                            val ratio = edge.toFloat() / maxOf(logo.width, logo.height)
+                            val request = ImageRequest.Builder(context).data(logo.url)
+                                .size((logo.width * ratio).toInt().coerceAtLeast(1), (logo.height * ratio).toInt().coerceAtLeast(1))
                                 .precision(Precision.EXACT).scale(Scale.FIT)
-                                .memoryCacheKey("library-artist-wordmark:$path").build()
-                            val local = try {
-                                (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) { null }
-                            if (local != null) return@withContext local
-                            LibraryArtistArtwork.remove(saved.metadata.sourceId)
+                                .memoryCacheKey("modern-artist-logo:${logo.url}:$edge").build()
+                            status = "image_decode"
+                            when (val result = SingletonImageLoader.get(context).execute(request)) {
+                                is SuccessResult -> result.image.toImageBitmap().also { status = "network_ready" }
+                                is ErrorResult -> {
+                                    status = "decode_error"
+                                    null
+                                }
+                            }
                         }
-                        val logo = loader(appleArtistId, name, storefront) ?: return@withContext null
-                        // Decode for the name overlay only. This does not change native hero-photo requests.
-                        val edge = maxOf(logo.width, logo.height).coerceAtMost(1600)
-                        val ratio = edge.toFloat() / maxOf(logo.width, logo.height)
-                        val request = ImageRequest.Builder(context).data(logo.url)
-                            .size((logo.width * ratio).toInt().coerceAtLeast(1), (logo.height * ratio).toInt().coerceAtLeast(1))
-                            .precision(Precision.EXACT).scale(Scale.FIT)
-                            .memoryCacheKey("modern-artist-logo:${logo.url}:$edge").build()
-                        when (val result = SingletonImageLoader.get(context).execute(request)) {
-                            is SuccessResult -> result.image.toImageBitmap()
-                            is ErrorResult -> null
-                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        status = "request_error"
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // A wordmark is optional. Do not expose raw network errors or request URLs.
+                    true
                 }
+                if (completed == null) status = "timeout"
+                // Release the coordinated reveal after the first attempt. A late retry
+                // can update lettering in place without hiding a ready hero or video.
+                value = ArtistWordmarkState(decoded, status = status, attempt = attempt,
+                    elapsedMs = started.elapsedNow().inWholeMilliseconds)
+                if (decoded != null) return@produceState
+                if (attempt == 1) delay(1_000L)
             }
-            value = ArtistWordmarkState(decoded)
         }
         bitmap
     }

@@ -57,6 +57,9 @@ motion. Accounts, downloads and settings are not copied from Music. Do not unins
 Music or import a backup just to compare the player. The runner generates a temporary
 debug signing key, so later test builds may require uninstalling only this separate
 test app. This workflow does not publish an official release or change the app version.
+The phone workflow enables a selectable artwork diagnostic panel below the Modern
+artist hero, with a Retry artwork action. See [artist diagnostics](apple-artist-page.md#phone-investigation-missinglate-hero-assets).
+The panel is disabled in normal builds.
 
 #### Optimized update of a local modern debug installation
 

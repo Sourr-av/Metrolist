@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.component.SwipeGestureHandler
@@ -202,6 +203,7 @@ fun ArtistScreenHost(
         // Modern header resolves verified Apple media; retain original artist metadata.
         artist = if (modernArtistHeader) info else displayArtist,
         artistId = artistId,
+        artistArtworkDiagnosticsEnabled = BuildConfig.ARTIST_ARTWORK_DIAGNOSTICS,
         modernArtistPhotoLoader = viewModel.shared::loadModernArtistPhoto,
         modernArtistLogoLoader = viewModel.shared::loadModernArtistLogo,
         modernArtistVideoAllowed = Settings.shared.enableAppleMusicArtistVideos && artworkAllowedOnNetwork,

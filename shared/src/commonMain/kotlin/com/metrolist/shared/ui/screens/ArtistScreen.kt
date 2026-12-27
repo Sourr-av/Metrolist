@@ -267,6 +267,7 @@ fun ArtistScreen(
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     overlay: @Composable () -> Unit = {},
     isMetadataLoading: Boolean = false,
+    artistArtworkDiagnosticsEnabled: Boolean = false,
 ) {
     val initialArtist =
         remember(artistId, initialArtistName) {
@@ -281,6 +282,7 @@ fun ArtistScreen(
                     AppleArtistPage(
                         isLoading = isLoading,
                         isMetadataLoading = isMetadataLoading,
+                        artworkDiagnosticsEnabled = artistArtworkDiagnosticsEnabled,
                         errorMessage = errorMessage,
                         onRefresh = onRefresh,
                         artist = artist ?: initialArtist,

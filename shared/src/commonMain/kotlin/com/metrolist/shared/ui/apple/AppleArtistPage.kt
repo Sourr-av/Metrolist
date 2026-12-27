@@ -89,31 +89,55 @@ internal fun AppleArtistPage(
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
     isMetadataLoading: Boolean = false,
+    artworkDiagnosticsEnabled: Boolean = false,
 ) {
     if (isLoading && (isPlaceholder || sections.isEmpty())) {
         LoadingScreen(modifier)
         return
     }
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
-    val references = remember(artist.id, artist.title) { modernArtistReferenceTitles(artist.id, sections) }
-    val media = if (!isPlaceholder) key(artist.id, artist.title, references, Settings.shared.enableAppleMusicArtistImages,
+    val references = remember(artist.id, artist.title, sections) { modernArtistReferenceTitles(artist.id, sections) }
+    var artworkRetry by remember(artist.id) { mutableStateOf(0) }
+    val media = if (!isPlaceholder) key(artist.id, artist.title, references, artworkRetry, Settings.shared.enableAppleMusicArtistImages,
         modernArtistVideoAllowed, Settings.shared.appleMusicArtistVideoResolution,
         Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage) {
         rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
             references, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
-    val wordmark = rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader, media?.savedImages)
+    val wordmark = key(artist.id, artworkRetry) {
+        rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader, media?.savedImages)
+    }
+    var retentionStatus by remember(artist.id) { mutableStateOf("not_checked") }
     val retentionCountry = Settings.shared.lastResolvedContentCountry.lowercase()
     val retentionLanguage = Settings.shared.lastResolvedContentLanguage.lowercase()
     val artistImagesEnabled = Settings.shared.enableAppleMusicArtistImages
-    LaunchedEffect(artist.id, artist.title, isSubscribed, media, wordmark, retentionCountry, retentionLanguage, artistImagesEnabled) {
+    LaunchedEffect(artist.id, artist.title, isSubscribed, media, wordmark, retentionCountry, retentionLanguage, artistImagesEnabled, artworkDiagnosticsEnabled) {
         val photo = media?.bitmap
         val appleId = media?.appleArtistId
         val storefront = media?.storefront
+        if (artworkDiagnosticsEnabled) {
+            retentionStatus = when {
+                !artistImagesEnabled -> "disabled"
+                !isSubscribed -> "not_starred"
+                media?.savedImages != null -> if (media.savedImages.wordmark != null) "photo_and_lettering" else "photo_only"
+                media?.isLoading != false || wordmark.isLoading -> "waiting_for_assets"
+                else -> "no_photo"
+            }
+        }
         if (isSubscribed && artistImagesEnabled && media?.isLoading == false && !wordmark.isLoading &&
             photo != null && appleId != null && storefront != null) {
-            LibraryArtistArtwork.retain(artist.id, artist.title, retentionCountry, retentionLanguage,
+            val write = LibraryArtistArtwork.retain(artist.id, artist.title, retentionCountry, retentionLanguage,
                 appleId, storefront, photo, wordmark.bitmap)
+            if (artworkDiagnosticsEnabled) {
+                retentionStatus = "writing"
+                write.join()
+                val retained = LibraryArtistArtwork.read(artist.id, artist.title, retentionCountry, retentionLanguage)
+                retentionStatus = when {
+                    retained == null -> "not_stored"
+                    retained.wordmark != null -> "photo_and_lettering"
+                    else -> "photo_only"
+                }
+            }
         }
     }
     // Phase one is the single browse response: name/listeners/actions/sections, without
@@ -121,13 +145,13 @@ internal fun AppleArtistPage(
     val initialDescription = remember(artist.id) { description }
     val reserveBiography = remember(artist.id) { isMetadataLoading || !description.isNullOrBlank() }
     var visualGroup by remember(artist.id) { mutableStateOf<ArtistVisualGroup?>(null) }
-    // Retained visual assets do not wait for a remote biography refresh.
+    // Retained stills do not wait for biography or a missing/late wordmark.
     val optionalReady = !isPlaceholder && (!isMetadataLoading || media?.savedImages != null) &&
-        media?.isLoading != true && !wordmark.isLoading
+        media?.isLoading != true && (!wordmark.isLoading || media?.savedImages != null)
     LaunchedEffect(optionalReady, media, wordmark, description) {
         if (optionalReady) {
-            // Keep complete visual assets together. Retained images can accept a later
-            // biography refresh without delaying or replacing their local pixels.
+            // Fresh assets settle together on the first attempt. Retained pixels and
+            // late lettering retries can update without waiting for remote metadata.
             visualGroup = ArtistVisualGroup(media, media?.backdrop, wordmark.bitmap, description)
         }
     }
@@ -138,6 +162,9 @@ internal fun AppleArtistPage(
     val visibleDescription = visualGroup?.description ?: initialDescription
     var videoFailed by remember(visibleMedia?.videoUrl) { mutableStateOf(false) }
     val videoUrl = visibleMedia?.videoUrl?.takeIf { modernArtistVideoAllowed && modernArtistVideoLayer != null && !videoFailed }
+    var videoState by remember(artist.id, visibleMedia?.videoUrl) {
+        mutableStateOf(if (videoUrl == null) "none" else "waiting_for_frame")
+    }
     val monthlyMillions = remember(artist.monthlyListeners) { artistMonthlyListenersInMillions(artist.monthlyListeners) }
     val monthlyListeners = if (monthlyMillions != null)
         stringResource(Res.string.modern_artist_monthly_listeners_millions, monthlyMillions)
@@ -184,8 +211,12 @@ internal fun AppleArtistPage(
                                 videoLayer = if (videoUrl != null) { { videoModifier ->
                                     modernArtistVideoLayer?.invoke(videoUrl, videoModifier, {
                                         videoFailed = true
+                                        videoState = "failed"
                                         Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=error fallback=photo_or_neutral")
-                                    }, { ready -> if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame") })
+                                    }, { ready ->
+                                        if (!videoFailed) videoState = if (ready) "first_frame" else "waiting_for_frame"
+                                        if (ready) Logger.d("ModernArtwork", "artistVideo artistId=${artist.id} state=first_frame")
+                                    })
                                 } } else null)
                         }
                         // The edge mask reveals the continuous backdrop, rather than a black lower band.
@@ -208,6 +239,9 @@ internal fun AppleArtistPage(
                                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).appleButtonGlassSource())
                         }
                     }
+                }
+                if (artworkDiagnosticsEnabled) item(key = "artist_artwork_diagnostics") {
+                    ArtistArtworkDiagnostics(media, wordmark, isSubscribed, retentionStatus, videoState) { artworkRetry++ }
                 }
                 if (reserveBiography || !visibleDescription.isNullOrBlank()) item(key = "modern_artist_bio") {
                     // Reserve the existing three-line + expansion-control slot, without

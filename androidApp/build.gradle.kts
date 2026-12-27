@@ -274,6 +274,7 @@ android {
         // This custom build is updated externally; never advertise upstream APK updates.
         buildConfigField("Boolean", "UPDATER_ENABLED", "false")
         buildConfigField("Boolean", "BACKDROP_TRIAL", "false")
+        buildConfigField("Boolean", "ARTIST_ARTWORK_DIAGNOSTICS", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -322,6 +323,11 @@ android {
                 "Backdrop trial must use the separate benchmark package; omit benchmarkUseDebugPackage=true."
             }
             buildConfigField("Boolean", "BACKDROP_TRIAL", backdropTrial.toString())
+            val artworkDiagnostics = providers.gradleProperty("artistArtworkDiagnostics").map { it.toBooleanStrict() }.getOrElse(false)
+            require(!artworkDiagnostics || !useDebugPackage) {
+                "Artwork diagnostics are only available in the separate benchmark package."
+            }
+            buildConfigField("Boolean", "ARTIST_ARTWORK_DIAGNOSTICS", artworkDiagnostics.toString())
             // Opt in to an optimized in-place update of the existing modern debug install.
             applicationIdSuffix = if (useDebugPackage) ".debug.modern" else ".benchmark"
             if (useDebugPackage) manifestPlaceholders["appLabel"] = "Music"
