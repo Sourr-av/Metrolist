@@ -206,7 +206,7 @@ class ArtistViewModel(
         animatedArtworkService.fetchModernArtistPhoto(artistName, referenceTitles, includeVideo, sourceArtistId = artistId)
 
     suspend fun loadModernArtistLogo(appleArtistId: Long, artistName: String, storefront: String) =
-        animatedArtworkService.fetchModernArtistLogo(appleArtistId, artistName, storefront)
+        animatedArtworkService.fetchModernArtistLogoResult(appleArtistId, artistName, storefront)
 
     private fun fetchAppleMusicArtwork(artistName: String) {
         if (modernArtistHeaderActive) return // Modern lookup already resolves the selected identity and its media.

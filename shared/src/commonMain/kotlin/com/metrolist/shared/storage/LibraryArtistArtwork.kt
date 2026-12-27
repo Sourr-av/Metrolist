@@ -192,6 +192,32 @@ internal object LibraryArtistArtwork {
         }
     }
 
+    /** Repair only the failed optional asset. Never discard a readable hero/portrait. */
+    suspend fun removeWordmark(images: LibraryArtistImages) = withContext(Dispatchers.IO) {
+        try {
+            mutex.withLock {
+                val saved = images.metadata
+                val storage = libraryArtistArtworkStorage()
+                val current = readLocked(storage, saved.sourceId, saved.name, saved.country, saved.language) ?: return@withLock
+                if (current.metadata.generation != saved.generation) return@withLock
+                val fs = storage.fileSystem
+                val directory = directory(storage, saved.sourceId)
+                val variant = variant(saved.name, saved.country, saved.language)
+                val temporary = directory / "$variant-wordmark-repair.tmp"
+                try {
+                    val repaired = current.metadata.copy(wordmarkWidth = 0, wordmarkHeight = 0)
+                    fs.write(temporary) { writeUtf8(json.encodeToString(SavedArtistArtwork.serializer(), repaired)) }
+                    fs.atomicMove(temporary, directory / "$variant.json")
+                    current.wordmark?.let { fs.delete(it, mustExist = false) }
+                } finally { fs.delete(temporary, mustExist = false) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // A later visit may retry; failure must not delete the full generation.
+        }
+    }
+
     suspend fun remove(sourceId: String) = withContext(Dispatchers.IO) {
         try {
             mutex.withLock {

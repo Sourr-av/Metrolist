@@ -109,6 +109,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.api.artwork.ModernArtistLogoResult
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.constants.CarouselItemCornerRadius
@@ -260,7 +261,7 @@ fun ArtistScreen(
     aboutImageUrl: String? = artist?.banner ?: artist?.thumbnail,
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
-    modernArtistLogoLoader: suspend (Long, String, String) -> com.metrolist.shared.api.artwork.ModernArtistLogo? = { _, _, _ -> null },
+    modernArtistLogoLoader: suspend (Long, String, String) -> ModernArtistLogoResult = { _, _, _ -> ModernArtistLogoResult() },
     modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
     modernArtistVideoAllowed: Boolean = false,
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,

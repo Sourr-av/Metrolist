@@ -406,6 +406,11 @@ class AnimatedArtworkService internal constructor(
         return modernArtistLogoLookup.load(artistId, artistName, storefront)
     }
 
+    suspend fun fetchModernArtistLogoResult(artistId: Long, artistName: String, storefront: String): ModernArtistLogoResult {
+        if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistLogoResult(reason = "override_disabled")
+        return modernArtistLogoLookup.loadResult(artistId, artistName, storefront)
+    }
+
     private suspend fun fetchModernArtistMediaUncached(artist: String, referenceTitles: List<String>, includeVideo: Boolean, sourceId: String? = null): ModernArtistPhotoLookup {
         if (!Settings.shared.enableAppleMusicArtistImages) return ModernArtistPhotoLookup(stage = "setting", reason = "override_disabled")
         if (artist.isBlank()) return ModernArtistPhotoLookup(stage = "input", reason = "empty_artist_name")

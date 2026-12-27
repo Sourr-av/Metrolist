@@ -423,3 +423,33 @@ still needed for star backfill versus rapid unstar, retained hit after restart,
 profile circles on search/library surfaces, first-ever ambiguous matching, artwork
 cache clear, offline/corrupt/oversized storage, identity/locale changes and late
 lettering/video appearance without a wrong-artist flash.
+
+## Isolated lettering repair and explicit failure reasons
+
+Persistent identity reuse, runtime catalog-result caching, matching rules and cache
+labels are unchanged by this repair. A cached `catalog_unique_match` remains a
+valid fast path, not evidence that catalogs ran again.
+
+A failed retained-lettering decode previously removed every retained asset for the
+artist. It now atomically clears only the matching generation's lettering entry
+and removes only that PNG, preserving the full-quality hero and small portrait.
+The repair is guarded by identity and generation so a stale page cannot clear a
+newer generation. A subsequent successful lettering lookup can fill the missing
+asset through normal retention. Unstarring and corrupt-hero cleanup retain their
+existing whole-artist behavior.
+
+Lettering lookup now propagates safe outcomes through the modern artist loader:
+HTTP failure/status, request timeout/error, missing serialized schema, malformed
+JSON, unverified page/header, invalid logo/dimensions, rejected URL, or a genuinely
+absent logo in the verified selected header. Parser identity/storefront/URL checks
+have not been relaxed. Only the verified-header absence stops the automatic second
+attempt early. Transient failures still get at most one delayed retry without
+blocking an already-ready still or video. Successful decode is labelled
+`image_ready`, not `network_ready`, because Coil may have reused an image cache.
+No raw URLs, payloads, exception messages, headers or credentials enter the panel.
+
+The existing parser fixture suite now distinguishes absence from unsupported or
+mismatched data and remains in the focused cloud checks. The build does not prove
+that every Apple artist has a logo or that an unsupported live schema is fixed.
+Phone checks should cover a known lettering artist, an absent-logo artist and a
+corrupt local lettering file while the retained hero/portrait remain readable.

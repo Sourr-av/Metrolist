@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.api.artwork.ModernArtistLogoResult
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
 import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.generated.resources.*
@@ -83,7 +84,7 @@ internal fun AppleArtistPage(
     onUnblockClick: () -> Unit = {},
     description: String? = artist.description,
     onAboutClick: (() -> Unit)? = null,
-    modernArtistLogoLoader: suspend (Long, String, String) -> com.metrolist.shared.api.artwork.ModernArtistLogo? = { _, _, _ -> null },
+    modernArtistLogoLoader: suspend (Long, String, String) -> ModernArtistLogoResult = { _, _, _ -> ModernArtistLogoResult() },
     modernArtistPhotoLoader: suspend (String, List<String>, Boolean) -> ModernArtistPhotoLookup = { _, _, _ -> ModernArtistPhotoLookup() },
     modernArtistVideoAllowed: Boolean = false,
     modernArtistVideoLayer: (@Composable (String, Modifier, () -> Unit, (Boolean) -> Unit) -> Unit)? = null,

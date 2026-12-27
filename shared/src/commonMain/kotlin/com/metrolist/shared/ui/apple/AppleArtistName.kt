@@ -21,7 +21,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
-import com.metrolist.shared.api.artwork.ModernArtistLogo
+import com.metrolist.shared.api.artwork.ModernArtistLogoResult
 import com.metrolist.shared.storage.LibraryArtistArtwork
 import com.metrolist.shared.storage.LibraryArtistImages
 import com.metrolist.shared.ui.utils.toImageBitmap
@@ -39,7 +39,7 @@ internal data class ArtistWordmarkState(val bitmap: ImageBitmap? = null, val isL
 /** Resolve the optional verified wordmark for the coordinated artwork reveal, not the core page. */
 @Composable
 internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefront: String?,
-    load: suspend (Long, String, String) -> ModernArtistLogo?, saved: LibraryArtistImages? = null): ArtistWordmarkState {
+    load: suspend (Long, String, String) -> ModernArtistLogoResult, saved: LibraryArtistImages? = null): ArtistWordmarkState {
     val context = LocalPlatformContext.current
     val loader by rememberUpdatedState(load)
     // key resets the displayed logo synchronously when navigating to another artist/storefront.
@@ -47,14 +47,16 @@ internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefro
         val bitmap by produceState(ArtistWordmarkState(isLoading = appleArtistId != null && appleArtistId > 0 && storefront != null)) {
             if (appleArtistId == null || appleArtistId <= 0 || storefront == null) return@produceState
             val started = TimeSource.Monotonic.markNow()
+            var localBroken = false
             for (attempt in 1..2) {
                 var status = "lookup_empty"
+                var confirmedAbsent = false
                 var decoded: ImageBitmap? = null
                 value = value.copy(status = "loading", attempt = attempt)
                 val completed = withTimeoutOrNull(8_000L) {
                     try {
                         decoded = withContext(Dispatchers.IO) {
-                            saved?.wordmark?.let { path ->
+                            saved?.wordmark?.takeUnless { localBroken }?.let { path ->
                                 status = "local_decode"
                                 val request = ImageRequest.Builder(context).data(path)
                                     .size(saved.metadata.wordmarkWidth, saved.metadata.wordmarkHeight)
@@ -69,10 +71,13 @@ internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefro
                                     status = "local_ready"
                                     return@withContext local
                                 }
-                                LibraryArtistArtwork.remove(saved.metadata.sourceId)
+                                localBroken = true
+                                LibraryArtistArtwork.removeWordmark(saved)
                             }
-                            status = "lookup_empty"
-                            val logo = loader(appleArtistId, name, storefront) ?: return@withContext null
+                            val lookup = loader(appleArtistId, name, storefront)
+                            confirmedAbsent = lookup.reason == "logo_absent"
+                            status = lookup.reason + (lookup.httpStatus?.let { ":$it" } ?: "")
+                            val logo = lookup.logo ?: return@withContext null
                             // Decode for the name overlay only; retain native hero-photo requests.
                             val edge = maxOf(logo.width, logo.height).coerceAtMost(1600)
                             val ratio = edge.toFloat() / maxOf(logo.width, logo.height)
@@ -82,7 +87,7 @@ internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefro
                                 .memoryCacheKey("modern-artist-logo:${logo.url}:$edge").build()
                             status = "image_decode"
                             when (val result = SingletonImageLoader.get(context).execute(request)) {
-                                is SuccessResult -> result.image.toImageBitmap().also { status = "network_ready" }
+                                is SuccessResult -> result.image.toImageBitmap().also { status = "image_ready" }
                                 is ErrorResult -> {
                                     status = "decode_error"
                                     null
@@ -101,7 +106,7 @@ internal fun rememberArtistWordmark(name: String, appleArtistId: Long?, storefro
                 // can update lettering in place without hiding a ready hero or video.
                 value = ArtistWordmarkState(decoded, status = status, attempt = attempt,
                     elapsedMs = started.elapsedNow().inWholeMilliseconds)
-                if (decoded != null) return@produceState
+                if (decoded != null || confirmedAbsent) return@produceState
                 if (attempt == 1) delay(1_000L)
             }
         }

@@ -50,4 +50,14 @@ class ModernArtistLogoTest {
             assertNull(parseModernArtistLogo(page(url = url), 42, "in"), url)
         }
     }
+    @Test
+    fun reportsAbsenceOnlyAfterVerifyingTheSelectedHeader() {
+        assertEquals("logo_absent", inspectModernArtistLogo(page(logo = false), 42, "in").reason)
+        assertEquals("schema_unavailable", inspectModernArtistLogo("<html></html>", 42, "in").reason)
+        assertEquals("unverified_page", inspectModernArtistLogo(page(intentId = 43, logo = false), 42, "in").reason)
+        assertEquals("unverified_header", inspectModernArtistLogo(page(headerId = 43, logo = false), 42, "in").reason)
+        assertEquals("malformed_json", inspectModernArtistLogo(page().replace("{\"data\":", "{bad:"), 42, "in").reason)
+        assertEquals("rejected_logo_url", inspectModernArtistLogo(page(url = "https://example.invalid/logo.png"), 42, "in").reason)
+    }
+
 }
