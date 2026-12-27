@@ -36,6 +36,28 @@ Use a connected device or booted emulator running Android 7 or later. Releases u
 
 Debug APKs include unshrunk code and debugging dependencies, so compare release APKs when measuring shipped size. Incremental ZIP packaging can retain unused bytes; delete the APK output directory and package again before comparing sizes.
 
+#### Download a separate optimized test APK on a phone
+
+The `Build phone test APK` workflow in `.github/workflows/build-phone-test.yml`
+builds the current selected branch's optimized `benchmark` variant on a standard
+GitHub-hosted Ubuntu runner. It does not need the laptop's keystore or production
+signing secrets. On this working branch it also runs when its workflow file changes.
+Actions must be enabled on the fork before it can run.
+
+Open the completed run in a signed-in phone browser, download `phone-test-apk`
+under Artifacts, extract the ZIP and open `Metrolist-phone-test.apk`. Android may
+ask to allow installation from that browser or file manager. The artifact expires
+after seven days. Its README identifies the source commit and its SHA256SUMS file
+records the APK checksum.
+
+This installs as `com.metrolist.music.benchmark`, separately from Music. It uses
+release optimization with debugging disabled and the normal renderer, not the
+Backdrop trial. Sign in and select the same modern player settings before comparing
+motion. Accounts, downloads and settings are not copied from Music. Do not uninstall
+Music or import a backup just to compare the player. The runner generates a temporary
+debug signing key, so later test builds may require uninstalling only this separate
+test app. This workflow does not publish an official release or change the app version.
+
 #### Optimized update of a local modern debug installation
 
 The `benchmark` variant uses release optimization and local debug signing. By default it installs separately as `com.metrolist.music.benchmark`. To update an existing `com.metrolist.music.debug.modern` installation in place, opt in to its package name:

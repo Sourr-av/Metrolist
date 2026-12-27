@@ -1,0 +1,84 @@
+name: Build phone test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/53e64247-metrolist]
+    paths: [.github/workflows/build-phone-test.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-test-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Optimized separate test app
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: android-phone-test
+          persist-configuration-cache: 'false'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: platform-tools
+
+      - name: Build optimized APK without production signing
+        run: |
+          ./gradlew :androidApp:assembleBenchmark \
+            -PbenchmarkUseDebugPackage=false -PbackdropTrial=false \
+            --no-daemon --no-configuration-cache --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+
+      - name: Verify separate package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > apk-badging.txt
+          grep -q "package: name='com.metrolist.music.benchmark'" apk-badging.txt
+          if grep -q '^application-debuggable' apk-badging.txt; then
+            echo 'Expected a non-debuggable optimized APK' >&2
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$apk" dist/Metrolist-phone-test.apk
+          (cd dist && sha256sum Metrolist-phone-test.apk > SHA256SUMS.txt)
+          {
+            echo "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+            echo 'Package: com.metrolist.music.benchmark'
+            echo 'Optimized benchmark variant, temporary debug signing, normal renderer.'
+            echo 'Installs separately from Music. Sign in and select the same modern player settings.'
+            echo 'Do not uninstall your existing Music app. This is not an official update.'
+            echo 'A later test build may use a different signing key and require removing only this test app.'
+          } > dist/README.txt
+          {
+            echo '## Phone test APK'
+            echo 'Download the phone-test-apk artifact below, extract it, then open Metrolist-phone-test.apk on Android.'
+            echo 'This is an optimized, separately installed Metrolist test app, not an update to Music.'
+            echo 'Your Music data is not copied. Sign in and match its modern player settings before comparing motion.'
+            echo "Source commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload phone download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: phone-test-apk
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
