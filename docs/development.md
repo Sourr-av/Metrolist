@@ -75,6 +75,22 @@ Use the same local debug keystore that signed the original installation. The pac
 
 A successful in-place update retains the original app's private database, downloaded files, preferences and account credentials. This option uses the main debug package and its Music launcher branding; it does not change storage paths, schema or migration policy. The separate benchmark installation is untouched. Keep using `assembleBenchmark -PbenchmarkUseDebugPackage=true` for optimized updates to the original app; ordinary `assembleDebug` restores a debuggable build. Do not combine benchmark packaging with debug test tasks in the same Gradle invocation.
 
+All artist identity/portrait caching, retained artwork, lettering repair and hero
+playback fixes on this branch are shared with this normal Music configuration.
+The artwork diagnostic panel remains off by default. For an explicit optimized
+update without diagnostics or the renderer trial, use the original laptop keystore:
+
+```bash
+git pull --ff-only origin arena/53e64247-metrolist &&
+adb shell pm path com.metrolist.music.debug.modern | grep -q '^package:' &&
+./gradlew :androidApp:assembleBenchmark -PbenchmarkUseDebugPackage=true -PartistArtworkDiagnostics=false -PbackdropTrial=false &&
+adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
+```
+
+The cloud phone workflow verifies this normal-package build too, but publishes
+only the separate test APK. Its temporary signing key cannot safely replace the
+laptop-signed Music app. Never uninstall Music to work around that mismatch.
+
 #### Music branding for the main debug installation
 
 The main debug package `com.metrolist.music.debug.modern`, previously labelled

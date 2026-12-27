@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.artwork.ModernArtistLogoResult
 import com.metrolist.shared.api.artwork.ModernArtistPhotoLookup
+import com.metrolist.shared.api.artwork.ModernArtistMinimumTrackMatches
 import com.metrolist.shared.api.artwork.modernArtistReferenceTitles
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.model.*
@@ -99,12 +100,26 @@ internal fun AppleArtistPage(
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
     val references = remember(artist.id, artist.title, sections) { modernArtistReferenceTitles(artist.id, sections) }
     var artworkRetry by remember(artist.id) { mutableStateOf(0) }
-    val media = if (!isPlaceholder) key(artist.id, artist.title, references, artworkRetry, Settings.shared.enableAppleMusicArtistImages,
+    var artworkReferences by remember(artist.id, artist.title, artworkRetry,
+        Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage,
+        Settings.shared.enableAppleMusicArtistImages, modernArtistVideoAllowed, Settings.shared.appleMusicArtistVideoResolution) {
+        mutableStateOf(references)
+    }
+    val media = if (!isPlaceholder) key(artist.id, artist.title, artworkReferences, artworkRetry, Settings.shared.enableAppleMusicArtistImages,
         modernArtistVideoAllowed, Settings.shared.appleMusicArtistVideoResolution,
         Settings.shared.lastResolvedContentCountry, Settings.shared.lastResolvedContentLanguage) {
         rememberAppleArtistPhoto(artist.id, artist.title, Settings.shared.enableAppleMusicArtistImages,
-            references, modernArtistVideoAllowed, modernArtistPhotoLoader)
+            artworkReferences, modernArtistVideoAllowed, modernArtistPhotoLoader)
     } else null
+    LaunchedEffect(references, media?.appleArtistId, media?.isLoading) {
+        // Later pagination/metadata must not tear down a verified artist's video.
+        // Unresolved artists can still retry when genuinely new evidence arrives.
+        if (media?.appleArtistId == null && references != artworkReferences &&
+            (media?.isLoading == false ||
+                (artworkReferences.size < ModernArtistMinimumTrackMatches && references.size >= ModernArtistMinimumTrackMatches))) {
+            artworkReferences = references
+        }
+    }
     val wordmark = key(artist.id, artworkRetry) {
         rememberArtistWordmark(artist.title, media?.appleArtistId, media?.storefront, modernArtistLogoLoader, media?.savedImages)
     }

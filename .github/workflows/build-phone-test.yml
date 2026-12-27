@@ -89,6 +89,21 @@ jobs:
             echo "Source commit: $GITHUB_SHA"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verify normal Music build without test diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :androidApp:assembleBenchmark \
+            -PbenchmarkUseDebugPackage=true -PbackdropTrial=false -PartistArtworkDiagnostics=false \
+            --no-daemon --no-configuration-cache --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/aapt" dump badging androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk > music-badging.txt
+          grep -q "package: name='com.metrolist.music.debug.modern'" music-badging.txt
+          # dist already contains the verified separate test APK. Never distribute this
+          # runner-signed normal-package APK as an update to a laptop-signed Music install.
+          echo 'Normal Music configuration also built; install updates only with the original laptop signing key.' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload phone download
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

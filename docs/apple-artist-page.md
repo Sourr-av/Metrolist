@@ -453,3 +453,30 @@ mismatched data and remains in the focused cloud checks. The build does not prov
 that every Apple artist has a logo or that an unsupported live schema is fixed.
 Phone checks should cover a known lettering artist, an absent-logo artist and a
 corrupt local lettering file while the retained hero/portrait remain readable.
+
+## Keep verified hero playback mounted during section updates
+
+The reference-title list can grow while visible songs receive metadata or shelves
+paginate. Previously it was a key of the entire media producer, so each such change
+could resolve/decode again, publish a still without a video URL, then add the same
+video URL. That removed the running video composable and recreated playback at its
+start. This is a source-confirmed restart path, not a captured device trace proving
+every reported jump has that cause.
+
+The page now holds a reference snapshot per artist/name, retry and artwork settings.
+Once the producer has verified an Apple ID, later reference-list changes do not
+restart that producer. Unresolved requests can adopt new evidence after failure, or
+when a previously insufficient list gains enough tracks. Explicit artwork retry,
+artist/locale/video-setting changes and lifecycle/navigation disposal still work.
+No matching rules, identity-cache policy, stream selection, normal repeat behavior
+or global player lifecycle are changed. Lettering/biography updates continue to
+leave a running video mounted. Phone verification is required for the first seconds
+of playback while song metadata arrives, pagination, ambiguous-artist resolution,
+manual retry, artist navigation, background/foreground and genuine clip endings.
+
+All shared artist improvements also ship in the normal Music configuration. Only
+the diagnostic panel is controlled by the test-build flag. The phone workflow now
+also assembles `benchmarkUseDebugPackage=true` with diagnostics and Backdrop trial
+disabled, and verifies `com.metrolist.music.debug.modern`. That runner-signed APK is
+not published as an in-place update: the original laptop debug signing key is
+required to preserve access to the installed Music app's existing data.
