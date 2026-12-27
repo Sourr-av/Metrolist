@@ -30,6 +30,11 @@ internal object AppleMotion : MotionScheme {
     fun playerExpansionSpec(): FiniteAnimationSpec<Dp> =
         spring(dampingRatio = 0.86f, stiffness = 158f, visibilityThreshold = 0.1.dp)
 
+    // Tap/Back starts at rest: do not cross the morph endpoints and re-enter the
+    // shared-leaf handoff during a tiny rebound. Gesture settling keeps its own spring.
+    fun playerAnchorSpec(): FiniteAnimationSpec<Dp> =
+        spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = 0.5.dp)
+
     override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.78f, stiffness = 380f)
     override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.72f, stiffness = 650f)
     override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.82f, stiffness = 260f)

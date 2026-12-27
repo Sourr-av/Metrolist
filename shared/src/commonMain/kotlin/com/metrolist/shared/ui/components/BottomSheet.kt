@@ -526,6 +526,7 @@ class BottomSheetState(
     private val isDismissible: Boolean = true,
     private val expansionOvershoot: Dp = 0.dp,
     private val gestureVelocityToDp: ((Float) -> Dp)? = null,
+    private val programmaticSpec: AnimationSpec<Dp> = spatialSpec,
 ) : DraggableState by draggableState {
     var collapsedBound by mutableStateOf(initialCollapsedBound)
         private set
@@ -538,6 +539,7 @@ class BottomSheetState(
     }
 
     private var onDismissComplete: (() -> Unit)? = null
+    private var activeAnimationSpec: AnimationSpec<Dp> = spatialSpec
     internal var isDragging by mutableStateOf(false)
 
     val isSettledExpanded by derivedStateOf { value == expandedBound && !isDragging && !animatable.isRunning }
@@ -571,6 +573,7 @@ class BottomSheetState(
             return
         }
         val velocity = animatable.velocity
+        val animationSpec = activeAnimationSpec
         val resizedValue =
             when {
                 !isDragging && !wasAnimating -> {
@@ -605,7 +608,7 @@ class BottomSheetState(
         animatable.snapTo(resizedValue)
         if (wasAnimating) {
             coroutineScope.launch {
-                animatable.animateTo(target, spatialSpec, initialVelocity = velocity)
+                animatable.animateTo(target, animationSpec, initialVelocity = velocity)
                 if (targetAnchor == DISMISSED_ANCHOR) completeDismissal()
             }
         }
@@ -639,6 +642,7 @@ class BottomSheetState(
     fun collapse(animationSpec: AnimationSpec<Dp>): Job {
         onDismissComplete = null
         changeAnchor(COLLAPSED_ANCHOR)
+        activeAnimationSpec = animationSpec
         return coroutineScope.launch {
             animatable.animateTo(collapsedBound, animationSpec)
         }
@@ -647,6 +651,7 @@ class BottomSheetState(
     fun expand(animationSpec: AnimationSpec<Dp>) {
         onDismissComplete = null
         changeAnchor(EXPANDED_ANCHOR)
+        activeAnimationSpec = animationSpec
         coroutineScope.launch {
             animatable.animateTo(expandedBound, animationSpec)
         }
@@ -661,11 +666,11 @@ class BottomSheetState(
     }
 
     fun collapseSoft() {
-        collapse(spatialSpec)
+        collapse(programmaticSpec)
     }
 
     fun expandSoft() {
-        expand(spatialSpec)
+        expand(programmaticSpec)
     }
 
     fun dismiss(onComplete: (() -> Unit)? = null) {
@@ -675,6 +680,7 @@ class BottomSheetState(
         }
         onDismissComplete = onComplete
         changeAnchor(DISMISSED_ANCHOR)
+        activeAnimationSpec = spatialSpec
         coroutineScope.launch {
             animatable.lowerBound?.let {
                 animatable.animateTo(it, spatialSpec)
@@ -684,6 +690,7 @@ class BottomSheetState(
     }
 
     internal fun resumeAnimation() {
+        val animationSpec = activeAnimationSpec
         coroutineScope.launch {
             val target =
                 when (targetAnchor) {
@@ -692,7 +699,7 @@ class BottomSheetState(
                     DISMISSED_ANCHOR -> dismissedBound
                     else -> error("Unknown BottomSheet anchor")
                 }
-            animatable.animateTo(target, spatialSpec)
+            animatable.animateTo(target, animationSpec)
             if (targetAnchor == DISMISSED_ANCHOR) completeDismissal()
         }
     }
@@ -726,6 +733,7 @@ class BottomSheetState(
             }
             onDismissComplete = if (anchor == DISMISSED_ANCHOR) onDismiss else null
             changeAnchor(anchor)
+            activeAnimationSpec = spatialSpec
             coroutineScope.launch {
                 animatable.animateTo(destination, spatialSpec, initialVelocity = releaseVelocity)
                 if (anchor == DISMISSED_ANCHOR) completeDismissal()
@@ -873,8 +881,9 @@ fun rememberBottomSheetState(
     val currentDensity by rememberUpdatedState(density)
     val currentExpandedBound by rememberUpdatedState(expandedBound)
     val spatialSpec = if (liquidMotion) AppleMotion.playerExpansionSpec() else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+    val programmaticSpec = if (liquidMotion) AppleMotion.playerAnchorSpec() else spatialSpec
     val state =
-        remember(coroutineScope, spatialSpec, isDismissible, liquidMotion) {
+        remember(coroutineScope, spatialSpec, programmaticSpec, isDismissible, liquidMotion) {
             BottomSheetState(
                 draggableState =
                     DraggableState { delta ->
@@ -888,6 +897,7 @@ fun rememberBottomSheetState(
                 initialCollapsedBound = collapsedBound,
                 initialAnchor = previousAnchor,
                 spatialSpec = spatialSpec,
+                programmaticSpec = programmaticSpec,
                 isDismissible = isDismissible,
                 expansionOvershoot = expansionOvershoot,
                 gestureVelocityToDp = if (liquidMotion) { velocity: Float -> with(currentDensity) { velocity.toDp() } } else null,
