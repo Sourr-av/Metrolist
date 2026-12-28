@@ -477,6 +477,9 @@ manual retry, artist navigation, background/foreground and genuine clip endings.
 All shared artist improvements also ship in the normal Music configuration. Only
 the diagnostic panel is controlled by the test-build flag. The phone workflow now
 also assembles `benchmarkUseDebugPackage=true` with diagnostics and Backdrop trial
-disabled, and verifies `com.metrolist.music.debug.modern`. That runner-signed APK is
-not published as an in-place update: the original laptop debug signing key is
-required to preserve access to the installed Music app's existing data.
+disabled, and verifies `com.metrolist.music.debug.modern`. The `music-apk` artifact
+now contains that Music-branded APK as an explicit fresh-install/migration option.
+It is not an in-place update to a differently signed installation: the original
+laptop debug signing key is required to preserve direct access to that installed
+app's existing data. Back up and verify data before migration; the artifact does
+not transfer app data or provide a stable signing key for future updates.

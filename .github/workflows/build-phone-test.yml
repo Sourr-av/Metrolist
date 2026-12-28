@@ -1,4 +1,4 @@
-name: Build phone test APK
+name: Build phone APKs
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Optimized separate test app
+    name: Optimized Music and separate test apps
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -97,17 +97,52 @@ jobs:
             -PbenchmarkUseDebugPackage=true -PbackdropTrial=false -PartistArtworkDiagnostics=false \
             --no-daemon --no-configuration-cache --max-workers=2 \
             '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+          apk=androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/aapt" dump badging androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk > music-badging.txt
+          "$tools/aapt" dump badging "$apk" > music-badging.txt
           grep -q "package: name='com.metrolist.music.debug.modern'" music-badging.txt
-          # dist already contains the verified separate test APK. Never distribute this
-          # runner-signed normal-package APK as an update to a laptop-signed Music install.
-          echo 'Normal Music configuration also built; install updates only with the original laptop signing key.' >> "$GITHUB_STEP_SUMMARY"
+          grep -q "^application-label:'Music'" music-badging.txt
+          if grep -q '^application-debuggable' music-badging.txt; then
+            echo 'Expected a non-debuggable optimized Music APK' >&2
+            exit 1
+          fi
+          # Keep the separate test APK in dist; this variant has its own artifact.
+          mkdir -p dist-music
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > dist-music/SIGNING-CERTIFICATE.txt
+          cat dist-music/SIGNING-CERTIFICATE.txt
+          cp "$apk" dist-music/Music.apk
+          (cd dist-music && sha256sum Music.apk > SHA256SUMS.txt)
+          {
+            echo "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+            echo 'Package: com.metrolist.music.debug.modern'
+            echo 'Music name and existing Music launcher icon; optimized, non-debuggable, diagnostics and Backdrop trial disabled.'
+            echo 'Signed with a temporary runner debug key, NOT the original laptop signing key.'
+            echo 'This is a fresh-install/migration build, not an in-place update to a differently signed Music installation.'
+            echo 'No app data is included or automatically transferred. Keep the original app and verify a private backup before migration.'
+            echo 'Backups may omit downloaded audio, cached artwork and other local files.'
+            echo 'Do not bypass Android signing, version or database checks. A later runner build may have another signing key.'
+            echo 'The public signing-certificate fingerprints are in SIGNING-CERTIFICATE.txt. No private signing key is included.'
+          } > dist-music/README.txt
+          {
+            echo '## Music APK'
+            echo 'Download music-apk, extract it, and open Music.apk on Android.'
+            echo 'Uses the Music name and existing icon, without artist diagnostics.'
+            echo 'Temporary runner signing: not an in-place update to a differently signed Music app. Verify your backup before migration.'
+            echo "Source commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload phone download
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: phone-test-apk
           path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Music download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: music-apk
+          path: dist-music/
           if-no-files-found: error
           retention-days: 7

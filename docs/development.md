@@ -38,7 +38,7 @@ Debug APKs include unshrunk code and debugging dependencies, so compare release 
 
 #### Download a separate optimized test APK on a phone
 
-The `Build phone test APK` workflow in `.github/workflows/build-phone-test.yml`
+The `Build phone APKs` workflow in `.github/workflows/build-phone-test.yml`
 builds the current selected branch's optimized `benchmark` variant on a standard
 GitHub-hosted Ubuntu runner. It does not need the laptop's keystore or production
 signing secrets. On this working branch it also runs when its workflow file changes.
@@ -87,9 +87,20 @@ adb shell pm path com.metrolist.music.debug.modern | grep -q '^package:' &&
 adb install -r androidApp/build/outputs/apk/benchmark/androidApp-benchmark.apk
 ```
 
-The cloud phone workflow verifies this normal-package build too, but publishes
-only the separate test APK. Its temporary signing key cannot safely replace the
-laptop-signed Music app. Never uninstall Music to work around that mismatch.
+The cloud phone workflow also publishes a separate `music-apk` artifact containing
+`Music.apk`, with the existing Music name/icon and diagnostics and Backdrop trial
+disabled. Its README records the source/package and migration limitations;
+`SHA256SUMS.txt` records the APK checksum and `SIGNING-CERTIFICATE.txt` contains
+public signing-certificate fingerprints. It does not contain a private signing key.
+The workflow checks the package, Music label, non-debuggable status and signature.
+
+This APK uses a temporary runner debug key, not the original laptop signing key.
+It is a fresh-install/migration option for users who explicitly choose it, not an
+in-place update to a differently signed Music app. Data is not transferred
+automatically. Keep the original installation until a private backup has been
+verified; backups may omit downloaded audio, cached artwork and other local files.
+Do not bypass Android signing, version or database checks. Future runner builds
+can have different signing keys, so this is not a stable update channel.
 
 #### Music branding for the main debug installation
 
