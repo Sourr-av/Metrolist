@@ -6,17 +6,26 @@ Modern phone album pages use one edge-to-edge artwork treatment for all covers.
 A white border inside an album image remains part of that image; no inset/full-bleed
 classification or content-based framing is applied.
 
-The hero targets half of the available page height, bounded between one and 1.12
-page widths. Tablets and landscape retain square framing. The existing
-`ContentScale.Crop` preserves the source aspect ratio, with at most about 11% total
-horizontal cropping for square art at the tallest setting. It does not stretch
-artwork. Both the sharp cover and its reflected backdrop use the same frame.
+The title anchor targets half of the available page height, bounded between one
+and 1.12 page widths. Tablets and landscape keep a square title anchor. The sharp
+cover now fills the complete measured header, including title, artist, year and
+playback controls, rather than ending at the title anchor. Text and actions overlay
+that same cover, without pushing the description or track list farther down.
+`ContentScale.Crop` preserves aspect ratio; filling the taller header crops more
+from the sides of square artwork, rather than stretching it. Both the sharp cover
+and reflected backdrop use the full measured frame and the same centred crop.
 The 1600px cover request, cache key and artwork-navigation wiring are unchanged.
+Only the optional blurred continuation uses a 256px decode; that low-resolution
+image never replaces the sharp cover behind the metadata or Play row.
 
 The cover starts at the page top without the former 16dp offset/top fade. Only the
-last 48dp blend into the continuation, instead of 96dp, and the album-only backdrop
-blur is 96px instead of 180px. Text and controls are not blurred. The reflected
-continuation still settles into the exact track-list background.
+last 48dp of the complete header blend into the continuation, through the playback
+row rather than above the title. The album-only backdrop blur remains 96px. Text
+and controls are not blurred. A smooth black scrim reaches 60% opacity at the title
+anchor for readable overlay text; the actual cover pixels continue underneath it.
+Album metadata uses the existing secondary white instead of muted white on that
+scrim. That scrim also fades out over the final 48dp so the continuation still
+settles into the exact track-list background without a darker bottom seam.
 
 Album backgrounds preserve more artwork colour than the shared 80%-black mix.
 They start with a 40%-black mix and darken further only as needed to stay below

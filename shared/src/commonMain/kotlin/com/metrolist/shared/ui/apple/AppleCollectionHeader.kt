@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -42,10 +43,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Modern album-only framing; playlist defaults and artwork request sizing remain unchanged.
-internal val AlbumArtworkTopInset = 0.dp
 private val AlbumArtworkTitleOverlap = 12.dp
 
-/** Playlists keep square artwork; album framing can use the available portrait viewport. */
+/** Albums paint one sharp cover behind the complete header; playlists keep their square slot. */
 @Composable
 internal fun AppleCollectionHeader(
     title: String,
@@ -62,20 +62,28 @@ internal fun AppleCollectionHeader(
 ) {
     val background = LocalModernCollectionBackground.current ?: return
     val titleOverlap = if (albumArtworkFraming) AlbumArtworkTitleOverlap else 36.dp
-    Box(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
-        if (albumArtworkFraming) artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource())
+    BoxWithConstraints(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
+        val titleAnchor = albumArtworkHeight ?: maxWidth
+        if (albumArtworkFraming) {
+            artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource())
+            // matchParentSize follows the measured text/actions, but does not enlarge the header.
+            // Keep the high-resolution cover sharp all the way through the Play row.
+            artwork(Modifier.matchParentSize().appleButtonGlassSource().albumArtworkEdgeFade())
+            Box(Modifier.matchParentSize().albumArtworkReadability(titleAnchor - titleOverlap))
+        }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
-            val artworkSize = if (albumArtworkFraming && albumArtworkHeight != null) {
-                Modifier.height(albumArtworkHeight)
-            } else Modifier.aspectRatio(1f)
-            Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).then(artworkSize)) {
-                artwork(Modifier.fillMaxSize().appleButtonGlassSource().then(if (albumArtworkFraming) Modifier.albumArtworkEdgeFade() else Modifier))
-                if (!albumArtworkFraming) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.12f),
-                    0.50f to Color.Transparent,
-                    0.80f to background.copy(alpha = 0.75f),
-                    1f to background,
-                )))
+            if (albumArtworkFraming) {
+                Spacer(Modifier.fillMaxWidth().height(titleAnchor))
+            } else {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                    artwork(Modifier.fillMaxSize().appleButtonGlassSource())
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.12f),
+                        0.50f to Color.Transparent,
+                        0.80f to background.copy(alpha = 0.75f),
+                        1f to background,
+                    )))
+                }
             }
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = if (albumArtworkFraming) 12.dp else 16.dp),
@@ -100,7 +108,8 @@ internal fun AppleCollectionHeader(
                     )
                 }
                 if (!metadata.isNullOrBlank()) {
-                    Text(metadata, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Muted,
+                    Text(metadata, style = AppleStyleTypography.collectionMetadata,
+                        color = if (albumArtworkFraming) AppleStyleColors.Secondary else AppleStyleColors.Muted,
                         textAlign = TextAlign.Center, modifier = Modifier.appleButtonGlassSource())
                 }
                 if (actions != null) {
