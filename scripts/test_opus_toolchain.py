@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -68,11 +69,13 @@ tasks.register<BuildOpusJni>("probeToolchain") {{
 
     def build(self):
         wrapper = 'gradlew.bat' if WINDOWS else 'gradlew'
-        return subprocess.run(
+        result = subprocess.run(
             [os.environ.get('GRADLE', str(ROOT / wrapper)), '-p', str(self.root),
              'probeToolchain', '--no-configuration-cache', '--no-build-cache', '--console=plain'],
             cwd=ROOT, capture_output=True, text=True,
         )
+        self.assertTrue(self.capture.is_file(), result.stdout + result.stderr)
+        return result
 
     def assert_arguments(self):
         self.assertEqual(self.capture.read_text().splitlines(), [
@@ -107,4 +110,10 @@ tasks.register<BuildOpusJni>("probeToolchain") {{
 
 
 if __name__ == '__main__':
-    unittest.main()
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(OpusToolchainInstallerTest)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        for _, message in result.errors + result.failures:
+            escaped = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            print(f'::error::{escaped}')
+    sys.exit(0 if result.wasSuccessful() else 1)
