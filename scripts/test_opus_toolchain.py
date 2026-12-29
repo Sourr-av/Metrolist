@@ -78,8 +78,13 @@ tasks.register<BuildOpusJni>("probeToolchain") {{
         return result
 
     def assert_arguments(self):
-        self.assertEqual(self.capture.read_text().splitlines(), [
-            f'--sdk_root={self.sdk}', '--install', f'ndk;{self.ndk}', f'cmake;{self.cmake}',
+        arguments = self.capture.read_text().splitlines()
+        self.assertTrue(arguments[0].startswith('--sdk_root='), arguments)
+        # Gradle resolves Windows 8.3 temp paths to long names; compare locations,
+        # while retaining exact comparisons for the semicolon-containing IDs.
+        self.assertEqual(Path(arguments[0].split('=', 1)[1]).resolve(), self.sdk.resolve())
+        self.assertEqual(arguments[1:], [
+            '--install', f'ndk;{self.ndk}', f'cmake;{self.cmake}',
         ])
 
     def test_missing_tools_keep_each_package_intact_and_reject_false_success(self):
