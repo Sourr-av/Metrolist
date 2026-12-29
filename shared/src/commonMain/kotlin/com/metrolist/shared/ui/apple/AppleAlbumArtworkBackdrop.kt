@@ -29,11 +29,12 @@ import kotlinx.coroutines.withContext
 
 // Album-only tuning. Player blur radii, geometry, tint and native artwork requests are untouched.
 internal const val AlbumBackdropBlurRadiusPx = 96f
-private val AlbumBottomEdgeFade = 48.dp
+private val AlbumBottomEdgeFade = 96.dp
+private val AlbumColourBlendLead = 144.dp
 
-/** Album-only continuation; its centre crop follows the sharp cover without changing player blur. */
+/** Width-aligned reflected continuation; extra height never enlarges the sharp cover. */
 @Composable
-internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifier) {
+internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, modifier: Modifier = Modifier) {
     val context = LocalPlatformContext.current
     val background = LocalModernCollectionBackground.current ?: Color.Black
     key(url, context) {
@@ -57,10 +58,9 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
         Box(modifier.background(background)) {
             Box(Modifier.matchParentSize().splitBackdropBlur(AlbumBackdropBlurRadiusPx).drawWithCache {
                 val bitmap = image
-                // Crop the backdrop to the same taller frame as the sharp artwork.
-                val tileSize = maxOf(size.width, size.height).coerceAtLeast(1f)
+                val tileSize = size.width.coerceAtLeast(1f)
                 val tileLeft = (size.width - tileSize) / 2f
-                val tileTop = (size.height - tileSize) / 2f
+                val tileTop = 0f
                 val sourceSide = bitmap?.let { minOf(it.width, it.height) } ?: 0
                 val sourceOffset = bitmap?.let { IntOffset((it.width - sourceSide) / 2, (it.height - sourceSide) / 2) } ?: IntOffset.Zero
                 val overscan = AlbumBackdropBlurRadiusPx * 3
@@ -80,12 +80,19 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
             })
             // Smoothly settle the reflected colours into the exact list background, with no bottom seam.
             Box(Modifier.matchParentSize().drawWithCache {
-                val start = (size.height - AlbumBottomEdgeFade.toPx()).coerceAtLeast(0f)
-                val end = size.height.coerceAtLeast(start + 1f)
-                val fade = Brush.verticalGradient(*List(33) { step ->
-                    val t = step / 32f
-                    val smooth = t * t * (3f - 2f * t)
-                    ((start + (end - start) * t) / size.height.coerceAtLeast(1f)) to background.copy(alpha = smooth)
+                val height = size.height.coerceAtLeast(1f)
+                val textStart = titleTop.toPx().coerceIn(0f, height)
+                val start = (minOf(size.width, textStart) - AlbumColourBlendLead.toPx()).coerceAtLeast(0f)
+                val span = (height - start).coerceAtLeast(1f)
+                val pivot = ((textStart - start) / span).coerceIn(0.05f, 0.95f)
+                fun smooth(t: Float): Float = t * t * (3f - 2f * t)
+                val fade = Brush.verticalGradient(*List(65) { step ->
+                    val t = step / 64f
+                    // Ease into the actual album colour, not a constant black rectangle.
+                    // Zero slopes at the title anchor and bottom avoid a visible join.
+                    val alpha = if (t <= pivot) 0.8f * smooth(t / pivot)
+                        else 0.8f + 0.2f * smooth((t - pivot) / (1f - pivot))
+                    ((start + span * t) / height).coerceIn(0f, 1f) to background.copy(alpha = alpha)
                 }.toTypedArray())
                 onDrawBehind { drawRect(fade) }
             })
@@ -93,7 +100,7 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
     }
 }
 
-/** Fade only at the bottom of the full header, beneath the playback controls. */
+/** Gently crossfade the lower cover into its image-based continuation. */
 internal fun Modifier.albumArtworkEdgeFade(): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
 }.drawWithCache {
@@ -103,20 +110,4 @@ internal fun Modifier.albumArtworkEdgeFade(): Modifier = graphicsLayer {
         position to Color.White.copy(alpha = alpha)
     }.toTypedArray())
     onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }
-}
-
-/** Darken, rather than blur or replace, the artwork behind white header text. */
-internal fun Modifier.albumArtworkReadability(titleTop: Dp): Modifier = drawWithCache {
-    val height = size.height.coerceAtLeast(1f)
-    val textStart = titleTop.toPx().coerceIn(0f, height)
-    val fadeStart = (textStart - 64.dp.toPx()).coerceAtLeast(0f)
-    val fadeOutStart = maxOf(textStart, height - AlbumBottomEdgeFade.toPx())
-    val scrim = Brush.verticalGradient(
-        0f to Color.Transparent,
-        fadeStart / height to Color.Transparent,
-        textStart / height to Color.Black.copy(alpha = 0.6f),
-        fadeOutStart / height to Color.Black.copy(alpha = 0.6f),
-        1f to Color.Transparent,
-    )
-    onDrawBehind { drawRect(scrim) }
 }

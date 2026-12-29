@@ -8,24 +8,31 @@ classification or content-based framing is applied.
 
 The title anchor targets half of the available page height, bounded between one
 and 1.12 page widths. Tablets and landscape keep a square title anchor. The sharp
-cover now fills the complete measured header, including title, artist, year and
-playback controls, rather than ending at the title anchor. Text and actions overlay
-that same cover, without pushing the description or track list farther down.
-`ContentScale.Crop` preserves aspect ratio; filling the taller header crops more
-from the sides of square artwork, rather than stretching it. Both the sharp cover
-and reflected backdrop use the full measured frame and the same centred crop.
-The 1600px cover request, cache key and artwork-navigation wiring are unchanged.
-Only the optional blurred continuation uses a 256px decode; that low-resolution
-image never replaces the sharp cover behind the metadata or Play row.
+cover itself is now width-fit in a square at the top of the header, independent of
+the title/actions height. The album call explicitly uses `ContentScale.Fit`, so
+neither square nor non-square source images are centre-cropped or stretched to
+fill the taller header. Other player/artist/playlist callers retain the existing
+`ContentScale.Crop` default. Header, description and track-list positions are unchanged.
 
-The cover starts at the page top without the former 16dp offset/top fade. Only the
-last 48dp of the complete header blend into the continuation, through the playback
-row rather than above the title. The album-only backdrop blur remains 96px. Text
-and controls are not blurred. A smooth black scrim reaches 60% opacity at the title
-anchor for readable overlay text; the actual cover pixels continue underneath it.
-Album metadata uses the existing secondary white instead of muted white on that
-scrim. That scrim also fades out over the final 48dp so the continuation still
-settles into the exact track-list background without a darker bottom seam.
+The extra height is a soft, vertically mirrored image-based continuation, aligned
+to the same page width instead of enlarging the whole cover. It is not additional
+sharp source artwork or generated detail. A square source cannot retain all its
+edges and fill a portrait rectangle without cropping, distortion or a continuation.
+The supplied reference does not establish which source asset or method it uses.
+The 1600px foreground request, cache key and artwork-navigation wiring are
+unchanged. Only the blurred continuation uses a 256px decode, never the foreground.
+
+The lower 96dp of the square cover crossfade smoothly into that continuation.
+The previous constant 60%-black header overlay is removed. Instead, the backdrop
+blends into the actual album background colour, starting 144dp before the earlier
+of the cover bottom and title anchor, and continuing to the complete header bottom.
+A 64-interval piecewise smoothstep ramp reaches 80% colour at the title and settles
+to the exact list colour at the bottom, with zero slopes at both joins. This is a
+broad colour transition, not the former 48dp fade at the controls. Small text shadows
+support the existing white header text without painting a separate black panel.
+The album-only blur remains 96px and affects only the continuation, not the sharp
+cover or text. Failed continuation loading still leaves the independent full-size
+cover and existing album-colour background available.
 
 Album backgrounds preserve more artwork colour than the shared 80%-black mix.
 They start with a 40%-black mix and darken further only as needed to stay below

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 // Modern album-only framing; playlist defaults and artwork request sizing remain unchanged.
 private val AlbumArtworkTitleOverlap = 12.dp
 
-/** Albums paint one sharp cover behind the complete header; playlists keep their square slot. */
+/** Albums retain the full square cover over an extended backdrop; playlists keep their square slot. */
 @Composable
 internal fun AppleCollectionHeader(
     title: String,
@@ -57,7 +58,7 @@ internal fun AppleCollectionHeader(
     titleModifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,
     albumArtworkFraming: Boolean = false,
-    artworkBackdrop: (@Composable (Modifier) -> Unit)? = null,
+    artworkBackdrop: (@Composable (Modifier, Dp) -> Unit)? = null,
     albumArtworkHeight: Dp? = null,
 ) {
     val background = LocalModernCollectionBackground.current ?: return
@@ -65,11 +66,10 @@ internal fun AppleCollectionHeader(
     BoxWithConstraints(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
         val titleAnchor = albumArtworkHeight ?: maxWidth
         if (albumArtworkFraming) {
-            artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource())
-            // matchParentSize follows the measured text/actions, but does not enlarge the header.
-            // Keep the high-resolution cover sharp all the way through the Play row.
-            artwork(Modifier.matchParentSize().appleButtonGlassSource().albumArtworkEdgeFade())
-            Box(Modifier.matchParentSize().albumArtworkReadability(titleAnchor - titleOverlap))
+            artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource(), titleAnchor - titleOverlap)
+            // Width-fit the real cover. Only the soft backdrop fills the extra header height.
+            artwork(Modifier.fillMaxWidth().height(maxWidth).align(Alignment.TopCenter)
+                .appleButtonGlassSource().albumArtworkEdgeFade())
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
             if (albumArtworkFraming) {
@@ -85,13 +85,14 @@ internal fun AppleCollectionHeader(
                     )))
                 }
             }
+            val textShadow = Shadow(Color.Black.copy(alpha = 0.65f), blurRadius = 6f)
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = if (albumArtworkFraming) 12.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (albumArtworkFraming) 2.dp else 4.dp),
             ) {
                 Text(title, modifier = titleModifier.fillMaxWidth().appleButtonGlassSource(),
-                    style = if (albumArtworkFraming) AppleStyleTypography.title.copy(fontSize = 20.sp, lineHeight = 24.sp)
+                    style = if (albumArtworkFraming) AppleStyleTypography.title.copy(fontSize = 20.sp, lineHeight = 24.sp, shadow = textShadow)
                         else AppleStyleTypography.title,
                     color = AppleStyleColors.Text, textAlign = TextAlign.Center)
                 if (!subtitle.isNullOrBlank()) {
@@ -101,14 +102,15 @@ internal fun AppleCollectionHeader(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                             onClick = onSubtitleClick,
                         ) else Modifier).appleButtonGlassSource(),
-                        style = if (albumArtworkFraming) AppleStyleTypography.collectionSubtitle.copy(fontSize = 14.sp, lineHeight = 18.sp)
+                        style = if (albumArtworkFraming) AppleStyleTypography.collectionSubtitle.copy(fontSize = 14.sp, lineHeight = 18.sp, shadow = textShadow)
                             else AppleStyleTypography.collectionSubtitle,
                         color = AppleStyleColors.Secondary,
                         textAlign = TextAlign.Center,
                     )
                 }
                 if (!metadata.isNullOrBlank()) {
-                    Text(metadata, style = AppleStyleTypography.collectionMetadata,
+                    Text(metadata, style = if (albumArtworkFraming) AppleStyleTypography.collectionMetadata.copy(shadow = textShadow)
+                            else AppleStyleTypography.collectionMetadata,
                         color = if (albumArtworkFraming) AppleStyleColors.Secondary else AppleStyleColors.Muted,
                         textAlign = TextAlign.Center, modifier = Modifier.appleButtonGlassSource())
                 }

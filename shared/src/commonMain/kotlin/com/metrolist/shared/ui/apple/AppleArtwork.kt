@@ -78,6 +78,7 @@ internal fun AppleFullArtwork(
     nextUrl: String? = null,
     progress: () -> Float = { 0f },
     active: Boolean = true,
+    contentScale: ContentScale = ContentScale.Crop,
 ) {
     val resolved = url?.let { sizedArtworkUrl(it, 1600) }
     LaunchedEffect(url, resolved, role) {
@@ -88,7 +89,7 @@ internal fun AppleFullArtwork(
         nextUrl = nextUrl?.let { sizedArtworkUrl(it, 1600) },
         progress = progress,
         contentDescription = null,
-        contentScale = ContentScale.Crop,
+        contentScale = contentScale,
         modifier = modifier,
         animate = active,
         requestSizePx = 1600,

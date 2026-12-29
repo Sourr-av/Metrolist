@@ -72,10 +72,10 @@ fun AlbumHeader(
                 subtitle = artistLinksText(album.artists, onArtistClick, linkColor = AppleStyleColors.Secondary),
                 metadata = listOfNotNull(songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) }, album.year)
                     .filter(String::isNotBlank).joinToString(" · "),
-                artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it) },
+                artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it, contentScale = ContentScale.Fit) },
                 albumArtworkFraming = true,
                 albumArtworkHeight = modernArtworkHeight,
-                artworkBackdrop = { AppleAlbumArtworkBackdrop(album.thumbnail, it) },
+                artworkBackdrop = { backdropModifier, titleTop -> AppleAlbumArtworkBackdrop(album.thumbnail, titleTop, backdropModifier) },
                 titleModifier = titleModifier,
                 actions = actions,
             )
