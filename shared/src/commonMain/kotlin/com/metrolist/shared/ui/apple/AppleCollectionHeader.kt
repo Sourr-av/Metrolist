@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,7 +62,7 @@ internal fun AppleCollectionHeader(
     titleModifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,
     albumArtworkFraming: Boolean = false,
-    artworkBackdrop: (@Composable (Modifier, Dp) -> Unit)? = null,
+    artworkBackdrop: (@Composable (Modifier, Dp, Dp) -> Unit)? = null,
     albumArtworkHeight: Dp? = null,
 ) {
     val background = LocalModernCollectionBackground.current ?: return
@@ -66,9 +70,11 @@ internal fun AppleCollectionHeader(
     BoxWithConstraints(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
         val titleAnchor = albumArtworkHeight ?: maxWidth
         if (albumArtworkFraming) {
-            artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource(), titleAnchor - titleOverlap)
-            // Width-fit the real cover. Only the soft backdrop fills the extra header height.
-            artwork(Modifier.fillMaxWidth().height(maxWidth).align(Alignment.TopCenter)
+            // Start the sharp cover at the navigation buttons' centre, below a reflected top extension.
+            val artworkTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+                AppleCollectionNavigationPadding + AppleCollectionNavigationButtonSize / 2
+            artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource(), titleAnchor - titleOverlap, artworkTop)
+            artwork(Modifier.fillMaxWidth().height(maxWidth).align(Alignment.TopCenter).offset(y = artworkTop)
                 .appleButtonGlassSource().albumArtworkEdgeFade())
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {

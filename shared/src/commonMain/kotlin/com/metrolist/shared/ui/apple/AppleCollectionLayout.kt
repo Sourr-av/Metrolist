@@ -46,6 +46,9 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.utils.isDesktop
 import org.jetbrains.compose.resources.stringResource
 
+internal val AppleCollectionNavigationPadding = 12.dp
+internal val AppleCollectionNavigationButtonSize = 40.dp
+
 // Scoped to opted-in collection screens: never changes the player, menus or legacy rows globally.
 internal val LocalModernCollectionBackground = staticCompositionLocalOf<Color?> { null }
 private val LocalModernCollectionShare = staticCompositionLocalOf<(() -> Unit)?> { null }
@@ -127,21 +130,22 @@ internal fun AppleCollectionNavigation(
             // Hosts with an external selection toolbar pass no back callback while selecting.
             if (onBackClick != null) {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(AppleCollectionNavigationPadding),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.go_back), onBackClick)
+                    AppleRoundButton(AppleIcons.ChevronBack, stringResource(Res.string.go_back), onBackClick,
+                        modifier = Modifier.size(AppleCollectionNavigationButtonSize))
                     if (onMoreOptions != null) {
                         val share = LocalModernCollectionShare.current
                         if (share == null) {
                             AppleRoundButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
-                                modifier = Modifier.navigationPopupSource())
+                                modifier = Modifier.size(AppleCollectionNavigationButtonSize).navigationPopupSource())
                         } else {
                             Row(Modifier.appleGlass(AppleContinuousPillShape, AppleStyleGlass.ArtworkFill)) {
-                                AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = 40.dp, glyphSize = 20.dp)
+                                AppleIconButton(AppleIcons.Share, stringResource(Res.string.share), share, size = AppleCollectionNavigationButtonSize, glyphSize = 20.dp)
                                 AppleIconButton(AppleIcons.More, stringResource(Res.string.more_options), onMoreOptions,
-                                    modifier = Modifier.navigationPopupSource(), size = 40.dp, glyphSize = 20.dp)
+                                    modifier = Modifier.navigationPopupSource(), size = AppleCollectionNavigationButtonSize, glyphSize = 20.dp)
                             }
                         }
                     }

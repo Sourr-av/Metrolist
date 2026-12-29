@@ -8,17 +8,22 @@ classification or content-based framing is applied.
 
 The title anchor targets half of the available page height, bounded between one
 and 1.12 page widths. Tablets and landscape keep a square title anchor. The sharp
-cover itself is now width-fit in a square at the top of the header, independent of
-the title/actions height. The album call explicitly uses `ContentScale.Fit`, so
+cover itself is width-fit in a square whose top meets the vertical centre of the
+Back/menu buttons: status-bar inset + 12dp navigation padding + half the 40dp
+button height. A blurred, vertically reflected copy fills the space above it,
+including the status area. The title/actions anchor does not move when the cover
+moves down. The album call explicitly uses `ContentScale.Fit`, so
 neither square nor non-square source images are centre-cropped or stretched to
 fill the taller header. Other player/artist/playlist callers retain the existing
 `ContentScale.Crop` default. Header, description and track-list positions are unchanged.
 
-The extra height is a soft, vertically mirrored image-based continuation, aligned
-to the same page width instead of enlarging the whole cover. It is not additional
+The extra height above and below the cover is a soft, vertically mirrored image-based
+continuation, aligned to the same page width and cover origin instead of enlarging
+the whole cover. It is not additional
 sharp source artwork or generated detail. A square source cannot retain all its
 edges and fill a portrait rectangle without cropping, distortion or a continuation.
-The supplied reference does not establish which source asset or method it uses.
+The user identified an upper blurred repeat ending halfway through the navigation
+buttons. Its exact transform is unverified; this implementation uses a vertical reflection.
 The 1600px foreground request, cache key and artwork-navigation wiring are
 unchanged. Only the blurred continuation uses a 256px decode, never the foreground.
 
@@ -247,9 +252,17 @@ This preserves the existing frost, refraction, tint, artwork requests, album con
 
 ### Album status-area artwork
 
-Modern album artwork no longer fades its upper 64 dp into the blurred continuation. Its top stays sharp and fully opaque. The reflected background is clipped to start at the cover's existing lower fade, so it cannot paint a blurred glow into the status-area margin above the cover. The lower 96 dp fade, reflected continuation, cover size and navigation-button glass are unchanged. The shared edge-mask helper keeps its existing two-edge behavior by default; only albums opt out of its top fade.
+The sharp Modern album cover begins at the Back/menu buttons' vertical centre.
+Above that boundary, the backdrop repeats the image with a vertical reflection
+and the existing album-only blur. Both use the same width and vertical origin, so
+the reflected top edge meets the original top edge without scaling the cover.
+The foreground remains opaque at its upper edge and retains its lower 96dp fade.
+The bottom colour ramp accounts for the shifted cover bottom while the title,
+controls and track-list anchors stay fixed. Navigation-button glass is unchanged.
 
-Static Kotlin/import/named-argument and diff checks were performed. An edge-mask fixture covers the opaque album top and unchanged bottom fade, but was not executed. No build or device tests were run. Verify the album's upper cover/status area and lower reflection, including scrolling, while Home and Library retain their separate frosted headers.
+Verify the boundary with different status-bar/cutout heights, bright and bordered
+covers, scrolling in both directions, rotation, search and selection. Exact visual
+matching of the reference's orientation and blur still needs a device comparison.
 
 
 ## Modern mobile scrollbar visibility

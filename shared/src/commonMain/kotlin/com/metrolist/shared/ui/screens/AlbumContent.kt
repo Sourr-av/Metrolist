@@ -230,8 +230,8 @@ fun AlbumContent(
             BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 val isWide = maxWidth >= 960.dp
                 val isMedium = maxWidth >= 600.dp && !isWide
-                // At most 12% taller than square; landscape/tablet framing stays square.
-                // ContentScale.Crop retains aspect ratio, with a bounded centre crop.
+                // Keep the title anchor at most 12% below a page-width square.
+                // The sharp cover stays width-fit; reflected artwork fills the extra height.
                 val albumArtworkHeight = if (modernLayout && !isMedium && !isWide) {
                     maxOf(maxWidth, minOf(maxWidth * 1.12f, maxHeight * 0.5f))
                 } else null

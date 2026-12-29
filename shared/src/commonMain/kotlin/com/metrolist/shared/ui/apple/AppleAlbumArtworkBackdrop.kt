@@ -32,9 +32,9 @@ internal const val AlbumBackdropBlurRadiusPx = 96f
 private val AlbumBottomEdgeFade = 96.dp
 private val AlbumColourBlendLead = 144.dp
 
-/** Width-aligned reflected continuation; extra height never enlarges the sharp cover. */
+/** Width-aligned reflections above and below the cover; extra height never enlarges it. */
 @Composable
-internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, modifier: Modifier = Modifier) {
+internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, artworkTop: Dp, modifier: Modifier = Modifier) {
     val context = LocalPlatformContext.current
     val background = LocalModernCollectionBackground.current ?: Color.Black
     key(url, context) {
@@ -60,7 +60,7 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, modifier: Mod
                 val bitmap = image
                 val tileSize = size.width.coerceAtLeast(1f)
                 val tileLeft = (size.width - tileSize) / 2f
-                val tileTop = 0f
+                val tileTop = artworkTop.toPx()
                 val sourceSide = bitmap?.let { minOf(it.width, it.height) } ?: 0
                 val sourceOffset = bitmap?.let { IntOffset((it.width - sourceSide) / 2, (it.height - sourceSide) / 2) } ?: IntOffset.Zero
                 val overscan = AlbumBackdropBlurRadiusPx * 3
@@ -82,7 +82,8 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, modifier: Mod
             Box(Modifier.matchParentSize().drawWithCache {
                 val height = size.height.coerceAtLeast(1f)
                 val textStart = titleTop.toPx().coerceIn(0f, height)
-                val start = (minOf(size.width, textStart) - AlbumColourBlendLead.toPx()).coerceAtLeast(0f)
+                val coverBottom = artworkTop.toPx() + size.width
+                val start = (minOf(coverBottom, textStart) - AlbumColourBlendLead.toPx()).coerceAtLeast(0f)
                 val span = (height - start).coerceAtLeast(1f)
                 val pivot = ((textStart - start) / span).coerceIn(0.05f, 0.95f)
                 fun smooth(t: Float): Float = t * t * (3f - 2f * t)

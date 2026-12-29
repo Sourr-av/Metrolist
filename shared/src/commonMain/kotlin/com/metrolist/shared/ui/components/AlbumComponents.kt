@@ -75,7 +75,9 @@ fun AlbumHeader(
                 artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it, contentScale = ContentScale.Fit) },
                 albumArtworkFraming = true,
                 albumArtworkHeight = modernArtworkHeight,
-                artworkBackdrop = { backdropModifier, titleTop -> AppleAlbumArtworkBackdrop(album.thumbnail, titleTop, backdropModifier) },
+                artworkBackdrop = { backdropModifier, titleTop, artworkTop ->
+                    AppleAlbumArtworkBackdrop(album.thumbnail, titleTop, artworkTop, backdropModifier)
+                },
                 titleModifier = titleModifier,
                 actions = actions,
             )
