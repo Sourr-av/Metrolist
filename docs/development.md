@@ -23,6 +23,38 @@ git submodule update --init --recursive
 
 Install the Android SDK required by `androidApp/build.gradle.kts`, accept its licenses and set `sdk.dir` in the untracked `local.properties`. `./scripts/deps.sh` can provision Temurin 25 and an Android SDK on Linux and macOS. On Windows, install both manually; the script rejects Windows. With SDK command-line tools available, `buildOpusJni` installs its pinned NDK and CMake when missing.
 
+### Windows NDK/CMake provisioning
+
+Recent Windows `sdkmanager.bat` wrappers split unquoted semicolon package IDs into
+separate names, and can return success without installing anything. The Opus build
+quotes the pinned NDK/CMake package arguments on Windows, passes the selected SDK
+root explicitly, and verifies the toolchain file and CMake/Ninja executables before
+starting native compilation. Incomplete tool directories also trigger provisioning.
+This does not change the pinned versions or app package/signing configuration.
+
+If provisioning still fails, inspect the installer output. You can install the
+same packages manually in Command Prompt, using the actual SDK location:
+
+```bat
+set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
+"%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --sdk_root="%ANDROID_HOME%" --install "ndk;30.0.16248370"
+"%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --sdk_root="%ANDROID_HOME%" --install "cmake;4.1.2"
+```
+
+Keep each package ID quoted. Accept required licenses, then verify these files
+exist before retrying the app build:
+
+```bat
+dir "%ANDROID_HOME%\ndk\30.0.16248370\build\cmake\android.toolchain.cmake"
+dir "%ANDROID_HOME%\cmake\4.1.2\bin\cmake.exe"
+dir "%ANDROID_HOME%\cmake\4.1.2\bin\ninja.exe"
+```
+
+Do not change SDK versions, remove Gradle caches, or bypass certificate checks to
+address argument parsing. Network errors and unaccepted licenses still need their
+own resolution. An install signed on a new computer cannot replace a differently
+signed Music APK; preserve the original app and verify a backup before migration.
+
 ## Build and run
 
 ### Android

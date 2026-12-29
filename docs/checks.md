@@ -21,6 +21,14 @@ Run debug verification separately from release packaging. Shared `BuildConfig.DE
 
 Android unit tests include the generated shared Compose catalog on their runtime classpath so backend viewmodel tests can resolve localized messages.
 
+`python scripts/test_opus_toolchain.py` runs the production Opus Gradle task in an
+isolated build with a fake SDK installer, without Android plugins or native-tool
+downloads. The `Verify Opus SDK installer` workflow runs it on Windows and Linux.
+It checks semicolon package IDs and SDK paths containing spaces across the real
+process/batch boundary, incomplete tool directories, installer failure exits, and
+false-success installs that produce no usable tools. A full native compile with
+the real SDK remains a separate build check.
+
 Android lint uses `androidApp/lint-baseline.xml`. Translation and resource checks cannot see all shared Compose accessors, so lint disables `MissingTranslation`, `MissingQuantity`, `PluralsCandidate` and `UnusedResources`.
 
 `.editorconfig` changes run Android and desktop ktlint checks. Dispatch `verify-repository-checks.yml` to parse the Flatpak manifest and dry-run its Makefile targets.

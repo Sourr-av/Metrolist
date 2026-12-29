@@ -1,0 +1,42 @@
+name: Verify Opus SDK installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/53e64247-metrolist]
+    paths:
+      - .github/workflows/verify-opus-toolchain.yml
+      - opusDecoder/build.gradle.kts
+      - scripts/test_opus_toolchain.py
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: SDK installer protocol (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: opus-toolchain
+          persist-configuration-cache: 'false'
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+
+      - name: Verify package arguments and installation failures
+        run: python scripts/test_opus_toolchain.py

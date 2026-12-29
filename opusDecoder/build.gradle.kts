@@ -79,7 +79,19 @@ abstract class BuildOpusJni
             val ndk = sdk.resolve("ndk/${ndkVersion.get()}")
             val cmakeBin = sdk.resolve("cmake/${cmakeVersion.get()}/bin")
             val executableSuffix = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
-            if (!ndk.isDirectory || !cmakeBin.isDirectory) installToolchain(sdk)
+            val requiredTools = listOf(
+                ndk.resolve("build/cmake/android.toolchain.cmake"),
+                cmakeBin.resolve("cmake$executableSuffix"),
+                cmakeBin.resolve("ninja$executableSuffix"),
+            )
+            if (requiredTools.any { !it.isFile }) {
+                installToolchain(sdk)
+                check(requiredTools.all { it.isFile }) {
+                    "Android SDK toolchain installation did not produce the required files: " +
+                        requiredTools.filterNot { it.isFile }.joinToString() +
+                        ". Check the SDK installer output, network connection and accepted SDK licenses."
+                }
+            }
 
             fs.delete { delete(outputDirectory) }
             for (abi in abis.get()) {
@@ -121,7 +133,10 @@ abstract class BuildOpusJni
                     .map { it.resolve("bin/$sdkManagerName") }
                     .firstOrNull { it.isFile && (isWindows || it.canExecute()) }
                     ?: error("Install NDK ${ndkVersion.get()} and CMake ${cmakeVersion.get()}, or the SDK command-line tools")
-            val command = listOf(sdkManager.absolutePath, "--install", "ndk;${ndkVersion.get()}", "cmake;${cmakeVersion.get()}")
+            // The Windows batch wrapper splits unquoted semicolons while reading %~1/shift.
+            val packages = listOf("ndk;${ndkVersion.get()}", "cmake;${cmakeVersion.get()}")
+                .map { if (isWindows) "\"$it\"" else it }
+            val command = listOf(sdkManager.absolutePath, "--sdk_root=${sdk.absolutePath}", "--install") + packages
             exec.exec {
                 commandLine(if (isWindows) listOf("cmd.exe", "/d", "/c", "call") + command else command)
             }
