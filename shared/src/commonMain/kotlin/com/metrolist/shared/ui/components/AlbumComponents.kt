@@ -36,6 +36,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.albumTotalDuration
 import com.metrolist.shared.ui.apple.AppleFullArtwork
 import com.metrolist.shared.ui.apple.AppleAlbumArtworkBackdrop
+import com.metrolist.shared.ui.apple.AppleAlbumDescription
 import com.metrolist.shared.ui.apple.AppleStyleColors
 import com.metrolist.shared.ui.apple.AppleCollectionHeader
 import com.metrolist.shared.ui.apple.LocalModernCollectionBackground
@@ -61,21 +62,25 @@ fun AlbumHeader(
     mediumArtworkSize: Dp = 176.dp,
     actions: @Composable (() -> Unit)? = null,
     titleModifier: Modifier = Modifier,
+    modernArtworkHeight: Dp? = null,
 ) {
     // Modern album hook; keep the legacy header below untouched.
     if (LocalModernCollectionBackground.current != null) {
-        AppleCollectionHeader(
-            title = album.title,
-            subtitle = artistLinksText(album.artists, onArtistClick, linkColor = AppleStyleColors.Secondary),
-            metadata = listOfNotNull(songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) }, album.year)
-                .filter(String::isNotBlank).joinToString(" · "),
-            artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it) },
-            albumArtworkFraming = true,
-            artworkBackdrop = { AppleAlbumArtworkBackdrop(album.thumbnail, it) },
-            modifier = modifier,
-            titleModifier = titleModifier,
-            actions = actions,
-        )
+        Column(modifier) {
+            AppleCollectionHeader(
+                title = album.title,
+                subtitle = artistLinksText(album.artists, onArtistClick, linkColor = AppleStyleColors.Secondary),
+                metadata = listOfNotNull(songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) }, album.year)
+                    .filter(String::isNotBlank).joinToString(" · "),
+                artwork = { AppleFullArtwork(album.thumbnail, "album:${album.id}", it) },
+                albumArtworkFraming = true,
+                albumArtworkHeight = modernArtworkHeight,
+                artworkBackdrop = { AppleAlbumArtworkBackdrop(album.thumbnail, it, modernArtworkHeight) },
+                titleModifier = titleModifier,
+                actions = actions,
+            )
+            AppleAlbumDescription(description)
+        }
         return
     }
     CollectionHeader(

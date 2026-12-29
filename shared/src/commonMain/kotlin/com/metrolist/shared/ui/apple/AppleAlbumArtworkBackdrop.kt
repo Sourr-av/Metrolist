@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -27,13 +28,12 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
 // Album-only tuning. Player blur radii, geometry, tint and native artwork requests are untouched.
-internal const val AlbumBackdropBlurRadiusPx = 180f
-private val AlbumTopEdgeFade = 64.dp
-private val AlbumBottomEdgeFade = 96.dp
+internal const val AlbumBackdropBlurRadiusPx = 96f
+private val AlbumBottomEdgeFade = 48.dp
 
-/** Same mirror-continuation technique/platform blur as the player, with a much stronger uniform blur. */
+/** Album-only continuation; its centre crop follows the sharp cover without changing player blur. */
 @Composable
-internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifier) {
+internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifier, artworkHeight: Dp? = null) {
     val context = LocalPlatformContext.current
     val background = LocalModernCollectionBackground.current ?: Color.Black
     key(url, context) {
@@ -57,7 +57,9 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
         Box(modifier.background(background)) {
             Box(Modifier.matchParentSize().splitBackdropBlur(AlbumBackdropBlurRadiusPx).drawWithCache {
                 val bitmap = image
-                val tileSize = size.width.coerceAtLeast(1f)
+                // Crop the backdrop to the same taller frame as the sharp artwork.
+                val tileSize = maxOf(size.width, artworkHeight?.toPx() ?: size.width).coerceAtLeast(1f)
+                val tileLeft = (size.width - tileSize) / 2f
                 val tileTop = AlbumArtworkTopInset.toPx()
                 val sourceSide = bitmap?.let { minOf(it.width, it.height) } ?: 0
                 val sourceOffset = bitmap?.let { IntOffset((it.width - sourceSide) / 2, (it.height - sourceSide) / 2) } ?: IntOffset.Zero
@@ -69,7 +71,7 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
                         val y = tileTop + index * tileSize
                         withTransform({ if (index % 2 != 0) scale(1f, -1f, pivot = Offset(0f, y + tileSize / 2)) }) {
                             drawImage(bitmap, srcOffset = sourceOffset, srcSize = IntSize(sourceSide, sourceSide),
-                                dstOffset = IntOffset(0, y.roundToInt()),
+                                dstOffset = IntOffset(tileLeft.roundToInt(), y.roundToInt()),
                                 dstSize = IntSize(tileSize.roundToInt().coerceAtLeast(1), tileSize.roundToInt().coerceAtLeast(1)),
                                 filterQuality = FilterQuality.High)
                         }
@@ -78,7 +80,7 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, modifier: Modifier = Modifi
             })
             // Smoothly settle the reflected colours into the exact list background, with no bottom seam.
             Box(Modifier.matchParentSize().drawWithCache {
-                val coverBottom = AlbumArtworkTopInset.toPx() + size.width
+                val coverBottom = AlbumArtworkTopInset.toPx() + (artworkHeight?.toPx() ?: size.width)
                 val start = (coverBottom - AlbumBottomEdgeFade.toPx()).coerceAtLeast(0f)
                 val end = size.height.coerceAtLeast(start + 1f)
                 val fade = Brush.verticalGradient(*List(33) { step ->
@@ -97,8 +99,8 @@ internal fun Modifier.albumArtworkEdgeFade(): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
 }.drawWithCache {
     val height = size.height.coerceAtLeast(1f)
-    val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(AlbumTopEdgeFade.toPx() / height,
-        1f - AlbumBottomEdgeFade.toPx() / height).map { (position, alpha) ->
+    val mask = Brush.verticalGradient(*splitArtworkEdgeMaskStops(0f,
+        1f - AlbumBottomEdgeFade.toPx() / height, fadeTop = false).map { (position, alpha) ->
         position to Color.White.copy(alpha = alpha)
     }.toTypedArray())
     onDrawWithContent { drawContent(); drawRect(mask, blendMode = BlendMode.DstIn) }

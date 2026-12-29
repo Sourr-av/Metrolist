@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -62,6 +64,7 @@ internal fun AppleCollectionLayout(
     searchOpen: Boolean = false,
     albumArtists: Set<String>? = null,
     selectionActive: Boolean = false,
+    albumPresentation: Boolean = false,
     onShare: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -70,7 +73,7 @@ internal fun AppleCollectionLayout(
         return
     }
     val tint = rememberAppleArtworkTint(artworkUrl)
-    val background = appleBackgroundColor(tint)
+    val background = if (albumPresentation) appleAlbumBackgroundColor(tint) else appleBackgroundColor(tint)
     AppleButtonGlassScope {
         AppleStyleTheme {
             CompositionLocalProvider(
@@ -87,6 +90,16 @@ internal fun AppleCollectionLayout(
             }
         }
     }
+}
+
+// Preserve more album colour without changing the shared white-text/player palette.
+private fun appleAlbumBackgroundColor(tint: Color): Color {
+    var background = lerp(tint.copy(alpha = 1f), Color.Black, 0.4f)
+    repeat(12) {
+        if (background.luminance() <= 0.04f) return background
+        background = lerp(background, Color.Black, 0.1f)
+    }
+    return background
 }
 
 @Composable

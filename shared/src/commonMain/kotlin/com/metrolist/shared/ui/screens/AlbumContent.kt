@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_order_original
 import com.metrolist.shared.generated.resources.pause
+import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.PlaylistSongSort
@@ -202,7 +203,7 @@ fun AlbumContent(
 
     // Modern collection presentation; all state, gestures and callbacks below remain shared.
     AppleCollectionLayout(enabled = modernLayout, searchOpen = isSearchOpen, artworkUrl = album.thumbnail,
-        albumArtists = album.artists.map { it.displayName.lowercase() }.toSet(), selectionActive = selectionActive, onShare = onShare) {
+        albumArtists = album.artists.map { it.displayName.lowercase() }.toSet(), selectionActive = selectionActive, albumPresentation = true, onShare = onShare) {
     Box(modifier.fillMaxSize()) {
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
@@ -229,6 +230,11 @@ fun AlbumContent(
             BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 val isWide = maxWidth >= 960.dp
                 val isMedium = maxWidth >= 600.dp && !isWide
+                // At most 12% taller than square; landscape/tablet framing stays square.
+                // ContentScale.Crop retains aspect ratio, with a bounded centre crop.
+                val albumArtworkHeight = if (modernLayout && !isMedium && !isWide) {
+                    maxOf(maxWidth, minOf(maxWidth * 1.12f, maxHeight * 0.5f))
+                } else null
                 LaunchedEffect(effectiveQuery.isNotBlank(), isWide) {
                     if (effectiveQuery.isNotBlank() && !isWide) {
                         searchListState.animateScrollToItem(listOfNotNull(header).size + 1)
@@ -257,7 +263,7 @@ fun AlbumContent(
                                     else onPlayAll(displayedSongs)
                                 },
                                 onShuffle = { onShuffle(displayedSongs) },
-                                playLabel = if (modernLayout && isAlbumPlaying) stringResource(Res.string.pause) else text.play,
+                                playLabel = if (modernLayout) stringResource(if (isAlbumPlaying) Res.string.pause else Res.string.play) else text.play,
                                 isPlaying = modernLayout && isAlbumPlaying,
                                 shuffleLabel = text.shuffle,
                                 buttonHeight = if (isWide) 48.dp else 40.dp,
@@ -404,7 +410,7 @@ fun AlbumContent(
                                         }
 
                                         if (modernLayout && effectiveQuery.isBlank()) {
-                                            item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs, description) }
+                                            item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs) }
                                         }
                                         if (paginationContent != null) {
                                             item(key = "pagination") { paginationContent() }
@@ -491,6 +497,7 @@ fun AlbumContent(
                                         showLessLabel = text.showLess,
                                         isMedium = isMedium,
                                         mediumArtworkSize = mediumArtworkSize,
+                                        modernArtworkHeight = albumArtworkHeight,
                                         actions = playbackActions,
                                     )
                                 }
@@ -574,7 +581,7 @@ fun AlbumContent(
                             }
 
                             if (modernLayout && effectiveQuery.isBlank()) {
-                                item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs, description) }
+                                item(key = "modern_collection_footer") { AppleAlbumFooter(album, songs) }
                             }
                             if (paginationContent != null) {
                                 item(key = "pagination") { paginationContent() }

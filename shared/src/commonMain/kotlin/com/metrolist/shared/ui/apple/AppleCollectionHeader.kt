@@ -26,7 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.minutes
 import com.metrolist.shared.generated.resources.modern_collection_summary
@@ -40,10 +42,10 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Modern album-only framing; playlist defaults and artwork request sizing remain unchanged.
-internal val AlbumArtworkTopInset = 16.dp
-private val AlbumArtworkTitleOverlap = 16.dp
+internal val AlbumArtworkTopInset = 0.dp
+private val AlbumArtworkTitleOverlap = 12.dp
 
-/** Square, edge-to-edge artwork; albums can opt into a lower, less-obscured cover. */
+/** Playlists keep square artwork; album framing can use the available portrait viewport. */
 @Composable
 internal fun AppleCollectionHeader(
     title: String,
@@ -56,13 +58,17 @@ internal fun AppleCollectionHeader(
     actions: (@Composable () -> Unit)? = null,
     albumArtworkFraming: Boolean = false,
     artworkBackdrop: (@Composable (Modifier) -> Unit)? = null,
+    albumArtworkHeight: Dp? = null,
 ) {
     val background = LocalModernCollectionBackground.current ?: return
     val titleOverlap = if (albumArtworkFraming) AlbumArtworkTitleOverlap else 36.dp
     Box(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
         if (albumArtworkFraming) artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource())
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-titleOverlap)) {
-            Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).aspectRatio(1f)) {
+            val artworkSize = if (albumArtworkFraming && albumArtworkHeight != null) {
+                Modifier.height(albumArtworkHeight)
+            } else Modifier.aspectRatio(1f)
+            Box(Modifier.fillMaxWidth().padding(top = if (albumArtworkFraming) AlbumArtworkTopInset else 0.dp).then(artworkSize)) {
                 artwork(Modifier.fillMaxSize().appleButtonGlassSource().then(if (albumArtworkFraming) Modifier.albumArtworkEdgeFade() else Modifier))
                 if (!albumArtworkFraming) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                     0f to Color.Black.copy(alpha = 0.12f),
@@ -72,11 +78,13 @@ internal fun AppleCollectionHeader(
                 )))
             }
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = if (albumArtworkFraming) 12.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(if (albumArtworkFraming) 2.dp else 4.dp),
             ) {
-                Text(title, modifier = titleModifier.fillMaxWidth().appleButtonGlassSource(), style = AppleStyleTypography.title,
+                Text(title, modifier = titleModifier.fillMaxWidth().appleButtonGlassSource(),
+                    style = if (albumArtworkFraming) AppleStyleTypography.title.copy(fontSize = 20.sp, lineHeight = 24.sp)
+                        else AppleStyleTypography.title,
                     color = AppleStyleColors.Text, textAlign = TextAlign.Center)
                 if (!subtitle.isNullOrBlank()) {
                     Text(
@@ -85,7 +93,9 @@ internal fun AppleCollectionHeader(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                             onClick = onSubtitleClick,
                         ) else Modifier).appleButtonGlassSource(),
-                        style = AppleStyleTypography.collectionSubtitle, color = AppleStyleColors.Secondary,
+                        style = if (albumArtworkFraming) AppleStyleTypography.collectionSubtitle.copy(fontSize = 14.sp, lineHeight = 18.sp)
+                            else AppleStyleTypography.collectionSubtitle,
+                        color = AppleStyleColors.Secondary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -94,7 +104,7 @@ internal fun AppleCollectionHeader(
                         textAlign = TextAlign.Center, modifier = Modifier.appleButtonGlassSource())
                 }
                 if (actions != null) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(if (albumArtworkFraming) 8.dp else 10.dp))
                     actions()
                 }
             }
@@ -137,12 +147,32 @@ internal fun AppleCollectionFooter(text: String, description: String? = null) {
     }
 }
 
+/** Available editorial text belongs before the songs, not after the complete album. */
 @Composable
-internal fun AppleAlbumFooter(album: AlbumItem, songs: List<SongItem>, description: String?) {
+internal fun AppleAlbumDescription(description: String?) {
+    if (description.isNullOrBlank()) return
+    var expanded by remember(description) { mutableStateOf(false) }
+    var overflows by remember(description) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(description, style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Secondary,
+            maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }, modifier = Modifier.appleButtonGlassSource())
+        if (overflows || expanded) {
+            Text(stringResource(if (expanded) Res.string.show_less else Res.string.show_more),
+                style = AppleStyleTypography.collectionMetadata, color = AppleStyleColors.Text,
+                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() },
+                    indication = null) { expanded = !expanded }.appleButtonGlassSource())
+        }
+    }
+}
+
+@Composable
+internal fun AppleAlbumFooter(album: AlbumItem, songs: List<SongItem>) {
     val count = album.songCount ?: songs.size.takeIf { it > 0 }
     val countLabel = count?.let { pluralStringResource(Res.plurals.n_song, it, it) }
     val duration = albumTotalDuration(album, songs)?.let { appleCollectionDurationText(it) }
     // AlbumItem exposes only a year, not a complete release date. Do not invent a month/day.
     AppleCollectionFooter(listOfNotNull(album.year?.takeIf(String::isNotBlank),
-        appleCollectionSummary(countLabel, duration).takeIf(String::isNotBlank)).joinToString("\n"), description)
+        appleCollectionSummary(countLabel, duration).takeIf(String::isNotBlank)).joinToString("\n"))
 }

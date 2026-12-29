@@ -1,5 +1,45 @@
 # Rendering
 
+## Modern album page proportions
+
+Modern phone album pages use one edge-to-edge artwork treatment for all covers.
+A white border inside an album image remains part of that image; no inset/full-bleed
+classification or content-based framing is applied.
+
+The hero targets half of the available page height, bounded between one and 1.12
+page widths. Tablets and landscape retain square framing. The existing
+`ContentScale.Crop` preserves the source aspect ratio, with at most about 11% total
+horizontal cropping for square art at the tallest setting. It does not stretch
+artwork. Both the sharp cover and its reflected backdrop use the same frame.
+The 1600px cover request, cache key and artwork-navigation wiring are unchanged.
+
+The cover starts at the page top without the former 16dp offset/top fade. Only the
+last 48dp blend into the continuation, instead of 96dp, and the album-only backdrop
+blur is 96px instead of 180px. Text and controls are not blurred. The reflected
+continuation still settles into the exact track-list background.
+
+Album backgrounds preserve more artwork colour than the shared 80%-black mix.
+They start with a 40%-black mix and darken further only as needed to stay below
+0.04 relative luminance for the existing white/60%-opacity metadata palette. This remains a dark
+presentation; it does not introduce light album pages or change player/playlist
+colours. Missing/monochrome artwork uses the existing neutral tint policy.
+
+Album title/subtitle sizes are 20sp/14sp with tighter header spacing; metadata stays
+12sp. The modern album playback label uses the existing localized Play/Pause
+strings without changing its queue action. Available descriptions appear below the controls and before the tracks,
+collapsed to two lines with the existing localized Show more/Show less actions.
+The footer retains release year, track count and duration without repeating the
+description. No genre, quality or release-date information is invented. Track row
+heights and touch targets, playback actions, legacy layouts, playlists, artists and
+player gestures are unchanged.
+
+Device verification is pending. Check bright/white, dark, monochrome and missing
+artwork; long titles, guest artists, large text, short/missing descriptions and
+expansion/collapse; narrow/tall phones, rotation, split-screen and tablets; scrolling
+through the header, search, album artwork navigation/Back, playback/download/share
+and the bottom mini-player clearance. Compare the supplied reference at matching
+viewport proportions, not at the raw pixel sizes of the multi-phone mockup.
+
 ## Artwork
 
 In the Modern player, tapping the album artwork toggles between the inset square
