@@ -8,12 +8,14 @@ classification or content-based framing is applied.
 
 The title anchor targets half of the available page height, bounded between one
 and 1.12 page widths. Tablets and landscape keep a square title anchor. The sharp
-cover itself is width-fit in a square whose top meets the vertical centre of the
-Back/menu buttons: status-bar inset + 12dp navigation padding + half the 40dp
-button height. An unblurred copy rotated 90 degrees clockwise fills the space above it,
-including the status area. The strip next to the cover samples the source right edge. The title/actions anchor does not move when the cover
-moves down. The album call explicitly uses `ContentScale.Fit`, so
-neither square nor non-square source images are centre-cropped or stretched to
+cover itself is width-fit in a square whose top meets the top edge of the
+Back/menu pills: status-bar inset + 12dp navigation padding. A vertically mirrored
+copy fills the space above it, including the status area. Its blur rises from zero
+at the cover boundary to a maximum radius of 20dp at the phone's top, using the
+existing vertical progressive-blur implementation. The main cover stays sharp.
+The title/actions anchor does not move when the cover moves up. The album call
+explicitly uses `ContentScale.Fit`, so neither square nor non-square source images
+are centre-cropped or stretched to
 fill the taller header. Other player/artist/playlist callers retain the existing
 `ContentScale.Crop` default. Header, description and track-list positions are unchanged.
 
@@ -21,8 +23,8 @@ The upper repeat and soft, vertically mirrored lower continuation use the same
 page width and cover origin instead of enlarging the whole cover. Neither adds
 source artwork or generated detail. A square source cannot retain all its
 edges and fill a portrait rectangle without cropping, distortion or a continuation.
-The upper repeat ends halfway through the navigation buttons. The user requested
-an unblurred sideways version for comparison; the reference's exact transform remains unverified.
+The upper repeat is a top-to-bottom reflection, not the previous sideways rotation
+or a rotation that also reverses left and right. No blue tint or black scrim is added.
 The 1600px foreground request, cache key and artwork-navigation wiring are
 unchanged. The upper repeat uses the same 1600px request contract as the cover.
 Only the lower blurred continuation uses a 256px decode and the reduced blur texture.
@@ -36,8 +38,10 @@ to the exact list colour at the bottom, with zero slopes at both joins. This is 
 broad colour transition, not the former 48dp fade at the controls. Small text shadows
 support the existing white header text without painting a separate black panel.
 The album-only blur remains 96px for the lower continuation. The upper repeat
-is drawn in a separate clipped layer without a blur modifier or a downsampled blur
-texture; the sharp cover and text also remain unblurred. Failed continuation loading still leaves the independent full-size
+is drawn in a separate clipped layer with the existing progressive-blur modifier,
+not the uniform 96px lower blur or a downsampled blur texture. The sharp cover and
+text remain unblurred. The progressive effect follows its existing platform support;
+on older Android versions it may remain sharp. Failed continuation loading still leaves the independent full-size
 cover and existing album-colour background available.
 
 Album backgrounds preserve more artwork colour than the shared 80%-black mix.
@@ -253,12 +257,12 @@ This preserves the existing frost, refraction, tint, artwork requests, album con
 
 ### Album status-area artwork
 
-The sharp Modern album cover begins at the Back/menu buttons' vertical centre.
-Above that boundary, a clipped 1600px artwork copy rotates 90 degrees clockwise
-without blur. Its lower strip comes from the source right edge. It uses the cover
-width without enlarging the main cover; unlike a reflection, matching pixels at
-the join are not guaranteed. The lower continuation keeps its existing reflection
-and album-only blur.
+The sharp Modern album cover begins at the Back/menu pills' top edge.
+Above that boundary, a clipped 1600px artwork copy is mirrored vertically with
+`scaleY = -1`. Its bottom edge matches the original cover's top edge. A top-only
+progressive blur grows from 0 at this join to 20dp at the phone's top. It does not
+blur the foreground cover, text or navigation controls. The lower continuation
+keeps its existing reflection and album-only blur.
 The foreground remains opaque at its upper edge and retains its lower 96dp fade.
 The bottom colour ramp accounts for the shifted cover bottom while the title,
 controls and track-list anchors stay fixed. Navigation-button glass is unchanged.

@@ -70,9 +70,9 @@ internal fun AppleCollectionHeader(
     BoxWithConstraints(modifier.fillMaxWidth().then(if (albumArtworkFraming) Modifier.clipToBounds() else Modifier)) {
         val titleAnchor = albumArtworkHeight ?: maxWidth
         if (albumArtworkFraming) {
-            // Start the sharp cover at the navigation buttons' centre, below a reflected top extension.
+            // Start the sharp cover at the navigation pills' top edge, below the reflected extension.
             val artworkTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-                AppleCollectionNavigationPadding + AppleCollectionNavigationButtonSize / 2
+                AppleCollectionNavigationPadding
             artworkBackdrop?.invoke(Modifier.matchParentSize().appleButtonGlassSource(), titleAnchor - titleOverlap, artworkTop)
             artwork(Modifier.fillMaxWidth().height(maxWidth).align(Alignment.TopCenter).offset(y = artworkTop)
                 .appleButtonGlassSource().albumArtworkEdgeFade())

@@ -27,6 +27,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
+import com.metrolist.shared.ui.utils.artworkVerticalProgressiveBlur
 import com.metrolist.shared.utils.sizedArtworkUrl
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -38,10 +39,11 @@ import kotlinx.coroutines.withContext
 
 // Album-only tuning. Player blur radii, geometry, tint and native artwork requests are untouched.
 internal const val AlbumBackdropBlurRadiusPx = 96f
+private val AlbumTopExtensionBlurRadius = 20.dp
 private val AlbumBottomEdgeFade = 96.dp
 private val AlbumColourBlendLead = 144.dp
 
-/** A sharp sideways upper repeat and a soft lower continuation never enlarge the cover. */
+/** Mirrored continuations extend the cover without enlarging it; the upper blur grows toward the top. */
 @Composable
 internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, artworkTop: Dp, modifier: Modifier = Modifier) {
     val context = LocalPlatformContext.current
@@ -87,15 +89,22 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, artworkTop: D
                     }
                 }
             })
-            // Only the upper strip uses the sharp sideways copy. Its bottom samples the
-            // source's right edge after a clockwise quarter-turn, not a mirrored top/bottom.
-            BoxWithConstraints(Modifier.fillMaxWidth().height(artworkTop).clipToBounds().background(background)) {
+            // A vertical mirror joins the cover's top edge. Blur only the extension,
+            // leaving the join sharp and progressively softening toward the status area.
+            BoxWithConstraints(Modifier.fillMaxWidth().height(artworkTop).clipToBounds()
+                .artworkVerticalProgressiveBlur(
+                    topStartFraction = 0f,
+                    topEndFraction = 1f,
+                    bottomStartFraction = 1f,
+                    bottomEndFraction = 1f,
+                    maxRadius = AlbumTopExtensionBlurRadius,
+                ).background(background)) {
                 AppleFullArtwork(
                     url = url,
                     role = "album-top-extension",
                     modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
                         .size(maxWidth).offset(y = artworkTop - maxWidth)
-                        .graphicsLayer { rotationZ = 90f },
+                        .graphicsLayer { scaleY = -1f },
                     contentScale = ContentScale.Fit,
                 )
             }
