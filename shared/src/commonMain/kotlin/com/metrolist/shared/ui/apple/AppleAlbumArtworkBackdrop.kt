@@ -2,12 +2,21 @@ package com.metrolist.shared.ui.apple
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -32,7 +41,7 @@ internal const val AlbumBackdropBlurRadiusPx = 96f
 private val AlbumBottomEdgeFade = 96.dp
 private val AlbumColourBlendLead = 144.dp
 
-/** Width-aligned reflections above and below the cover; extra height never enlarges it. */
+/** A sharp sideways upper repeat and a soft lower continuation never enlarge the cover. */
 @Composable
 internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, artworkTop: Dp, modifier: Modifier = Modifier) {
     val context = LocalPlatformContext.current
@@ -78,6 +87,18 @@ internal fun AppleAlbumArtworkBackdrop(url: String?, titleTop: Dp, artworkTop: D
                     }
                 }
             })
+            // Only the upper strip uses the sharp sideways copy. Its bottom samples the
+            // source's right edge after a clockwise quarter-turn, not a mirrored top/bottom.
+            BoxWithConstraints(Modifier.fillMaxWidth().height(artworkTop).clipToBounds().background(background)) {
+                AppleFullArtwork(
+                    url = url,
+                    role = "album-top-extension",
+                    modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                        .size(maxWidth).offset(y = artworkTop - maxWidth)
+                        .graphicsLayer { rotationZ = 90f },
+                    contentScale = ContentScale.Fit,
+                )
+            }
             // Smoothly settle the reflected colours into the exact list background, with no bottom seam.
             Box(Modifier.matchParentSize().drawWithCache {
                 val height = size.height.coerceAtLeast(1f)
